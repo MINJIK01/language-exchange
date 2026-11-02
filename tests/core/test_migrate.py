@@ -78,3 +78,22 @@ def test_rejects_badly_named_file(tmp_path):
     write(d, "add_users.sql", "SELECT 1;")
     with pytest.raises(ValueError, match="add_users.sql"):
         apply_migrations(SqliteDatabase(tmp_path / "t.db"), d, CLOCK)
+
+
+def test_rejects_duplicate_numbers(tmp_path):
+    d = tmp_path / "m"
+    d.mkdir()
+    write(d, "0001_a.sql", "CREATE TABLE a (id INTEGER);")
+    write(d, "0001_b.sql", "CREATE TABLE b (id INTEGER);")
+    db = SqliteDatabase(tmp_path / "t.db")
+    with pytest.raises(ValueError) as excinfo:
+        apply_migrations(db, d, CLOCK)
+    assert "0001_a.sql" in str(excinfo.value)
+    assert "0001_b.sql" in str(excinfo.value)
+    assert db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").rows == []
+
+
+def test_rejects_missing_directory(tmp_path):
+    db = SqliteDatabase(tmp_path / "t.db")
+    with pytest.raises(ValueError, match="nope"):
+        apply_migrations(db, tmp_path / "nope", CLOCK)

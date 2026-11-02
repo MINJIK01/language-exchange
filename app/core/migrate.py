@@ -8,7 +8,7 @@ from app.core.db import Database, DatabaseError
 
 MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
 
-_NAME = re.compile(r"^\d{4}_[a-z0-9_]+\.sql$")
+_NAME = re.compile(r"\d{4}_[a-z0-9_]+\.sql")
 
 
 def split_statements(sql: str) -> list[str]:
@@ -33,10 +33,19 @@ def split_statements(sql: str) -> list[str]:
 
 def apply_migrations(db: Database, migrations_dir: Path, clock: Clock) -> list[str]:
     """Apply pending migrations and return the file names applied by this call, in order."""
+    if not migrations_dir.is_dir():
+        raise ValueError(f"Migrations directory not found: {migrations_dir}")
     files = sorted(migrations_dir.glob("*.sql"), key=lambda p: p.name)
+    by_number: dict[str, str] = {}
     for path in files:
-        if not _NAME.match(path.name):
+        if not _NAME.fullmatch(path.name):
             raise ValueError(f"Bad migration file name: {path.name}")
+        number = path.name[:4]
+        if number in by_number:
+            raise ValueError(
+                f"Duplicate migration number {number}: {by_number[number]} and {path.name}"
+            )
+        by_number[number] = path.name
 
     db.execute(
         "CREATE TABLE IF NOT EXISTS schema_migrations "
