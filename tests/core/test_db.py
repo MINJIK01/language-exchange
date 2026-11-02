@@ -42,6 +42,15 @@ def test_insert_reports_last_insert_id_and_rows_affected(db):
     assert r.last_insert_id == 1 and r.rows_affected == 1
 
 
+def test_update_reports_no_last_insert_id(db):
+    db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT)")
+    db.execute("INSERT INTO t (name) VALUES (?)", ("a",))
+    r = db.execute("UPDATE t SET name = ?", ("b",))
+    assert r.rows_affected == 1 and r.last_insert_id is None
+    batch = db.batch([("INSERT INTO t (name) VALUES (?)", ("c",)), ("UPDATE t SET name = 'd'", ())])
+    assert batch[0].last_insert_id == 2 and batch[1].last_insert_id is None
+
+
 def test_batch_returns_one_result_per_statement(db):
     db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY)")
     results = db.batch([("INSERT INTO t VALUES (?)", (1,)), ("SELECT count(*) AS c FROM t", ())])
@@ -90,6 +99,19 @@ def test_turso_posts_to_v2_pipeline_with_bearer_token(tmp_path):
     assert requests[0].method == "POST"
     assert requests[0].headers["authorization"] == "Bearer tok"
     assert bodies[0]["requests"][-1] == {"type": "close"}
+
+
+def test_turso_encodes_each_value_type(tmp_path):
+    database, _, bodies = _recording_database(tmp_path)
+    database.execute("SELECT ?, ?, ?, ?, ?, ?", (None, True, 7, 1.5, "가", b"\x00\x01"))
+    assert bodies[0]["requests"][1]["stmt"]["args"] == [
+        {"type": "null"},
+        {"type": "integer", "value": "1"},
+        {"type": "integer", "value": "7"},
+        {"type": "float", "value": 1.5},
+        {"type": "text", "value": "가"},
+        {"type": "blob", "base64": "AAE="},
+    ]
 
 
 def test_turso_batch_uses_conditional_transaction(tmp_path):

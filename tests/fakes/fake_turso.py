@@ -27,17 +27,31 @@ def _encode_value(value: Any) -> dict[str, Any]:
 
 
 def _decode_value(value: dict[str, Any]) -> Any:
-    kind = value["type"]
+    """Decode a request value as strictly as the real server (Hrana) does."""
+    kind = value.get("type")
     if kind == "null":
         return None
     if kind == "integer":
-        return int(value["value"])
+        raw = value.get("value")
+        if not isinstance(raw, str):
+            raise ValueError("integer value must be a JSON string")
+        return int(raw)
     if kind == "float":
-        return float(value["value"])
+        raw = value.get("value")
+        if isinstance(raw, bool) or not isinstance(raw, int | float):
+            raise ValueError("float value must be a JSON number")
+        return float(raw)
     if kind == "blob":
-        raw = value["base64"]
+        raw = value.get("base64")
+        if not isinstance(raw, str):
+            raise ValueError("blob must carry a base64 string")
         return base64.b64decode(raw + "=" * (-len(raw) % 4))
-    return value["value"]
+    if kind == "text":
+        raw = value.get("value")
+        if not isinstance(raw, str):
+            raise ValueError("text value must be a string")
+        return raw
+    raise ValueError(f"unsupported value type: {kind!r}")
 
 
 def _run_statement(conn: sqlite3.Connection, stmt: dict[str, Any]) -> dict[str, Any]:
@@ -45,14 +59,13 @@ def _run_statement(conn: sqlite3.Connection, stmt: dict[str, Any]) -> dict[str, 
     cursor = conn.execute(stmt["sql"], args)
     columns = [d[0] for d in cursor.description] if cursor.description else []
     rows = [[_encode_value(v) for v in row] for row in cursor.fetchall()]
-    inserted = cursor.rowcount > 0 and stmt["sql"].lstrip().upper().startswith(
-        ("INSERT", "REPLACE")
-    )
+    # Like a real server: the connection's last_insert_rowid(), whatever the statement was.
+    last_rowid = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
     return {
         "cols": [{"name": name, "decltype": None} for name in columns],
         "rows": rows,
         "affected_row_count": max(cursor.rowcount, 0),
-        "last_insert_rowid": str(cursor.lastrowid) if inserted else None,
+        "last_insert_rowid": str(last_rowid),
     }
 
 

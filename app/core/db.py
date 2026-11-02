@@ -118,18 +118,20 @@ def _encode_stmt(sql: str, params: Sequence[Value]) -> dict[str, Any]:
     return {"sql": sql, "args": [_encode_value(p) for p in params]}
 
 
-def _decode_result(stmt_result: dict[str, Any]) -> Result:
+def _decode_result(sql: str, stmt_result: dict[str, Any]) -> Result:
     names = [col["name"] for col in stmt_result["cols"]]
     rows = [
         {name: _decode_value(cell) for name, cell in zip(names, row, strict=True)}
         for row in stmt_result["rows"]
     ]
+    rows_affected = stmt_result.get("affected_row_count") or 0
+    # Turso reports the connection's last_insert_rowid for every statement; only trust it
+    # after an INSERT that added a row, matching SqliteDatabase.
     last = stmt_result.get("last_insert_rowid")
-    return Result(
-        rows=rows,
-        rows_affected=stmt_result.get("affected_row_count") or 0,
-        last_insert_id=int(last) if last is not None else None,
+    last_insert_id = (
+        int(last) if last is not None and rows_affected > 0 and _is_insert(sql) else None
     )
+    return Result(rows=rows, rows_affected=rows_affected, last_insert_id=last_insert_id)
 
 
 class TursoHttpDatabase:
@@ -177,7 +179,7 @@ class TursoHttpDatabase:
 
     def execute(self, sql: str, params: Sequence[Value] = ()) -> Result:
         (result,) = self._pipeline([{"type": "execute", "stmt": _encode_stmt(sql, params)}])
-        return _decode_result(result["response"]["result"])
+        return _decode_result(sql, result["response"]["result"])
 
     def batch(self, statements: Sequence[Statement]) -> list[Result]:
         n = len(statements)
@@ -201,7 +203,10 @@ class TursoHttpDatabase:
         step_results = batch_result["step_results"]
         if step_results[n + 1] is None:
             raise DatabaseError("Turso did not commit the batch")
-        return [_decode_result(r) for r in step_results[1 : n + 1]]
+        return [
+            _decode_result(sql, r)
+            for (sql, _), r in zip(statements, step_results[1 : n + 1], strict=True)
+        ]
 
 
 def open_database(settings: Settings, client: httpx.Client | None = None) -> Database:
