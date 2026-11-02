@@ -1,3 +1,5 @@
+import logging
+
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
@@ -15,6 +17,39 @@ def test_health_reports_unreachable_database(tmp_path, fixed_clock):
     s = Settings(str(tmp_path), None, "test-secret", "test-invite")  # 디렉터리라 열 수 없다
     r = TestClient(create_app(s, clock=fixed_clock), raise_server_exceptions=False).get("/health")
     assert r.status_code == 503 and r.json() == {"status": "error"}
+
+
+def test_health_logs_why_it_failed(tmp_path, fixed_clock, caplog):
+    s = Settings(str(tmp_path), None, "test-secret", "test-invite")
+    with caplog.at_level(logging.WARNING, logger="app.core.health"):
+        TestClient(create_app(s, clock=fixed_clock), raise_server_exceptions=False).get("/health")
+    assert any("health check failed" in r.getMessage() for r in caplog.records)
+
+
+def test_migrations_run_once_across_requests(settings, fixed_clock, tmp_path):
+    mig = tmp_path / "migrations"
+    mig.mkdir()
+    (mig / "0001_a.sql").write_text("CREATE TABLE a (id INTEGER PRIMARY KEY);")
+    app = create_app(settings, clock=fixed_clock, migrations_dir=mig)
+    client = TestClient(app, raise_server_exceptions=False)
+    assert client.get("/health").status_code == 200
+    assert client.get("/health").status_code == 200
+    rows = app.state.db.execute("SELECT name FROM schema_migrations").rows
+    assert rows == [{"name": "0001_a.sql"}]
+
+
+def test_failed_migration_returns_503_and_is_retried(settings, fixed_clock, tmp_path):
+    mig = tmp_path / "migrations"
+    mig.mkdir()
+    bad = mig / "0001_bad.sql"
+    bad.write_text("CREATE TABLE broken (;")
+    app = create_app(settings, clock=fixed_clock, migrations_dir=mig)
+    client = TestClient(app, raise_server_exceptions=False)
+    assert client.get("/health").status_code == 503
+    bad.write_text("CREATE TABLE fixed (id INTEGER PRIMARY KEY);")
+    assert client.get("/health").status_code == 200
+    rows = app.state.db.execute("SELECT name FROM schema_migrations").rows
+    assert rows == [{"name": "0001_bad.sql"}]
 
 
 def test_not_found_page_in_korean_by_default(client):
