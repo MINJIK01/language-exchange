@@ -29,7 +29,7 @@
 |---|---|---|
 | 서버 | Python 3.12, FastAPI, uv | 주인이 익숙하고, 봇 PR을 읽기 쉽다 |
 | 화면 | Jinja2 템플릿 + HTMX | 서버가 HTML을 그린다. 프런트엔드 빌드가 없어 저장소와 테스트가 하나로 끝난다 |
-| DB | Turso(libSQL, SQLite 호환) 무료 플랜 | 운영은 Turso, 테스트는 같은 SQL로 임시 SQLite 파일. night-shift 컨테이너(Docker 없음)에서 DB까지 테스트할 수 있다 |
+| DB | Turso(libSQL, SQLite 호환) 무료 플랜, HTTP API를 httpx로 직접 호출 | 운영은 Turso, 테스트는 같은 SQL로 임시 SQLite 파일. night-shift 컨테이너(Docker 없음)에서 DB까지 테스트할 수 있다. 공식 Python 클라이언트 `libsql`은 Linux arm64 설치 파일이 없어 night-shift 컨테이너에 설치되지 않으므로 쓰지 않는다(2026-11-02 확인) |
 | 배포 | Vercel Hobby (Python 서버리스) | 무료, 개인·비상업 용도에 맞는다 |
 | 읽는 법 | `pypinyin`(병음), Python 한글 로마자 표기 라이브러리 | 무료, 오프라인 |
 | 린트 | ruff (check + format) | ai-companion과 같다 |
@@ -95,9 +95,9 @@ app/
   review/      복습 화면, schedule.py(간격 계산)
   reading/     병음·로마자 표기
   main.py      앱 조립(라우터 등록)
-migrations/    0001_init.sql, 0002_... (번호 순)
+migrations/    0001_*.sql, 0002_*.sql ... (번호 순. 첫 파일은 G1이 추가)
 tests/         app/ 구조를 따른다
-api/index.py   Vercel 진입점 (app.main의 앱을 내보낸다)
+app/asgi.py    Vercel 진입점 (환경 변수로 설정을 읽어 app.main.create_app으로 앱을 만든다)
 vercel.json
 CLAUDE.md
 ```
@@ -114,10 +114,11 @@ CLAUDE.md
 - `.github/workflows/ci.yml`: PR과 `main` push마다 테스트와 린트 실행 (night-shift 보호 경로)
 - `CLAUDE.md`: 아래 규칙과 테스트 명령
 - `app/core/` 전체, `app/main.py`, `/health` 엔드포인트와 그 테스트
-- `migrations/0001_init.sql`(`schema_migrations` 표만), 마이그레이션 실행기와 그 테스트
-- i18n 키 일치 테스트, 고정 시계 픽스처, 임시 DB 픽스처, 로그인한 사용자를 만드는 테스트 도우미 자리
-- `api/index.py`, `vercel.json`, `.env.example`
-- 뼈대를 만들 때 Python용 libSQL 클라이언트가 원격 Turso와 로컬 SQLite 파일 모두에 같은 방식으로 붙는지, Vercel Python 런타임에서 돌아가는지 먼저 확인한다. 안 되면 이 장을 고치고 주인에게 알린다.
+- DB 계층: 같은 인터페이스(`Database`)를 가진 두 구현. 로컬·테스트용 SQLite(표준 라이브러리 `sqlite3`)와 운영용 Turso HTTP(`/v2/pipeline`). 여러 문장을 한 번에 원자적으로 실행하는 `batch`를 둔다. Turso는 파이프라인 중간 요청이 실패해도 나머지를 실행하므로, `batch`는 Hrana의 조건부 batch(BEGIN → 각 문장은 앞 단계 성공 조건 → COMMIT, 실패하면 ROLLBACK)로 보낸다. 테스트는 SQLite로 응답하는 가짜 Turso HTTP 서버로 두 구현에 같은 계약 테스트를 돌린다.
+- 마이그레이션 실행기와 그 테스트. `schema_migrations` 표는 실행기가 직접 만든다. `migrations/`는 비워 두고 첫 파일은 G1이 추가한다.
+- i18n 키 일치 테스트, 템플릿에서 쓰는 키가 메시지 파일에 있는지 보는 테스트, 고정 시계 픽스처, 임시 DB 픽스처. 로그인한 사용자를 만드는 테스트 도우미는 G1이 추가한다.
+- `app/asgi.py`, `vercel.json`, `.env.example`, 실제 Turso에 붙어 보는 확인 명령(`uv run python -m app.core.dbcheck`)
+- Turso HTTP 어댑터는 가짜 서버로만 테스트되므로, 뼈대를 마친 뒤 주인이 운영·미리보기 Turso DB에 확인 명령을 한 번씩 돌린다. night-shift는 그다음에 붙인다.
 
 ### `CLAUDE.md`에 적을 규칙
 
@@ -142,7 +143,7 @@ sensitive_paths = [
   "app/core/db.py",
   "migrations/**",
   "vercel.json",
-  "api/**",
+  "app/asgi.py",
   "**/.env.example",
 ]
 ```
