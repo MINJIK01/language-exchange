@@ -1,0 +1,25 @@
+# language-exchange
+
+한국어·중국어를 서로 가르치고 배우는 두 사람용 웹 앱입니다. FastAPI가 Jinja2 템플릿과 HTMX로 화면을 그리고, DB는 운영에서 Turso(HTTP), 로컬·테스트에서 SQLite 파일입니다. 설계: `docs/superpowers/specs/2026-11-02-language-exchange-design.md`
+
+## 테스트
+
+무엇을 바꾸든 아래를 모두 실행합니다.
+
+- `uv run pytest`
+- `uv run ruff check . && uv run ruff format --check .`
+
+## 구조
+
+- 기능마다 `app/<기능>/` 폴더에 `routes.py`(요청·화면), `service.py`(규칙, DB 접근), `templates/<기능>/`을 둡니다. 라우터는 `app/main.py`의 `create_app`에서 등록합니다.
+- 테스트는 `tests/` 아래에 `app/` 구조를 따라 둡니다. 픽스처는 `tests/conftest.py`(`app`, `client`, `settings`, `fixed_clock`)에 있습니다.
+- DB는 `app.core.deps.get_db`로 받고 `execute`·`batch`만 씁니다. 여러 문장이 함께 성공해야 하면 `batch`를 씁니다. 읽고 나서 쓰는 대화형 트랜잭션은 없습니다.
+
+## 지킬 것
+
+- 현재 시각은 `app.core.deps.get_clock`(테스트에서는 `fixed_clock`)에서만 받습니다. `datetime.now()`나 `date.today()`를 직접 부르지 않습니다. 사용자의 "오늘"은 `app.core.clock.local_today(clock, 사용자 시간대)`로 구합니다.
+- 마이그레이션은 `migrations/`에 새 번호 파일(`0001_users.sql` 형식)을 추가합니다. 이미 있는 마이그레이션 파일은 고치지 않습니다. 문장은 줄 끝의 `;`로 끝내고, 문자열이나 트리거 안에 `;`를 쓰지 않습니다. 줄 끝 `;` 뒤에 주석을 붙이지 않습니다.
+- 화면 문구는 `app/core/i18n/ko.toml`과 `zh.toml`(간체)에 같은 키로 넣고, 템플릿에서는 `t("키")`로만 씁니다. 템플릿에 한국어·중국어를 직접 쓰지 않습니다.
+- 다른 사용자의 데이터나 없는 데이터에 접근하는 요청은 404로 답합니다.
+- 테스트는 네트워크 없이 임시 SQLite로 돕니다. `.env`를 만들지 않고, 실제 Turso에 붙지 않습니다.
+- 의존성은 `uv add`(개발용은 `uv add --dev`)로 추가하고 바뀐 `uv.lock`을 함께 커밋합니다.

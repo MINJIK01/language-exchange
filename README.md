@@ -1,0 +1,32 @@
+# language-exchange
+
+한국어와 중국어를 서로 가르치고 배우는 두 사람을 위한 웹 앱입니다. FastAPI, Jinja2, HTMX로 만들고, 운영 DB는 Turso, 로컬 DB는 SQLite 파일입니다.
+
+## 로컬 실행
+
+```sh
+cp .env.example .env
+# .env의 값을 채웁니다 (SESSION_SECRET, INVITE_CODE는 필수)
+uv run --env-file .env uvicorn app.asgi:app --reload
+```
+
+## 테스트
+
+```sh
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+## 배포
+
+Vercel에 올립니다. 프로젝트 환경 변수에 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET`, `INVITE_CODE` 네 개를 설정합니다.
+
+Turso DB에 연결되는지는 아래로 확인합니다.
+
+```sh
+uv run --env-file <환경 변수 파일> python -m app.core.dbcheck
+```
+
+## 개발
+
+기능은 night-shift가 이 저장소의 `CLAUDE.md` 규칙을 읽고 PR로 하나씩 얹습니다. `.github/workflows/**`는 봇이 고칠 수 없는 보호 경로입니다.
