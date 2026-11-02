@@ -21,7 +21,7 @@ uv run ruff check . && uv run ruff format --check .
 
 Vercel에 올립니다. 프로젝트 환경 변수에 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET`, `INVITE_CODE` 네 개를 설정합니다.
 
-Turso DB에 연결되는지는 아래로 확인합니다.
+Turso DB에 연결되는지는 아래로 확인합니다. 이 명령은 아직 적용되지 않은 마이그레이션도 대상 DB에 적용하므로, 운영 DB에 실행하면 스키마가 그곳에 만들어집니다.
 
 ```sh
 uv run --env-file <환경 변수 파일> python -m app.core.dbcheck
