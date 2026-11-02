@@ -6,6 +6,7 @@ dependencies = [
     "fastapi",
     "jinja2",
     "httpx",
+    "tzdata>=2026.6",
 ]
 
 [dependency-groups]

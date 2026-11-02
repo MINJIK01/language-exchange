@@ -32,3 +32,13 @@ def test_turso_url_without_token_is_an_error():
 def test_is_turso_url():
     assert is_turso_url("libsql://x.turso.io") and is_turso_url("https://x.turso.io")
     assert not is_turso_url("local.db") and not is_turso_url("/tmp/a.db")
+
+
+def test_empty_required_variable_counts_as_missing():
+    with pytest.raises(ConfigError, match="SESSION_SECRET"):
+        load_settings({"SESSION_SECRET": "", "INVITE_CODE": "i"})
+
+
+def test_empty_database_url_falls_back_to_local_file():
+    s = load_settings({**BASE, "TURSO_DATABASE_URL": ""})
+    assert s.database_url == "local.db"
