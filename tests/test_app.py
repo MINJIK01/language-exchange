@@ -1,0 +1,44 @@
+from fastapi.testclient import TestClient
+
+from app.core.config import Settings
+from app.main import create_app
+
+
+def test_health_ok_and_migrations_ran(client, app):
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}
+    tables = app.state.db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").rows
+    assert {"name": "schema_migrations"} in tables
+
+
+def test_health_reports_unreachable_database(tmp_path, fixed_clock):
+    s = Settings(str(tmp_path), None, "test-secret", "test-invite")  # 디렉터리라 열 수 없다
+    r = TestClient(create_app(s, clock=fixed_clock), raise_server_exceptions=False).get("/health")
+    assert r.status_code == 503 and r.json() == {"status": "error"}
+
+
+def test_not_found_page_in_korean_by_default(client):
+    r = client.get("/nope")
+    assert r.status_code == 404 and "페이지를 찾을 수 없어요" in r.text and 'lang="ko"' in r.text
+
+
+def test_not_found_page_in_chinese(client):
+    r = client.get("/nope", headers={"Accept-Language": "zh-CN,zh;q=0.9"})
+    assert r.status_code == 404 and "找不到这个页面" in r.text and 'lang="zh-Hans"' in r.text
+
+
+def test_server_error_page_hides_details(app, client):
+    def boom():
+        raise RuntimeError("secret detail")
+
+    app.add_api_route("/boom", boom)
+    r = client.get("/boom")
+    assert r.status_code == 500 and "문제가 생겼어요" in r.text and "secret detail" not in r.text
+
+
+def test_static_files_are_served(client):
+    assert client.get("/static/style.css").status_code == 200
+
+
+def test_app_uses_injected_clock(app, fixed_clock):
+    assert app.state.clock is fixed_clock

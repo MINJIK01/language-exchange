@@ -1,0 +1,39 @@
+from pathlib import Path
+
+import httpx
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from app.core import health
+from app.core.clock import Clock, SystemClock
+from app.core.config import Settings
+from app.core.db import open_database
+from app.core.errors import register_error_handlers
+from app.core.i18n import MESSAGES_DIR, Translator, load_messages
+from app.core.migrate import MIGRATIONS_DIR
+from app.core.templating import TEMPLATE_DIRS, make_templates
+
+_STATIC_DIR = Path(__file__).resolve().parent / "core" / "static"
+
+
+def create_app(
+    settings: Settings,
+    *,
+    clock: Clock | None = None,
+    http_client: httpx.Client | None = None,
+    migrations_dir: Path = MIGRATIONS_DIR,
+) -> FastAPI:
+    app = FastAPI()
+    app.state.settings = settings
+    app.state.clock = clock or SystemClock()
+    app.state.db = open_database(settings, client=http_client)
+    app.state.translator = Translator(load_messages(MESSAGES_DIR))
+    app.state.templates = make_templates(TEMPLATE_DIRS)
+    app.state.migrations_dir = migrations_dir
+    app.state.migrated = False
+
+    app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
+    app.include_router(health.router)
+    # Feature routers are added here with include_router, starting with G1.
+    register_error_handlers(app)
+    return app
