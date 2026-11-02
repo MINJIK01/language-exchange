@@ -42,3 +42,16 @@ def test_empty_required_variable_counts_as_missing():
 def test_empty_database_url_falls_back_to_local_file():
     s = load_settings({**BASE, "TURSO_DATABASE_URL": ""})
     assert s.database_url == "local.db"
+
+
+def test_repr_does_not_leak_secrets():
+    s = load_settings(
+        {
+            **BASE,
+            "SESSION_SECRET": "very-secret-session",
+            "TURSO_DATABASE_URL": "libsql://x.turso.io",
+            "TURSO_AUTH_TOKEN": "very-secret-token",
+        }
+    )
+    assert "very-secret-session" not in repr(s)
+    assert "very-secret-token" not in repr(s)

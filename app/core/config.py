@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 DEFAULT_DATABASE_URL = "local.db"
 
@@ -11,8 +11,8 @@ class ConfigError(Exception):
 @dataclass(frozen=True)
 class Settings:
     database_url: str
-    turso_auth_token: str | None
-    session_secret: str
+    turso_auth_token: str | None = field(repr=False)
+    session_secret: str = field(repr=False)
     invite_code: str
 
 

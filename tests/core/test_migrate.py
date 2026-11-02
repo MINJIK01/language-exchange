@@ -97,3 +97,33 @@ def test_rejects_missing_directory(tmp_path):
     db = SqliteDatabase(tmp_path / "t.db")
     with pytest.raises(ValueError, match="nope"):
         apply_migrations(db, tmp_path / "nope", CLOCK)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "PRAGMA foreign_keys = OFF;",
+        "pragma  Foreign_Keys=off;",
+        "CREATE TABLE a (id INTEGER);\nDROP TABLE a;",
+        "drop table a;",
+    ],
+)
+def test_rejects_table_rebuild_statements(tmp_path, sql):
+    d = tmp_path / "m"
+    d.mkdir()
+    write(d, "0001_rebuild.sql", sql)
+    db = SqliteDatabase(tmp_path / "t.db")
+    with pytest.raises(ValueError, match="0001_rebuild.sql"):
+        apply_migrations(db, d, CLOCK)
+    assert db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").rows == []
+
+
+def test_forbidden_words_in_comments_are_allowed(tmp_path):
+    d = tmp_path / "m"
+    d.mkdir()
+    write(
+        d,
+        "0001_a.sql",
+        "-- DROP TABLE and PRAGMA foreign_keys are not used\nCREATE TABLE a (id INTEGER);",
+    )
+    assert apply_migrations(SqliteDatabase(tmp_path / "t.db"), d, CLOCK) == ["0001_a.sql"]

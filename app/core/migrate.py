@@ -9,6 +9,9 @@ from app.core.db import Database, DatabaseError
 MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
 
 _NAME = re.compile(r"\d{4}_[a-z0-9_]+\.sql")
+# Migrations run in a transaction with foreign keys on, so rebuilding a table
+# (create-copy-drop-rename) would silently delete ON DELETE CASCADE children.
+_FORBIDDEN = re.compile(r"\bPRAGMA\s+foreign_keys\b|\bDROP\s+TABLE\b", re.IGNORECASE)
 
 
 def split_statements(sql: str) -> list[str]:
@@ -46,6 +49,16 @@ def apply_migrations(db: Database, migrations_dir: Path, clock: Clock) -> list[s
                 f"Duplicate migration number {number}: {by_number[number]} and {path.name}"
             )
         by_number[number] = path.name
+        sql = "\n".join(
+            line
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if not line.lstrip().startswith("--")
+        )
+        if _FORBIDDEN.search(sql):
+            raise ValueError(
+                f"Migration {path.name} must not use DROP TABLE or PRAGMA foreign_keys: "
+                "only add tables, columns and indexes"
+            )
 
     db.execute(
         "CREATE TABLE IF NOT EXISTS schema_migrations "

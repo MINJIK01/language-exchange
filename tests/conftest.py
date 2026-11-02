@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.core.clock import FixedClock
 from app.core.config import Settings
+from app.core.migrate import apply_migrations
 from app.main import create_app
 
 
@@ -31,3 +32,11 @@ def app(settings, fixed_clock):
 @pytest.fixture
 def client(app):
     return TestClient(app, raise_server_exceptions=False)
+
+
+@pytest.fixture
+def db(app, fixed_clock):
+    """The app's database with migrations applied, for service tests."""
+    apply_migrations(app.state.db, app.state.migrations_dir, fixed_clock)
+    app.state.migrated = True
+    return app.state.db

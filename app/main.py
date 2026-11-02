@@ -23,7 +23,7 @@ def create_app(
     http_client: httpx.Client | None = None,
     migrations_dir: Path = MIGRATIONS_DIR,
 ) -> FastAPI:
-    app = FastAPI()
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.clock = clock or SystemClock()
     app.state.db = open_database(settings, client=http_client)

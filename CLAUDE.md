@@ -13,13 +13,13 @@
 
 - 기능마다 `app/<기능>/` 폴더에 `routes.py`(요청·화면), `service.py`(규칙, DB 접근), `templates/<기능>/`을 둡니다. 라우터는 `app/main.py`의 `create_app`에서 등록합니다.
 - 화면은 `app.core.templating.render(request, "<기능>/이름.html", context)`로 그리고, 템플릿은 `base.html`을 확장합니다. 설정은 `app.core.deps.get_settings`로 받습니다.
-- 테스트는 `tests/` 아래에 `app/` 구조를 따라 둡니다. 픽스처는 `tests/conftest.py`(`app`, `client`, `settings`, `fixed_clock`)에 있습니다.
-- DB는 `app.core.deps.get_db`로 받고 `execute`·`batch`만 씁니다. 여러 문장이 함께 성공해야 하면 `batch`를 씁니다. 읽고 나서 쓰는 대화형 트랜잭션은 없습니다.
+- 테스트는 `tests/` 아래에 `app/` 구조를 따라 둡니다. 픽스처는 `tests/conftest.py`(`app`, `client`, `settings`, `fixed_clock`, `db`)에 있습니다. `db`는 마이그레이션이 적용된 DB로, service 테스트용입니다.
+- DB는 `app.core.deps.get_db`로 받고 `execute`·`batch`만 씁니다. 여러 문장이 함께 성공해야 하면 `batch`를 씁니다. 읽고 나서 쓰는 대화형 트랜잭션은 없습니다. 새로 넣은 행의 id가 필요하면 `INSERT … RETURNING id`를 씁니다.
 
 ## 지킬 것
 
 - 현재 시각은 `app.core.deps.get_clock`(테스트에서는 `fixed_clock`)에서만 받습니다. `datetime.now()`나 `date.today()`를 직접 부르지 않습니다. 사용자의 "오늘"은 `app.core.clock.local_today(clock, 사용자 시간대)`로 구합니다.
-- 마이그레이션은 `migrations/`에 새 번호 파일(`0001_users.sql` 형식)을 추가합니다. 가장 큰 번호의 다음 번호를 쓰고, 번호가 겹치면 안 됩니다(겹치거나 이름이 형식에 맞지 않으면 앱이 시작되지 않습니다). 파일 이름은 소문자·숫자·밑줄만 씁니다. 이미 있는 마이그레이션 파일은 고치지 않습니다. 문장은 줄 끝의 `;`로 끝내고, 문자열이나 트리거 안에 `;`를 쓰지 않습니다. 줄 끝 `;` 뒤에 주석을 붙이지 않습니다.
+- 마이그레이션은 `migrations/`에 새 번호 파일(`0001_users.sql` 형식)을 추가합니다. 가장 큰 번호의 다음 번호를 쓰고, 번호가 겹치면 안 됩니다(겹치거나 이름이 형식에 맞지 않으면 모든 DB 요청이 실패합니다). 파일 이름은 소문자·숫자·밑줄만 씁니다. 이미 있는 마이그레이션 파일은 고치지 않습니다. 테이블을 지우거나 다시 만들지 않습니다(DROP TABLE, 테이블 재생성 금지). 표·열·인덱스를 추가하는 것만 합니다. 실행기가 `DROP TABLE`과 `PRAGMA foreign_keys`가 든 파일을 거부합니다. 문장은 줄 끝의 `;`로 끝내고, 문자열이나 트리거 안에 `;`를 쓰지 않습니다. 줄 끝 `;` 뒤에 주석을 붙이지 않습니다.
 - 화면 문구는 `app/core/i18n/ko.toml`과 `zh.toml`(간체)에 같은 키로 넣고, 템플릿에서는 `t("키")`로만 씁니다. 템플릿에 한국어·중국어를 직접 쓰지 않습니다.
 - 다른 사용자의 데이터나 없는 데이터에 접근하는 요청은 404로 답합니다.
 - 테스트는 네트워크 없이 임시 SQLite로 돕니다. `.env`를 만들지 않고, 실제 Turso에 붙지 않습니다.

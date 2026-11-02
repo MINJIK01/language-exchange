@@ -1,8 +1,11 @@
 import logging
 
+import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
+from app.core.deps import get_db
 from app.main import create_app
 
 
@@ -50,6 +53,27 @@ def test_failed_migration_returns_503_and_is_retried(settings, fixed_clock, tmp_
     assert client.get("/health").status_code == 200
     rows = app.state.db.execute("SELECT name FROM schema_migrations").rows
     assert rows == [{"name": "0001_bad.sql"}]
+
+
+def test_db_fixture_is_migrated_and_not_migrated_again(db, app):
+    assert db is app.state.db and app.state.migrated is True
+    assert db.execute("SELECT count(*) AS c FROM schema_migrations").rows == [{"c": 0}]
+    assert get_db(Request({"type": "http", "app": app})) is db
+
+
+def test_health_returns_503_for_duplicate_migration_numbers(settings, fixed_clock, tmp_path):
+    mig = tmp_path / "migrations"
+    mig.mkdir()
+    (mig / "0001_a.sql").write_text("CREATE TABLE a (id INTEGER PRIMARY KEY);")
+    (mig / "0001_b.sql").write_text("CREATE TABLE b (id INTEGER PRIMARY KEY);")
+    app = create_app(settings, clock=fixed_clock, migrations_dir=mig)
+    r = TestClient(app, raise_server_exceptions=False).get("/health")
+    assert r.status_code == 503 and r.json() == {"status": "error"}
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_public_api_docs_are_disabled(client, path):
+    assert client.get(path).status_code == 404
 
 
 def test_not_found_page_in_korean_by_default(client):

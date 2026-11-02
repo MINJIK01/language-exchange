@@ -1,4 +1,5 @@
 import re
+import string
 
 import pytest
 from fastapi import FastAPI, Request
@@ -16,7 +17,7 @@ def test_message_files_have_the_same_keys():
 
 def test_every_key_used_in_templates_exists():
     m = load_messages(MESSAGES_DIR)
-    pattern = re.compile(r"""\bt\(\s*["']([a-z0-9_.]+)["']""")
+    pattern = re.compile(r"""\bt\(\s*["']([^"']+)["']""")
     used = {
         k
         for d in TEMPLATE_DIRS
@@ -25,6 +26,17 @@ def test_every_key_used_in_templates_exists():
     }
     assert used  # base.html, error.html이 키를 쓴다
     assert used <= set(m["ko"])
+
+
+def test_placeholders_match_between_languages():
+    m = load_messages(MESSAGES_DIR)
+    formatter = string.Formatter()
+
+    def names(text: str) -> set[str]:
+        return {field for _, field, _, _ in formatter.parse(text) if field}
+
+    for key in m["ko"]:
+        assert names(m["ko"][key]) == names(m["zh"][key]), key
 
 
 @pytest.mark.parametrize(
