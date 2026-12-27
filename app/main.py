@@ -4,6 +4,7 @@ import httpx
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app.auth.session import refresh_session_middleware
 from app.core import health
 from app.core.clock import Clock, SystemClock
 from app.core.config import Settings
@@ -35,5 +36,6 @@ def create_app(
     app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
     app.include_router(health.router)
     # Feature routers are added here with include_router, starting with G1.
+    app.middleware("http")(refresh_session_middleware)
     register_error_handlers(app)
     return app
