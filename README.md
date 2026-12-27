@@ -1,6 +1,6 @@
 # language-exchange
 
-한국어와 중국어를 서로 가르치고 배우는 두 사람을 위한 웹 앱입니다. FastAPI, Jinja2, HTMX로 만들고, 운영 DB는 Turso, 로컬 DB는 SQLite 파일입니다.
+아는 사람들끼리 무엇이든 서로 가르치고 배우며, 공부했는지 챙겨 주는 웹 앱입니다. FastAPI와 Jinja2로 만들고, 운영 DB는 Turso, 로컬 DB는 SQLite 파일입니다.
 
 ## 로컬 실행
 

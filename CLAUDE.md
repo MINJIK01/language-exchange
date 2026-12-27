@@ -1,6 +1,6 @@
 # language-exchange
 
-한국어·중국어를 서로 가르치고 배우는 두 사람용 웹 앱입니다. FastAPI가 Jinja2 템플릿과 HTMX로 화면을 그리고, DB는 운영에서 Turso(HTTP), 로컬·테스트에서 SQLite 파일입니다. 설계: `docs/superpowers/specs/2026-11-02-language-exchange-design.md`
+아는 사람들끼리 무엇이든 서로 가르치고 배우며, 공부했는지 챙겨 주는 웹 앱입니다. FastAPI가 Jinja2 템플릿으로 화면을 그리고, DB는 운영에서 Turso(HTTP), 로컬·테스트에서 SQLite 파일입니다. 설계: `docs/superpowers/specs/2026-12-27-study-together-design.md`
 
 ## 테스트
 
