@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfoNotFoundError
 
 import pytest
 
@@ -25,3 +26,20 @@ def test_local_today_depends_on_timezone():
     c = FixedClock(datetime(2026, 11, 2, 16, 30, tzinfo=UTC))
     assert local_today(c, "Asia/Seoul") == date(2026, 11, 3)
     assert local_today(c, "Europe/London") == date(2026, 11, 2)
+
+
+def test_local_today_unknown_timezone_raises():
+    c = FixedClock(datetime(2026, 11, 2, 16, 30, tzinfo=UTC))
+    with pytest.raises(ZoneInfoNotFoundError):
+        local_today(c, "Mars/Base")
+
+
+def test_local_today_around_utc_midnight():
+    # Seoul is UTC+9, so it is already 11-03 at both instants
+    before = FixedClock(datetime(2026, 11, 2, 23, 59, tzinfo=UTC))
+    assert local_today(before, "UTC") == date(2026, 11, 2)
+    assert local_today(before, "Asia/Seoul") == date(2026, 11, 3)
+
+    after = FixedClock(datetime(2026, 11, 3, 0, 0, tzinfo=UTC))
+    assert local_today(after, "UTC") == date(2026, 11, 3)
+    assert local_today(after, "Asia/Seoul") == date(2026, 11, 3)
