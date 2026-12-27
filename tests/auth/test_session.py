@@ -81,7 +81,9 @@ def test_expiry(client, routes, user, settings, fixed_clock):
     client.cookies.set(COOKIE_NAME, cookie_for(settings, fixed_clock, user))
     fixed_clock.advance(timedelta(days=89))
     assert client.get("/opt").text == str(user["id"])
-    fixed_clock.advance(timedelta(days=1))
+    # The 89-day request reissued the cookie (sliding expiry); test 90 days on an unused one.
+    client.cookies.set(COOKIE_NAME, cookie_for(settings, fixed_clock, user))
+    fixed_clock.advance(timedelta(days=90))
     assert client.get("/opt").text == "anon"
 
 
