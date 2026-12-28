@@ -2,14 +2,7 @@ import json
 import re
 from pathlib import Path
 
-from app.auth import service
-
 STATIC = Path(__file__).resolve().parents[2] / "app" / "core" / "static"
-
-
-def sign_in(client, db, fixed_clock, name="가온", lang="ko"):
-    service.create_user(db, fixed_clock, name, "password1", lang=lang)
-    client.post("/login", data={"name": name, "password": "password1"})
 
 
 def test_anonymous_redirects_to_login(client):
@@ -17,23 +10,21 @@ def test_anonymous_redirects_to_login(client):
     assert r.status_code == 303 and r.headers["location"] == "/login?next=%2F"
 
 
-def test_greeting_ko(client, db, fixed_clock):
-    sign_in(client, db, fixed_clock)
-    r = client.get("/")
+def test_greeting_ko(login_as):
+    r = login_as().get("/")
     assert r.status_code == 200
     assert "가온님, 안녕하세요" in r.text and "아직 과목이 없어요" in r.text
     assert "같이 공부" in r.text
 
 
-def test_greeting_zh(client, db, fixed_clock):
-    sign_in(client, db, fixed_clock, lang="zh")
-    r = client.get("/")
+def test_greeting_zh(login_as):
+    r = login_as(lang="zh").get("/")
     assert "还没有科目" in r.text and "아직 과목이 없어요" not in r.text
     assert "一起学" in r.text
 
 
-def test_no_external_resources(client, db, fixed_clock):
-    sign_in(client, db, fixed_clock)
+def test_no_external_resources(login_as):
+    client = login_as()
     for page in (client.get("/"), client.get("/login")):
         html = page.text.lower()
         assert "unpkg" not in html and "htmx" not in html
@@ -47,11 +38,10 @@ def test_page_meta_and_manifest_link(client):
     assert 'rel="apple-touch-icon"' in html
 
 
-def test_nav_only_when_signed_in(client, db, fixed_clock):
+def test_nav_only_when_signed_in(client, login_as):
     assert "bottom-nav" not in client.get("/login").text
     assert "bottom-nav" not in client.get("/join/test-invite").text
-    sign_in(client, db, fixed_clock)
-    html = client.get("/").text
+    html = login_as().get("/").text
     assert 'class="bottom-nav"' in html
     assert 'href="/"' in html and 'href="/me"' in html
     nav = html[html.index('class="bottom-nav"') : html.index("</nav>")]
@@ -84,3 +74,10 @@ def test_stylesheet_defines_variables_and_classes():
         assert color in root
     for cls in (".btn", ".input", ".tag", ".list-row", ".bottom-nav"):
         assert cls in css
+
+
+def test_login_as_two_users(login_as):
+    a = login_as("가온")
+    b = login_as("나래")
+    assert "가온님, 안녕하세요" in a.get("/").text
+    assert "나래님, 안녕하세요" in b.get("/").text
