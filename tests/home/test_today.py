@@ -54,6 +54,14 @@ def test_nav_only_when_signed_in(client, db, fixed_clock):
     html = client.get("/").text
     assert 'class="bottom-nav"' in html
     assert 'href="/"' in html and 'href="/me"' in html
+    nav = html[html.index('class="bottom-nav"') : html.index("</nav>")]
+    assert nav.count("<svg") == 2 and nav.count('aria-hidden="true"') == 2
+    assert nav.count('aria-current="page"') == 1
+    assert 'href="/" aria-current="page"' in nav
+
+
+def test_error_home_link_is_button(client):
+    assert 'class="btn" href="/"' in client.get("/join/nope").text
 
 
 def test_manifest_served_and_icons_exist(client):
