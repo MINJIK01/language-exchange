@@ -5,3 +5,5 @@ __pycache__/
 *.db
 .env
 .vercel/
+# 로컬에만 두는 설계 메모
+docs/superpowers/
