@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ t(title_key) }} - {{ t('app.name') }}{% endblock %}
+{% block content %}
+  <h1>{{ t(title_key) }}</h1>
+  <p><strong>{{ subject['name'] }}</strong>{% if target %} · {{ target }}{% endif %}</p>
+  <p>{{ t(body_key) }}</p>
+  <form method="post" action="{{ action }}">
+    <button class="btn btn-danger" type="submit">{{ t(submit_key) }}</button>
+  </form>
+  <p><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('subjects.manage.cancel') }}</a></p>
+{% endblock %}

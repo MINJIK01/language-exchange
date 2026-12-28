@@ -88,10 +88,17 @@ def _detail_page(
         {**m, "role_key": role_label_key(kind, str(m["role"]))}
         for m in members.list_members(db, int(access.subject["id"]))  # type: ignore[arg-type]
     ]
+    manageable = access.is_creator and not access.is_archived
     context = {
         "nav": "subjects",
         "kind_keys": KIND_KEYS,
         "saved_keys": SAVED_KEYS,
+        "candidates": (
+            members.list_candidates(db, int(access.subject["id"]), int(access.user["id"]))  # type: ignore[arg-type]
+            if manageable
+            else []
+        ),
+        "removable": [m for m in people if m["user_id"] != access.user["id"]] if manageable else [],
         "access": access,
         "subject": access.subject,
         "user": access.user,

@@ -222,3 +222,36 @@ a {
   padding-top: 2rem;
   border-top: 1px solid var(--border);
 }
+
+.btn-danger {
+  border-color: var(--tag-red-fg);
+  background: var(--tag-red-bg);
+  color: var(--tag-red-fg);
+}
+
+form .btn-danger {
+  background: var(--tag-red-fg);
+  color: var(--bg);
+}
+
+.danger-zone {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.add-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.add-form > span {
+  flex: 1 1 8rem;
+}
+
+.add-role {
+  width: auto;
+}

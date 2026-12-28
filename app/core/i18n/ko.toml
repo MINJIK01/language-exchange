@@ -119,3 +119,31 @@ title = "참여자"
 [subjects.rename]
 title = "이름 수정"
 submit = "이름 바꾸기"
+
+[subjects.manage]
+cancel = "취소"
+
+[subjects.manage.add]
+title = "참여자 추가"
+role = "역할"
+submit = "추가"
+
+[subjects.manage.remove]
+title = "참여자 내보내기"
+body = "이 사람을 과목에서 내보내요. 초대 링크도 모두 꺼져요."
+submit = "내보내기"
+
+[subjects.manage.leave]
+title = "과목 나가기"
+body = "이 과목에서 나가요. 나가면 과목이 보이지 않아요."
+submit = "나가기"
+
+[subjects.manage.archive]
+title = "과목 보관"
+body = "과목을 보관해요. 보관한 과목은 읽기만 할 수 있어요."
+submit = "보관하기"
+
+[subjects.manage.unarchive]
+title = "보관 풀기"
+body = "보관을 풀어요. 다시 고치고 참여자를 관리할 수 있어요."
+submit = "보관 풀기"
