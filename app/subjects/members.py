@@ -2,7 +2,15 @@
 
 from app.core.clock import Clock
 from app.core.db import Database, Value
-from app.subjects.service import KINDS, ROLES, InvalidKind, InvalidRole, get_subject
+from app.subjects.service import (
+    KINDS,
+    ROLES,
+    InvalidKind,
+    InvalidRole,
+    SubjectArchived,
+    SubjectNotFound,
+    get_subject,
+)
 
 
 class NotCreator(Exception):
@@ -37,21 +45,27 @@ def add_member(
 ) -> dict[str, Value]:
     """Join a subject. A user who left resumes the same row with the new role.
 
-    A user who is already a member keeps their role.
+    A user who is already a member keeps their role. Raise SubjectNotFound if the
+    subject does not exist and SubjectArchived if it is archived.
     """
     if role not in ROLES:
         raise InvalidRole(role)
     now = clock.now().isoformat()
-    return db.execute(
+    rows = db.execute(
         "INSERT INTO subject_members (subject_id, user_id, role, joined_at)"
-        " VALUES (?, ?, ?, ?)"
+        " SELECT id, ?, ?, ? FROM subjects WHERE id = ? AND archived_at IS NULL"
         " ON CONFLICT (subject_id, user_id) DO UPDATE SET"
         " role = CASE WHEN left_at IS NULL THEN role ELSE excluded.role END,"
         " joined_at = CASE WHEN left_at IS NULL THEN joined_at ELSE excluded.joined_at END,"
         " left_at = NULL"
         " RETURNING *",
-        (subject_id, user_id, role, now),
-    ).rows[0]
+        (user_id, role, now, subject_id),
+    ).rows
+    if rows:
+        return rows[0]
+    if get_subject(db, subject_id) is None:
+        raise SubjectNotFound(subject_id)
+    raise SubjectArchived(subject_id)
 
 
 def add_candidate(
