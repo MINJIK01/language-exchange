@@ -126,3 +126,15 @@ def test_non_participants_get_404(login_as, db, fixed_clock, state):
     assert service.get_subject(db, s["id"])["name"] == "수학"
     assert other.get("/subjects/999").status_code == 404
     assert other.get("/subjects/abc").status_code == 404
+
+
+@pytest.mark.parametrize(("exc", "code"), [("SubjectArchived", 409), ("SubjectNotFound", 404)])
+def test_rename_race_maps_service_errors(login_as, db, fixed_clock, monkeypatch, exc, code):
+    c = login_as()
+    s = make(db, fixed_clock, uid(db, "가온"))
+
+    def boom(*args, **kwargs):
+        raise getattr(service, exc)()
+
+    monkeypatch.setattr(service, "rename_subject", boom)
+    assert c.post(f"/subjects/{s['id']}/rename", data={"name": "과학"}).status_code == code

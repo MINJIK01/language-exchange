@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.auth.service import InvalidName
@@ -168,4 +168,8 @@ def rename(
         service.rename_subject(db, subject_id, name)
     except InvalidName:
         return _detail_page(request, access, db, "subjects.name.invalid", name=name, status=400)
+    except service.SubjectArchived:
+        raise HTTPException(409) from None
+    except service.SubjectNotFound:
+        raise HTTPException(404) from None
     return RedirectResponse(f"/subjects/{subject_id}?saved=rename", status_code=303)

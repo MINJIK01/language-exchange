@@ -12,7 +12,7 @@
   <ul class="list">
     {% for s in active %}
     <li class="list-row">
-      <a href="/subjects/{{ s['id'] }}">{{ s['name'] }}</a>
+      <a class="list-link" href="/subjects/{{ s['id'] }}">{{ s['name'] }}</a>
       <span><span class="tag tag-blue">{{ t(kind_keys[s['kind']]) }}</span> <span class="tag tag-green">{{ t(s['role_key']) }}</span></span>
     </li>
     {% endfor %}
@@ -23,7 +23,7 @@
   <ul class="list">
     {% for s in archived %}
     <li class="list-row">
-      <a href="/subjects/{{ s['id'] }}">{{ s['name'] }}</a>
+      <a class="list-link" href="/subjects/{{ s['id'] }}">{{ s['name'] }}</a>
       <span><span class="tag tag-gray">{{ t(kind_keys[s['kind']]) }}</span> <span class="tag tag-gray">{{ t(s['role_key']) }}</span></span>
     </li>
     {% endfor %}
