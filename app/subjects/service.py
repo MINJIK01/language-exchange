@@ -7,6 +7,8 @@ from app.core.db import Database, Value
 SUBJECT_NAME_MAX_LENGTH = 40
 KINDS = ("learn", "solo", "together")
 ROLES = ("learner", "helper")
+# Emoji variation selectors and the zero width joiner, found inside common emoji.
+_EMOJI_PARTS = frozenset("\ufe0e\ufe0f\u200d")
 
 
 class InvalidKind(ValueError):
@@ -26,8 +28,8 @@ class SubjectArchived(Exception):
 
 
 def normalize_subject_name(raw: str) -> str:
-    """Same rules as user names, but up to 40 characters; raise InvalidName."""
-    return normalize_name(raw, SUBJECT_NAME_MAX_LENGTH)
+    """Like user names, up to 40 characters, but emoji parts are allowed; raise InvalidName."""
+    return normalize_name(raw, SUBJECT_NAME_MAX_LENGTH, _EMOJI_PARTS)
 
 
 def creator_role(kind: str, chosen_role: str | None) -> str:

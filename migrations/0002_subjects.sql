@@ -3,7 +3,7 @@ CREATE TABLE subjects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     created_by INTEGER NOT NULL REFERENCES users (id),
     name TEXT NOT NULL,
-    kind TEXT NOT NULL CHECK (kind IN ('learn', 'solo', 'together')),
+    kind TEXT NOT NULL,
     archived_at TEXT,
     created_at TEXT NOT NULL
 );

@@ -84,3 +84,19 @@ def test_rename_and_archive(db, fixed_clock, uid):
         rename_subject(db, int(s["id"]), "다른 이름")
     unarchive_subject(db, int(s["id"]))
     assert rename_subject(db, int(s["id"]), "다른 이름")["name"] == "다른 이름"
+
+
+@pytest.mark.parametrize("name", ["✈️ 여행 중국어", "영어 ✏️", "👩‍💻 코딩"])
+def test_emoji_name_accepted(db, fixed_clock, uid, name):
+    assert create_subject(db, fixed_clock, uid, name, "solo")["name"] == name
+
+
+@pytest.mark.parametrize("name", ["️", "‍", "​", "토익\n900"])
+def test_invisible_name_rejected(db, fixed_clock, uid, name):
+    with pytest.raises(InvalidName):
+        create_subject(db, fixed_clock, uid, name, "solo")
+
+
+def test_user_name_still_rejects_variation_selector(db, fixed_clock):
+    with pytest.raises(InvalidName):
+        create_user(db, fixed_clock, "가온️", "password1")
