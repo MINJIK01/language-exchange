@@ -40,3 +40,17 @@ def db(app, fixed_clock):
     apply_migrations(app.state.db, app.state.migrations_dir, fixed_clock)
     app.state.migrated = True
     return app.state.db
+
+
+@pytest.fixture
+def login_as(app, db, fixed_clock):
+    """Factory: create a user and return a separate TestClient logged in as that user."""
+    from app.auth import service
+
+    def make(name="가온", password="password1", **user_fields):
+        service.create_user(db, fixed_clock, name, password, **user_fields)
+        c = TestClient(app, raise_server_exceptions=False)
+        c.post("/login", data={"name": name, "password": password})
+        return c
+
+    return make
