@@ -119,3 +119,30 @@ title = "참여자"
 [subjects.rename]
 title = "이름 수정"
 submit = "이름 바꾸기"
+
+[subjects.invite]
+title = "초대 링크"
+create = "초대 링크 만들기"
+role = "초대받는 사람의 역할"
+link = "초대 링크"
+once = "이 링크는 지금 한 번만 보여 드려요. 복사해서 전해 주세요."
+copy = "복사"
+share = "공유"
+copied = "복사했어요"
+share_title = "초대"
+share_text = "{name} 과목에 초대해요."
+expires = "{date}까지"
+revoke = "끄기"
+
+[invite]
+title = "과목에 초대받았어요"
+subject = "과목"
+role = "맡을 역할"
+accept = "참여"
+join_submit = "가입하고 참여"
+have_account = "이미 계정이 있나요?"
+login = "로그인하고 참여"
+
+[invite.gone]
+title = "초대 링크를 쓸 수 없어요"
+body = "링크가 끝났거나 꺼졌어요. 초대한 사람에게 새 링크를 받아 주세요."

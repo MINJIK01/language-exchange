@@ -12,6 +12,21 @@ from app.core.templating import render
 logger = logging.getLogger(__name__)
 
 
+def loggable_path(path: str) -> str:
+    """The path for logs: an invite link's token is a secret and never logged."""
+    return "/invite/<token>" if path.startswith("/invite/") else path
+
+
+class RedactInviteTokens(logging.Filter):
+    """Hide invite tokens in the server's access log lines."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) > 2 and isinstance(args[2], str):
+            record.args = (*args[:2], loggable_path(args[2]), *args[3:])
+        return True
+
+
 def _lookup_user_lang(request: Request) -> None:
     optional_user(request, get_db(request), get_clock(request), get_settings(request))
 
@@ -47,7 +62,7 @@ async def _http_exception(request: Request, exc: StarletteHTTPException):
 
 
 async def _unhandled(request: Request, exc: Exception):
-    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    logger.exception("Unhandled error on %s %s", request.method, loggable_path(request.url.path))
     return render(
         request,
         "error.html",
@@ -59,3 +74,6 @@ async def _unhandled(request: Request, exc: Exception):
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_exception)
     app.add_exception_handler(Exception, _unhandled)
+    access_log = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, RedactInviteTokens) for f in access_log.filters):
+        access_log.addFilter(RedactInviteTokens())
