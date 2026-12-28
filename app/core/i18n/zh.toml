@@ -88,7 +88,7 @@ back = "返回科目列表"
 button = "创建科目"
 title = "创建科目"
 submit = "创建"
-role_label = "我的角色（互相教学的科目）"
+role_label = "我的角色（学习时）"
 role_hint = "其他类型的科目从学习者开始。"
 
 [subjects.name]
@@ -97,9 +97,9 @@ invalid = "科目名称请填写 1 到 40 个字符。可能含有看不见的�
 
 [subjects.kind]
 label = "类型"
-hint = "可选择互相教学、独自学习并接受监督、一起学习。"
-learn = "互相教学"
-solo = "独自学习并接受监督"
+hint = "学习：跟老师学；自学：有人监督；一起学习：大家学同样的内容。"
+learn = "学习"
+solo = "自学"
 together = "一起学习"
 invalid = "不支持这个类型。"
 

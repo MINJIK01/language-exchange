@@ -11,9 +11,11 @@
   {% if active %}
   <ul class="list">
     {% for s in active %}
-    <li class="list-row">
-      <a class="list-link" href="/subjects/{{ s['id'] }}">{{ s['name'] }}</a>
-      <span><span class="tag tag-blue">{{ t(kind_keys[s['kind']]) }}</span> <span class="tag tag-green">{{ t(s['role_key']) }}</span></span>
+    <li class="list-row subject-row">
+      <a class="subject-link" href="/subjects/{{ s['id'] }}">
+        <span class="subject-name">{{ s['name'] }}</span>
+        <span class="subject-tags"><span class="tag tag-gray">{{ t(kind_keys[s['kind']]) }}</span> <span class="tag tag-gray">{{ t(s['role_key']) }}</span></span>
+      </a>
     </li>
     {% endfor %}
   </ul>
@@ -22,9 +24,11 @@
   <h2>{{ t('subjects.archived') }}</h2>
   <ul class="list">
     {% for s in archived %}
-    <li class="list-row">
-      <a class="list-link" href="/subjects/{{ s['id'] }}">{{ s['name'] }}</a>
-      <span><span class="tag tag-gray">{{ t(kind_keys[s['kind']]) }}</span> <span class="tag tag-gray">{{ t(s['role_key']) }}</span></span>
+    <li class="list-row subject-row">
+      <a class="subject-link" href="/subjects/{{ s['id'] }}">
+        <span class="subject-name">{{ s['name'] }}</span>
+        <span class="subject-tags"><span class="tag tag-gray">{{ t(kind_keys[s['kind']]) }}</span> <span class="tag tag-gray">{{ t(s['role_key']) }}</span></span>
+      </a>
     </li>
     {% endfor %}
   </ul>

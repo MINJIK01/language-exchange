@@ -128,13 +128,6 @@ a {
   list-style: none;
 }
 
-.list-link {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-height: 44px;
-}
-
 .list-row {
   display: flex;
   align-items: center;
@@ -143,6 +136,28 @@ a {
   min-height: 44px;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--border);
+}
+
+.subject-row {
+  display: block;
+  padding: 0;
+}
+
+.subject-link {
+  display: block;
+  min-height: 44px;
+  padding: 0.5rem 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.subject-name {
+  display: block;
+  font-weight: 700;
+}
+
+.subject-tags {
+  display: block;
 }
 
 .empty {
