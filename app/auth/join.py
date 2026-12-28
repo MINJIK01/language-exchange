@@ -1,6 +1,7 @@
 """Invite-code signup. register() does not check the code; the routes do."""
 
 import hmac
+from collections.abc import Callable, Sequence
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -10,7 +11,7 @@ from app.auth import service
 from app.auth.session import optional_user, set_session_cookie
 from app.core.clock import Clock
 from app.core.config import Settings
-from app.core.db import Database, Value
+from app.core.db import Database, Statement, Value
 from app.core.deps import get_clock, get_db, get_settings
 from app.core.i18n import pick_language
 from app.core.templating import render
@@ -41,20 +42,35 @@ def register(
     password: str,
     timezone: str | None,
     code: str = "",
+    *,
+    extra: Sequence[Statement] = (),
+    success_url: str = "/",
+    form: Callable[..., Response] | None = None,
 ) -> Response:
-    """Create the user and log them in, or re-show the form with an error. No code check."""
+    """Create the user and log them in, or re-show the form with an error. No code check.
+
+    `extra` statements are created together with the user (see service.create_user), `form`
+    replaces the join form as (request, name, error, status) and `success_url` is where to go.
+    """
+    show = form or (lambda request, name, error, status: _form(request, code, name, error, status))
     lang = pick_language(request.headers.get("accept-language"))
     try:
         user = service.create_user(
-            db, clock, name, password, lang=lang, timezone=service.valid_timezone(timezone)
+            db,
+            clock,
+            name,
+            password,
+            lang=lang,
+            timezone=service.valid_timezone(timezone),
+            extra=extra,
         )
     except service.InvalidName:
-        return _form(request, code, name, "auth.join.invalid_name", 400)
+        return show(request, name, "auth.join.invalid_name", 400)
     except service.InvalidPassword:
-        return _form(request, code, name, "auth.join.invalid_password", 400)
+        return show(request, name, "auth.join.invalid_password", 400)
     except service.DuplicateName:
-        return _form(request, code, name, "auth.join.duplicate", 400)
-    response = RedirectResponse("/", status_code=303)
+        return show(request, name, "auth.join.duplicate", 400)
+    response = RedirectResponse(success_url, status_code=303)
     set_session_cookie(response, request, settings, clock, user)
     return response
 

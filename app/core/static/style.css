@@ -222,3 +222,17 @@ a {
   padding-top: 2rem;
   border-top: 1px solid var(--border);
 }
+
+[hidden] {
+  display: none !important;
+}
+
+.invite-new {
+  margin-bottom: 1rem;
+}
+
+.invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
