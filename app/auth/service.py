@@ -151,15 +151,19 @@ def _key_locked(db: Database, clock: Clock, key: str) -> bool:
 def _count_attempt(db: Database, clock: Clock, key: str) -> int:
     """Count this attempt in one statement, before the password is checked."""
     now = clock.now().isoformat()
+    lock_until = (clock.now() + LOCK_DURATION).isoformat()
     row = db.execute(
         "INSERT INTO login_attempts (name_key, failed_count, locked_until) VALUES (?, 1, NULL)"
         " ON CONFLICT(name_key) DO UPDATE SET"
         " failed_count = CASE WHEN locked_until IS NOT NULL AND locked_until <= ?"
         " THEN 1 ELSE failed_count + 1 END,"
-        " locked_until = CASE WHEN locked_until IS NOT NULL AND locked_until > ?"
-        " THEN locked_until ELSE NULL END"
+        " locked_until = CASE"
+        " WHEN locked_until IS NOT NULL AND locked_until > ? THEN locked_until"
+        " WHEN (CASE WHEN locked_until IS NOT NULL AND locked_until <= ?"
+        " THEN 1 ELSE failed_count + 1 END) >= ? THEN ?"
+        " ELSE NULL END"
         " RETURNING failed_count, locked_until",
-        (key, now, now),
+        (key, now, now, now, MAX_FAILED_LOGINS, lock_until),
     ).rows[0]
     count = row["failed_count"]
     return count if isinstance(count, int) else MAX_FAILED_LOGINS + 1
@@ -186,11 +190,7 @@ def authenticate(
     if ok:
         db.execute("DELETE FROM login_attempts WHERE name_key = ?", (key,))
         return user, False
-    if count == MAX_FAILED_LOGINS:
-        locked_until = (clock.now() + LOCK_DURATION).isoformat()
-        db.execute(
-            "UPDATE login_attempts SET locked_until = ? WHERE name_key = ?", (locked_until, key)
-        )
+    if count >= MAX_FAILED_LOGINS:
         return None, True
     return None, False
 

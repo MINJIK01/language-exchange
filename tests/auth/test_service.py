@@ -135,3 +135,44 @@ def test_success_clears_attempts(db, fixed_clock):
     user, locked = service.authenticate(db, fixed_clock, "가온", PW)
     assert user is not None and not locked
     assert _locked_until(db, "가온") is None
+
+
+def test_crash_on_fifth_attempt_still_unlocks_after_lock_duration(db, fixed_clock, monkeypatch):
+    create_user(db, fixed_clock, "가온", PW)
+    for _ in range(4):
+        service.authenticate(db, fixed_clock, "가온", "wrong-pass")
+
+    def boom(*_):
+        raise RuntimeError("interrupted")
+
+    with monkeypatch.context() as m:
+        m.setattr(service, "verify_password", boom)
+        with pytest.raises(RuntimeError):
+            service.authenticate(db, fixed_clock, "가온", "wrong-pass")
+    assert _locked_until(db, "가온")["locked_until"] is not None
+    assert service.authenticate(db, fixed_clock, "가온", PW) == (None, True)
+    fixed_clock.advance(service.LOCK_DURATION + timedelta(seconds=1))
+    user, locked = service.authenticate(db, fixed_clock, "가온", PW)
+    assert user is not None and not locked
+
+
+def test_stale_row_without_locked_until_becomes_timed_lock(db, fixed_clock):
+    create_user(db, fixed_clock, "가온", PW)
+    db.execute(
+        "INSERT INTO login_attempts (name_key, failed_count, locked_until) VALUES (?, 8, NULL)",
+        (service.name_key("가온"),),
+    )
+    assert service.authenticate(db, fixed_clock, "가온", PW) == (None, True)
+    assert _locked_until(db, "가온")["locked_until"] is not None
+    fixed_clock.advance(service.LOCK_DURATION + timedelta(seconds=1))
+    user, locked = service.authenticate(db, fixed_clock, "가온", PW)
+    assert user is not None and not locked
+
+
+def test_correct_password_on_fifth_attempt_logs_in(db, fixed_clock):
+    create_user(db, fixed_clock, "가온", PW)
+    for _ in range(4):
+        service.authenticate(db, fixed_clock, "가온", "wrong-pass")
+    user, locked = service.authenticate(db, fixed_clock, "가온", PW)
+    assert user is not None and not locked
+    assert _locked_until(db, "가온") is None
