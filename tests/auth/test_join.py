@@ -1,0 +1,107 @@
+import unicodedata
+from typing import Annotated
+
+import pytest
+from fastapi import Depends
+
+from app.auth import service
+from app.auth.session import COOKIE_NAME, current_user
+
+CODE = "test-invite"
+
+
+def join(client, name="민지", password="password1", code=CODE, headers=None, **extra):
+    return client.post(
+        f"/join/{code}",
+        data={"name": name, "password": password, **extra},
+        headers=headers,
+        follow_redirects=False,
+    )
+
+
+def count(app):
+    return app.state.db.execute("SELECT COUNT(*) AS n FROM users").rows[0]["n"]
+
+
+def test_form_with_right_code(client):
+    r = client.get(f"/join/{CODE}")
+    assert r.status_code == 200
+    assert 'autocomplete="username"' in r.text and 'autocomplete="new-password"' in r.text
+
+
+def test_wrong_code_get(client):
+    r = client.get("/join/nope")
+    assert r.status_code == 404 and "초대 링크가 맞지 않아요" in r.text
+    z = client.get("/join/nope", headers={"Accept-Language": "zh-CN"})
+    assert z.status_code == 404 and "邀请链接不正确" in z.text
+
+
+def test_wrong_code_post_creates_nothing(client, app):
+    r = join(client, code="nope")
+    assert r.status_code == 404 and count(app) == 0
+
+
+def test_signup_logs_in(client, app):
+    @app.get("/")
+    def home(user: Annotated[dict, Depends(current_user)]):
+        return {"name": user["name"]}
+
+    r = join(client)
+    assert r.status_code == 303 and r.headers["location"] == "/"
+    assert COOKIE_NAME in r.cookies
+    assert client.get("/").json() == {"name": "민지"}
+
+
+@pytest.mark.parametrize("variant", ["민지", unicodedata.normalize("NFD", "민지"), " 민지 "])
+def test_duplicate_name(client, app, variant):
+    join(client)
+    client.cookies.clear()
+    r = join(client, name=variant)
+    assert r.status_code == 400 and "다른 이름을 골라 주세요" in r.text
+    assert count(app) == 1 and COOKIE_NAME not in r.cookies
+
+
+def test_duplicate_case_variant(client, app):
+    join(client, name="Alice")
+    client.cookies.clear()
+    r = join(client, name="aLICE")
+    assert r.status_code == 400 and "다른 이름을 골라 주세요" in r.text
+    assert count(app) == 1
+
+
+def test_password_length(client, app):
+    r = join(client, password="1234567")
+    assert r.status_code == 400 and count(app) == 0
+    assert join(client, password="12345678").status_code == 303
+
+
+def test_lang_from_accept_language(client, app):
+    join(client, headers={"Accept-Language": "zh-CN"})
+    assert app.state.db.execute("SELECT lang FROM users").rows[0]["lang"] == "zh"
+
+
+@pytest.mark.parametrize(
+    "tz, expected",
+    [
+        ("Invalid/Zone", "Asia/Seoul"),
+        ("", "Asia/Seoul"),
+        (None, "Asia/Seoul"),
+        ("America/New_York", "America/New_York"),
+    ],
+)
+def test_timezone(client, app, tz, expected):
+    extra = {} if tz is None else {"timezone": tz}
+    join(client, **extra)
+    assert app.state.db.execute("SELECT timezone FROM users").rows[0]["timezone"] == expected
+
+
+def test_timezone_script_served_and_referenced(client):
+    assert client.get("/static/timezone.js").status_code == 200
+    assert "/static/timezone.js" in client.get(f"/join/{CODE}").text
+
+
+def test_logged_in_redirects(client, db, fixed_clock):
+    join(client)
+    r = client.get(f"/join/{CODE}", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/"
+    assert service.get_user_by_name(db, "민지") is not None

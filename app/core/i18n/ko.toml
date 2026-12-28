@@ -19,3 +19,15 @@ password = "비밀번호"
 submit = "로그인"
 failed = "이름 또는 비밀번호가 맞지 않아요."
 locked = "로그인에 여러 번 실패해서 잠시 잠겼어요. 15분 뒤에 다시 시도해 주세요."
+
+[auth.join]
+title = "가입하기"
+submit = "가입하기"
+password_hint = "8자 이상"
+duplicate = "이미 있는 이름이에요. 다른 이름을 골라 주세요."
+invalid_name = "이름은 1자 이상 20자 이하로 적어 주세요."
+invalid_password = "비밀번호는 8자 이상이어야 해요."
+
+[auth.join.bad_code]
+title = "초대 링크가 맞지 않아요"
+body = "받은 초대 링크를 다시 확인해 주세요."

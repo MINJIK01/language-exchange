@@ -2,6 +2,7 @@
 
 import unicodedata
 from datetime import timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
@@ -170,3 +171,18 @@ def authenticate(
         return user, False
     _record_failure(db, clock, key)
     return None, _key_locked(db, clock, key)
+
+
+DEFAULT_TIMEZONE = "Asia/Seoul"
+
+
+def valid_timezone(raw: str | None) -> str:
+    """Return raw if it is a known IANA zone name, else DEFAULT_TIMEZONE."""
+    name = (raw or "").strip()
+    if not name:
+        return DEFAULT_TIMEZONE
+    try:
+        ZoneInfo(name)
+    except (ValueError, ZoneInfoNotFoundError, OSError):
+        return DEFAULT_TIMEZONE
+    return name
