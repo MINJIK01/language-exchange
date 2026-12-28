@@ -91,3 +91,31 @@ def test_archived_rejects_writes_but_allows_reads(setup, db, fixed_clock):
     assert other.post(f"/t/{sid}/write").status_code == 409
     assert other.post(f"/t/{sid}/write-creator").status_code == 404
     assert owner.get(f"/t/{sid}/member").status_code == 200
+
+
+@pytest.mark.parametrize("bad", ["abc", "1.5", "0", "-1", "9223372036854775808"])
+def test_odd_subject_ids_look_like_not_a_participant(setup, bad):
+    owner, _, stranger, sid, _ = setup
+    for method, path in (("get", "member"), ("post", "write")):
+        expected = getattr(stranger, method)(f"/t/{sid}/{path}")
+        got = getattr(owner, method)(f"/t/{bad}/{path}")
+        assert expected.status_code == 404
+        assert (got.status_code, got.text) == (404, expected.text)
+
+
+def test_archived_write_shows_localized_page(setup, db, fixed_clock):
+    owner, _, _, sid, _ = setup
+    service.archive_subject(db, fixed_clock, sid)
+    ko = owner.post(f"/t/{sid}/write", headers={"Accept-Language": "ko"})
+    assert ko.status_code == 409
+    assert "지금은 바꿀 수 없어요" in ko.text
+
+
+def test_archived_write_uses_user_language(app, db, fixed_clock, login_as, routes):
+    zh = login_as("민", lang="zh")
+    uid = int(db.execute("SELECT id FROM users WHERE name = '민'").rows[0]["id"])
+    sid = int(service.create_subject(db, fixed_clock, uid, "수학", "solo")["id"])
+    service.archive_subject(db, fixed_clock, sid)
+    r = zh.post(f"/t/{sid}/write", headers={"Accept-Language": "ko"})
+    assert r.status_code == 409
+    assert "现在无法修改" in r.text

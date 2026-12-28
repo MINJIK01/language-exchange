@@ -41,13 +41,25 @@ def find_access(db: Database, subject_id: int, user: dict[str, Value]) -> Subjec
     return SubjectAccess(subjects[0], members[0], user)
 
 
+MAX_SUBJECT_ID = 2**63 - 1
+
+
+def parse_subject_id(raw: str) -> int | None:
+    """The id if raw is a plain integer in 1..2**63-1, else None."""
+    if not (raw.isascii() and raw.isdigit()):
+        return None
+    value = int(raw)
+    return value if 1 <= value <= MAX_SUBJECT_ID else None
+
+
 def subject_member(
-    subject_id: int,
+    subject_id: str,
     user: Annotated[dict[str, Value], Depends(current_user)],
     db: Annotated[Database, Depends(get_db)],
 ) -> SubjectAccess:
     """A current participant; everyone else, and a missing subject, gets the same 404."""
-    access = find_access(db, subject_id, user)
+    parsed = parse_subject_id(subject_id)
+    access = find_access(db, parsed, user) if parsed is not None else None
     if access is None:
         raise HTTPException(404)
     return access
