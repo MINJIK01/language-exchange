@@ -1,7 +1,9 @@
 """Users: name rules, password hashing and account creation."""
 
+import re
 import unicodedata
 from datetime import timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
@@ -13,6 +15,12 @@ NAME_MAX_LENGTH = 20
 PASSWORD_MIN_LENGTH = 8
 
 _hasher = PasswordHasher()
+_SPACES = re.compile(" {2,}")
+# Printable per str.isprintable() but rendered invisible.
+_INVISIBLE = frozenset(
+    ["\u034f", "\u115f", "\u1160", "\u2800", "\u3164", "\uffa0"]
+    + [chr(c) for c in range(0xFE00, 0xFE10)]
+)
 
 
 class InvalidName(ValueError):
@@ -28,9 +36,11 @@ class DuplicateName(Exception):
 
 
 def normalize_name(raw: str) -> str:
-    """NFC-normalize and strip the name; raise InvalidName unless it is 1-20 characters."""
-    name = unicodedata.normalize("NFC", raw).strip()
+    """Normalize the name for signup; raise InvalidName unless it is 1-20 visible characters."""
+    name = normalize_name_lenient(raw)
     if not 1 <= len(name) <= NAME_MAX_LENGTH:
+        raise InvalidName(raw)
+    if not name.isprintable() or any(ch in _INVISIBLE for ch in name):
         raise InvalidName(raw)
     return name
 
@@ -93,7 +103,8 @@ def get_user_by_name(db: Database, name: str) -> dict[str, Value] | None:
 
 
 def normalize_name_lenient(raw: str) -> str:
-    return unicodedata.normalize("NFC", raw).strip()
+    """NFC, strip, and collapse runs of U+0020; shared by signup and login."""
+    return _SPACES.sub(" ", unicodedata.normalize("NFC", raw).strip())
 
 
 def get_user(db: Database, user_id: int) -> dict[str, Value] | None:
@@ -170,3 +181,18 @@ def authenticate(
         return user, False
     _record_failure(db, clock, key)
     return None, _key_locked(db, clock, key)
+
+
+DEFAULT_TIMEZONE = "Asia/Seoul"
+
+
+def valid_timezone(raw: str | None) -> str:
+    """Return raw if it is a known IANA zone name, else DEFAULT_TIMEZONE."""
+    name = (raw or "").strip()
+    if not name:
+        return DEFAULT_TIMEZONE
+    try:
+        ZoneInfo(name)
+    except (ValueError, ZoneInfoNotFoundError, OSError):
+        return DEFAULT_TIMEZONE
+    return name
