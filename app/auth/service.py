@@ -1,6 +1,7 @@
 """Users: name rules, password hashing and account creation."""
 
 import unicodedata
+from datetime import timedelta
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
@@ -98,3 +99,74 @@ def normalize_name_lenient(raw: str) -> str:
 def get_user(db: Database, user_id: int) -> dict[str, Value] | None:
     rows = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).rows
     return rows[0] if rows else None
+
+
+MAX_FAILED_LOGINS = 5
+LOCK_DURATION = timedelta(minutes=15)
+_KEY_MAX_LENGTH = 100
+
+_dummy_hash: str | None = None
+
+
+def _dummy_password_hash() -> str:
+    global _dummy_hash
+    if _dummy_hash is None:
+        _dummy_hash = hash_password("dummy-password-for-timing")
+    return _dummy_hash
+
+
+def _attempt_key(name: str) -> str:
+    return name_key(normalize_name_lenient(name))[:_KEY_MAX_LENGTH]
+
+
+def is_locked(db: Database, clock: Clock, name: str) -> bool:
+    return _key_locked(db, clock, _attempt_key(name))
+
+
+def _key_locked(db: Database, clock: Clock, key: str) -> bool:
+    rows = db.execute("SELECT locked_until FROM login_attempts WHERE name_key = ?", (key,)).rows
+    locked_until = rows[0]["locked_until"] if rows else None
+    return isinstance(locked_until, str) and locked_until > clock.now().isoformat()
+
+
+def _record_failure(db: Database, clock: Clock, key: str) -> None:
+    now = clock.now()
+    row = db.execute(
+        "INSERT INTO login_attempts (name_key, failed_count, locked_until) VALUES (?, 1, NULL)"
+        " ON CONFLICT(name_key) DO UPDATE SET"
+        " failed_count = CASE WHEN locked_until IS NOT NULL AND locked_until <= ?"
+        " THEN 1 ELSE failed_count + 1 END,"
+        " locked_until = CASE WHEN locked_until IS NOT NULL AND locked_until > ?"
+        " THEN locked_until ELSE NULL END"
+        " RETURNING failed_count",
+        (key, now.isoformat(), now.isoformat()),
+    ).rows[0]
+    if isinstance(row["failed_count"], int) and row["failed_count"] >= MAX_FAILED_LOGINS:
+        db.execute(
+            "UPDATE login_attempts SET locked_until = ? WHERE name_key = ?",
+            ((now + LOCK_DURATION).isoformat(), key),
+        )
+
+
+def authenticate(
+    db: Database, clock: Clock, name: str, password: str
+) -> tuple[dict[str, Value] | None, bool]:
+    """Check a login. Returns (user, locked); user is None on failure or while locked."""
+    stripped = normalize_name_lenient(name)
+    key = name_key(stripped)[:_KEY_MAX_LENGTH]
+    if _key_locked(db, clock, key):
+        return None, True
+    user = None
+    if len(stripped) <= NAME_MAX_LENGTH:
+        rows = db.execute("SELECT * FROM users WHERE name_key = ?", (key,)).rows
+        user = rows[0] if rows else None
+    if user is None:
+        verify_password(_dummy_password_hash(), password)
+        ok = False
+    else:
+        ok = verify_password(str(user["password_hash"]), password)
+    if ok:
+        db.execute("DELETE FROM login_attempts WHERE name_key = ?", (key,))
+        return user, False
+    _record_failure(db, clock, key)
+    return None, _key_locked(db, clock, key)
