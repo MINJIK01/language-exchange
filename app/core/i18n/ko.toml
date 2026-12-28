@@ -41,3 +41,33 @@ me = "나"
 greeting = "{name}님, 안녕하세요"
 empty = "아직 과목이 없어요"
 empty_hint = "과목을 만들거나 할 일을 내 보세요."
+
+[me]
+title = "나"
+save = "저장"
+logout = "로그아웃"
+
+[me.saved]
+lang = "저장했어요."
+timezone = "저장했어요."
+password = "비밀번호를 바꿨어요. 다른 기기에서는 다시 로그인해 주세요."
+
+[me.lang]
+title = "언어"
+label = "화면 언어"
+ko = "한국어"
+zh = "中文(简体)"
+invalid = "지원하지 않는 언어예요."
+
+[me.timezone]
+title = "시간대"
+label = "시간대 이름"
+hint = "예: Asia/Seoul, Asia/Shanghai"
+invalid = "올바른 시간대 이름이 아니에요. 예: Asia/Seoul"
+
+[me.password]
+title = "비밀번호 바꾸기"
+current = "현재 비밀번호"
+new = "새 비밀번호"
+submit = "비밀번호 바꾸기"
+wrong = "현재 비밀번호가 맞지 않아요."
