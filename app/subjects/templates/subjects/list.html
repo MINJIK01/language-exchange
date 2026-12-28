@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ t('subjects.title') }} - {{ t('app.name') }}{% endblock %}
+{% block content %}
+  <h1>{{ t('subjects.title') }}</h1>
+  <p><a class="btn" href="/subjects/new">{{ t('subjects.new.button') }}</a></p>
+  {% if not active and not archived %}
+  <div class="empty">
+    <p><strong>{{ t('subjects.empty') }}</strong></p>
+  </div>
+  {% endif %}
+  {% if active %}
+  <ul class="list">
+    {% for s in active %}
+    <li class="list-row subject-row">
+      <a class="subject-link" href="/subjects/{{ s['id'] }}">
+        <span class="subject-name">{{ s['name'] }}</span>
+        <span class="subject-tags"><span class="tag tag-gray">{{ t(kind_keys[s['kind']]) }}</span> <span class="tag tag-gray">{{ t(s['role_key']) }}</span></span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if archived %}
+  <h2>{{ t('subjects.archived') }}</h2>
+  <ul class="list">
+    {% for s in archived %}
+    <li class="list-row subject-row">
+      <a class="subject-link" href="/subjects/{{ s['id'] }}">
+        <span class="subject-name">{{ s['name'] }}</span>
+        <span class="subject-tags"><span class="tag tag-gray">{{ t(kind_keys[s['kind']]) }}</span> <span class="tag tag-gray">{{ t(s['role_key']) }}</span></span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+{% endblock %}

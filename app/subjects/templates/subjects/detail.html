@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ subject['name'] }} - {{ t('app.name') }}{% endblock %}
+{% block content %}
+  <h1>{{ subject['name'] }}</h1>
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>
+  {% elif saved %}<p class="notice" role="status">{{ t(saved_keys[saved]) }}</p>{% endif %}
+  <p>
+    <span class="tag tag-gray">{{ t(kind_keys[subject['kind']]) }}</span>
+    <span class="tag tag-gray">{{ t(my_role_key) }}</span>
+    {% if access.is_archived %}<span class="tag tag-gray">{{ t('subjects.archived_tag') }}</span>{% endif %}
+  </p>
+  {# 구역마다 따로 둔 조각입니다. 각 작업은 자기 조각 파일만 고칩니다. #}
+  {% include "subjects/_members.html" %}
+  {% include "subjects/_rename.html" %}
+  {% include "subjects/_invite.html" %}
+  {% include "subjects/_manage.html" %}
+  <p><a class="btn btn-secondary" href="/subjects">{{ t('subjects.back') }}</a></p>
+{% endblock %}

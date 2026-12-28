@@ -1,0 +1,175 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+
+from app.auth.service import InvalidName
+from app.auth.session import current_user
+from app.core.clock import Clock
+from app.core.db import Database, Value
+from app.core.deps import get_clock, get_db
+from app.core.templating import render
+from app.subjects import members, service
+from app.subjects.access import (
+    SubjectAccess,
+    subject_member,
+    writable_subject_creator,
+)
+from app.subjects.overview import list_user_subjects
+
+router = APIRouter()
+
+SAVED = ("created", "rename")
+KIND_KEYS = {
+    "learn": "subjects.kind.learn",
+    "solo": "subjects.kind.solo",
+    "together": "subjects.kind.together",
+}
+SAVED_KEYS = {"created": "subjects.saved.created", "rename": "subjects.saved.rename"}
+
+User = Annotated[dict[str, Value], Depends(current_user)]
+
+
+def role_label_key(kind: str, role: str) -> str:
+    """The message key for how a role is shown: teacher/supervisor/learner by kind."""
+    if role == "helper":
+        return "subjects.role.supervisor" if kind == "solo" else "subjects.role.teacher"
+    return "subjects.role.learner"
+
+
+def _list_page(request: Request, user: dict[str, Value], db: Database) -> HTMLResponse:
+    rows = [
+        {**row, "role_key": role_label_key(str(row["kind"]), str(row["role"]))}
+        for row in list_user_subjects(db, int(user["id"]))  # type: ignore[arg-type]
+    ]
+    context = {
+        "nav": "subjects",
+        "kind_keys": KIND_KEYS,
+        "saved_keys": SAVED_KEYS,
+        "user": user,
+        "active": [r for r in rows if r["archived_at"] is None],
+        "archived": [r for r in rows if r["archived_at"] is not None],
+    }
+    return render(request, "subjects/list.html", context)
+
+
+def _new_page(
+    request: Request,
+    error: str | None = None,
+    name: str = "",
+    kind: str = "learn",
+    role: str = "learner",
+    status: int = 200,
+) -> HTMLResponse:
+    context = {
+        "nav": "subjects",
+        "kind_keys": KIND_KEYS,
+        "saved_keys": SAVED_KEYS,
+        "error": error,
+        "name": name,
+        "kind": kind,
+        "role": role,
+        "kinds": service.KINDS,
+    }
+    return render(request, "subjects/new.html", context, status_code=status)
+
+
+def _detail_page(
+    request: Request,
+    access: SubjectAccess,
+    db: Database,
+    error: str | None = None,
+    saved: str | None = None,
+    name: str | None = None,
+    status: int = 200,
+) -> HTMLResponse:
+    kind = str(access.subject["kind"])
+    people = [
+        {**m, "role_key": role_label_key(kind, str(m["role"]))}
+        for m in members.list_members(db, int(access.subject["id"]))  # type: ignore[arg-type]
+    ]
+    context = {
+        "nav": "subjects",
+        "kind_keys": KIND_KEYS,
+        "saved_keys": SAVED_KEYS,
+        "access": access,
+        "subject": access.subject,
+        "user": access.user,
+        "members": people,
+        "my_role_key": role_label_key(kind, str(access.member["role"])),
+        "error": error,
+        "saved": saved,
+        "name": access.subject["name"] if name is None else name,
+    }
+    return render(request, "subjects/detail.html", context, status_code=status)
+
+
+@router.get("/subjects")
+def subject_list(
+    request: Request, user: User, db: Annotated[Database, Depends(get_db)]
+) -> HTMLResponse:
+    return _list_page(request, user, db)
+
+
+@router.get("/subjects/new")
+def new_form(request: Request, user: User) -> HTMLResponse:
+    return _new_page(request)
+
+
+@router.post("/subjects/new")
+def create(
+    request: Request,
+    user: User,
+    db: Annotated[Database, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
+    name: Annotated[str, Form()] = "",
+    kind: Annotated[str, Form()] = "",
+    role: Annotated[str, Form()] = "",
+) -> Response:
+    shown_kind = kind if kind in service.KINDS else "learn"
+    shown_role = role if role in service.ROLES else "learner"
+    try:
+        subject = service.create_subject(
+            db,
+            clock,
+            int(user["id"]),  # type: ignore[arg-type]
+            name,
+            kind,
+            role or None,
+        )
+    except InvalidName:
+        return _new_page(request, "subjects.name.invalid", name, shown_kind, shown_role, 400)
+    except service.InvalidKind:
+        return _new_page(request, "subjects.kind.invalid", name, shown_kind, shown_role, 400)
+    except service.InvalidRole:
+        return _new_page(request, "subjects.role.invalid", name, shown_kind, shown_role, 400)
+    return RedirectResponse(f"/subjects/{subject['id']}?saved=created", status_code=303)
+
+
+@router.get("/subjects/{subject_id}")
+def detail(
+    request: Request,
+    access: Annotated[SubjectAccess, Depends(subject_member)],
+    db: Annotated[Database, Depends(get_db)],
+    saved: str | None = None,
+) -> HTMLResponse:
+    return _detail_page(request, access, db, saved=saved if saved in SAVED else None)
+
+
+@router.post("/subjects/{subject_id}/rename")
+def rename(
+    request: Request,
+    access: Annotated[SubjectAccess, Depends(writable_subject_creator)],
+    db: Annotated[Database, Depends(get_db)],
+    name: Annotated[str, Form()] = "",
+) -> Response:
+    subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    try:
+        service.rename_subject(db, subject_id, name)
+    except InvalidName:
+        return _detail_page(request, access, db, "subjects.name.invalid", name=name, status=400)
+    except service.SubjectArchived:
+        raise HTTPException(409) from None
+    except service.SubjectNotFound:
+        raise HTTPException(404) from None
+    return RedirectResponse(f"/subjects/{subject_id}?saved=rename", status_code=303)

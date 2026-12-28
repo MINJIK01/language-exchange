@@ -138,6 +138,28 @@ a {
   border-bottom: 1px solid var(--border);
 }
 
+.subject-row {
+  display: block;
+  padding: 0;
+}
+
+.subject-link {
+  display: block;
+  min-height: 44px;
+  padding: 0.5rem 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.subject-name {
+  display: block;
+  font-weight: 700;
+}
+
+.subject-tags {
+  display: block;
+}
+
 .empty {
   padding: 2rem 0;
   text-align: center;

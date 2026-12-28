@@ -40,6 +40,7 @@ body = "请再检查一下收到的邀请链接。"
 label = "主菜单"
 today = "今天"
 me = "我"
+subjects = "科目"
 
 [home]
 greeting = "{name}，你好"
@@ -75,3 +76,46 @@ current = "当前密码"
 new = "新密码"
 submit = "修改密码"
 wrong = "当前密码不正确。"
+
+[subjects]
+title = "我的科目"
+empty = "还没有科目"
+archived = "已归档的科目"
+archived_tag = "已归档"
+back = "返回科目列表"
+
+[subjects.new]
+button = "创建科目"
+title = "创建科目"
+submit = "创建"
+role_label = "我的角色（学习时）"
+role_hint = "其他类型的科目从学习者开始。"
+
+[subjects.name]
+label = "科目名称"
+invalid = "科目名称请填写 1 到 40 个字符。可能含有看不见的字符或换行等不能使用的字符。"
+
+[subjects.kind]
+label = "类型"
+hint = "学习：跟老师学；自学：有人监督；一起学习：大家学同样的内容。"
+learn = "学习"
+solo = "自学"
+together = "一起学习"
+invalid = "不支持这个类型。"
+
+[subjects.role]
+teacher = "老师"
+supervisor = "监督者"
+learner = "学习者"
+invalid = "不支持这个角色。"
+
+[subjects.saved]
+created = "已创建科目。"
+rename = "已修改名称。"
+
+[subjects.members]
+title = "参与者"
+
+[subjects.rename]
+title = "修改名称"
+submit = "修改名称"

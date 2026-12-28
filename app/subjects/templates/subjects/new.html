@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ t('subjects.new.title') }} - {{ t('app.name') }}{% endblock %}
+{% block content %}
+  <h1>{{ t('subjects.new.title') }}</h1>
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  <form method="post" action="/subjects/new">
+    <p class="field">
+      <label>{{ t('subjects.name.label') }}
+        <input class="input" type="text" name="name" value="{{ name }}" maxlength="40" autocomplete="off" required>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('subjects.kind.label') }}
+        <select class="input" name="kind">
+          {% for k in kinds %}
+          <option value="{{ k }}"{% if kind == k %} selected{% endif %}>{{ t(kind_keys[k]) }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <small class="hint">{{ t('subjects.kind.hint') }}</small>
+    </p>
+    <p class="field">
+      <label>{{ t('subjects.new.role_label') }}
+        <select class="input" name="role">
+          <option value="learner"{% if role == 'learner' %} selected{% endif %}>{{ t('subjects.role.learner') }}</option>
+          <option value="helper"{% if role == 'helper' %} selected{% endif %}>{{ t('subjects.role.teacher') }}</option>
+        </select>
+      </label>
+      <small class="hint">{{ t('subjects.new.role_hint') }}</small>
+    </p>
+    <button class="btn btn-block" type="submit">{{ t('subjects.new.submit') }}</button>
+  </form>
+  <p><a class="btn btn-secondary" href="/subjects">{{ t('subjects.back') }}</a></p>
+{% endblock %}
