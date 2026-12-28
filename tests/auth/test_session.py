@@ -19,7 +19,7 @@ from app.auth.session import (
 
 @pytest.fixture
 def user(db, fixed_clock):
-    return service.create_user(db, fixed_clock, "민지", "password1", lang="zh")
+    return service.create_user(db, fixed_clock, "가온", "password1", lang="zh")
 
 
 @pytest.fixture

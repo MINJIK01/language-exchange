@@ -8,10 +8,10 @@ from app.auth.session import COOKIE_NAME
 
 @pytest.fixture
 def user(db, fixed_clock):
-    return service.create_user(db, fixed_clock, "민지", "password1")
+    return service.create_user(db, fixed_clock, "가온", "password1")
 
 
-def login(client, name="민지", password="password1", **extra):
+def login(client, name="가온", password="password1", **extra):
     return client.post(
         "/login", data={"name": name, "password": password, **extra}, follow_redirects=False
     )
@@ -91,7 +91,7 @@ def test_login_page_redirects_when_logged_in(client, user):
 
 
 def _padded(i):
-    return " " * 50 + "민지" + " " * 48 + f"x{i}"
+    return " " * 50 + "가온" + " " * 48 + f"x{i}"
 
 
 def test_overlong_name_never_logs_in(client, user):
@@ -120,7 +120,7 @@ def test_overlong_name_is_treated_as_unknown(client, user, monkeypatch):
 def test_name_variants_share_lockout(client, user):
     import unicodedata
 
-    variants = ["민지", " 민지 ", unicodedata.normalize("NFD", "민지"), "민지", " 민지"]
+    variants = ["가온", " 가온 ", unicodedata.normalize("NFD", "가온"), "가온", " 가온"]
     for v in variants:
         login(client, name=v, password="bad-password")
     assert login(client).status_code == 429
