@@ -117,3 +117,32 @@ def test_password_change_signs_out_others_keeps_current(app, client, db, fixed_c
         follow_redirects=False,
     )
     assert new.status_code == 303
+
+
+def test_saved_notice_after_each_save(client, db, fixed_clock):
+    sign_in(client, db, fixed_clock)
+    cases = [
+        ("/me/lang", {"lang": "ko"}, "lang"),
+        ("/me/timezone", {"timezone": "Asia/Shanghai"}, "timezone"),
+        (
+            "/me/password",
+            {"current_password": "password1", "new_password": "password2"},
+            "password",
+        ),
+    ]
+    for url, data, key in cases:
+        r = client.post(url, data=data, follow_redirects=False)
+        assert r.headers["location"] == f"/me?saved={key}"
+        assert 'role="status"' in client.get(f"/me?saved={key}").text
+
+
+def test_no_notice_without_valid_saved(client, db, fixed_clock):
+    sign_in(client, db, fixed_clock)
+    assert 'role="status"' not in client.get("/me").text
+    assert 'role="status"' not in client.get("/me?saved=unknown").text
+
+
+def test_error_before_first_form(client, db, fixed_clock):
+    sign_in(client, db, fixed_clock)
+    r = client.post("/me/password", data={"current_password": "x", "new_password": "password2"})
+    assert r.text.index('role="alert"') < r.text.index("<form")

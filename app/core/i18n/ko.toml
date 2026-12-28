@@ -47,6 +47,11 @@ title = "나"
 save = "저장"
 logout = "로그아웃"
 
+[me.saved]
+lang = "저장했어요."
+timezone = "저장했어요."
+password = "비밀번호를 바꿨어요. 다른 기기에서는 다시 로그인해 주세요."
+
 [me.lang]
 title = "언어"
 label = "화면 언어"

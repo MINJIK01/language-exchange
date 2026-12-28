@@ -187,3 +187,16 @@ a {
   color: var(--green);
   font-weight: 700;
 }
+
+.notice {
+  background: var(--tag-green-bg);
+  color: var(--tag-green-fg);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.logout {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
