@@ -35,10 +35,10 @@ class DuplicateName(Exception):
     """Another user already has this name."""
 
 
-def normalize_name(raw: str) -> str:
-    """Normalize the name for signup; raise InvalidName unless it is 1-20 visible characters."""
+def normalize_name(raw: str, max_length: int = NAME_MAX_LENGTH) -> str:
+    """Normalize a name; raise InvalidName unless it is 1-max_length visible characters."""
     name = normalize_name_lenient(raw)
-    if not 1 <= len(name) <= NAME_MAX_LENGTH:
+    if not 1 <= len(name) <= max_length:
         raise InvalidName(raw)
     if not name.isprintable() or any(ch in _INVISIBLE for ch in name):
         raise InvalidName(raw)
