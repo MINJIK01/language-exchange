@@ -15,7 +15,12 @@ from app.subjects.members import (
     member_role,
     remove_member,
 )
-from app.subjects.service import archive_subject, create_subject
+from app.subjects.service import (
+    SubjectArchived,
+    SubjectNotFound,
+    archive_subject,
+    create_subject,
+)
 
 
 def _user(db, clock, name):
@@ -144,3 +149,24 @@ def test_add_candidate_rejects_non_candidate(db, fixed_clock, world):
         add_candidate(db, fixed_clock, target["id"], owner, stranger, "learner")
     add_candidate(db, fixed_clock, target["id"], owner, friend, "learner")
     assert len(list_members(db, target["id"])) == 2
+
+
+def test_add_member_rejects_archived_subject(db, fixed_clock, world):
+    owner, friend, _ = world
+    s = create_subject(db, fixed_clock, owner, "영어", "together")
+    add_member(db, fixed_clock, s["id"], friend, "learner")
+    leave_subject(db, fixed_clock, s["id"], friend)
+    archive_subject(db, fixed_clock, s["id"])
+    before = db.execute("SELECT * FROM subject_members ORDER BY id").rows
+    with pytest.raises(SubjectArchived):
+        add_member(db, fixed_clock, s["id"], friend, "helper")
+    with pytest.raises(SubjectArchived):
+        add_member(db, fixed_clock, s["id"], _user(db, fixed_clock, "라온"), "learner")
+    assert db.execute("SELECT * FROM subject_members ORDER BY id").rows == before
+
+
+def test_add_member_rejects_missing_subject(db, fixed_clock, world):
+    _, friend, _ = world
+    with pytest.raises(SubjectNotFound):
+        add_member(db, fixed_clock, 9999, friend, "learner")
+    assert db.execute("SELECT id FROM subject_members").rows == []
