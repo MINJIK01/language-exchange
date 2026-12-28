@@ -105,3 +105,44 @@ def test_logged_in_redirects(client, db, fixed_clock):
     r = client.get(f"/join/{CODE}", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
     assert service.get_user_by_name(db, "민지") is not None
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "가​온",
+        "가온⁠",
+        "‮가온",
+        "가\n온",
+        "가온\x00",
+        "가온️",
+        "가온ㅤ",
+        "​",
+        "ㅤ",
+        "가온͏",
+        "가온ᅟ",
+        "가온ᅠ",
+        "가온⠀",
+        "가온ﾠ",
+    ],
+)
+def test_invisible_names_rejected(client, app, bad):
+    join(client, name="가온")
+    client.cookies.clear()
+    r = join(client, name=bad)
+    assert r.status_code == 400 and count(app) == 1
+
+
+def test_repeated_spaces_collapse(client, app):
+    assert join(client, name="김 가온").status_code == 303
+    client.cookies.clear()
+    assert join(client, name="김  가온").status_code == 400
+    r = client.post(
+        "/login", data={"name": "김  가온", "password": "password1"}, follow_redirects=False
+    )
+    assert r.status_code == 303 and COOKIE_NAME in r.cookies
+
+
+@pytest.mark.parametrize("name", ["김 가온", "小明", "José", "가온🌱"])
+def test_visible_names_allowed(client, name):
+    assert join(client, name=name).status_code == 303
