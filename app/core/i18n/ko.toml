@@ -11,3 +11,11 @@ body = "주소를 확인하거나 처음 화면으로 돌아가 주세요."
 [error.server]
 title = "문제가 생겼어요"
 body = "잠시 후 다시 시도해 주세요."
+
+[auth.login]
+title = "로그인"
+name = "이름"
+password = "비밀번호"
+submit = "로그인"
+failed = "이름 또는 비밀번호가 맞지 않아요."
+locked = "로그인에 여러 번 실패해서 잠시 잠겼어요. 15분 뒤에 다시 시도해 주세요."

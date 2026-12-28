@@ -11,3 +11,11 @@ body = "请检查地址，或返回首页。"
 [error.server]
 title = "出了点问题"
 body = "请稍后再试。"
+
+[auth.login]
+title = "登录"
+name = "名字"
+password = "密码"
+submit = "登录"
+failed = "名字或密码不正确。"
+locked = "登录失败次数过多，账号已被暂时锁定。请 15 分钟后再试。"
