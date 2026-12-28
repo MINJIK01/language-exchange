@@ -10,7 +10,7 @@ from app.auth.session import COOKIE_NAME, current_user
 CODE = "test-invite"
 
 
-def join(client, name="민지", password="password1", code=CODE, headers=None, **extra):
+def join(client, name="가온", password="password1", code=CODE, headers=None, **extra):
     return client.post(
         f"/join/{code}",
         data={"name": name, "password": password, **extra},
@@ -49,10 +49,10 @@ def test_signup_logs_in(client, app):
     r = join(client)
     assert r.status_code == 303 and r.headers["location"] == "/"
     assert COOKIE_NAME in r.cookies
-    assert client.get("/").json() == {"name": "민지"}
+    assert client.get("/").json() == {"name": "가온"}
 
 
-@pytest.mark.parametrize("variant", ["민지", unicodedata.normalize("NFD", "민지"), " 민지 "])
+@pytest.mark.parametrize("variant", ["가온", unicodedata.normalize("NFD", "가온"), " 가온 "])
 def test_duplicate_name(client, app, variant):
     join(client)
     client.cookies.clear()
@@ -104,26 +104,26 @@ def test_logged_in_redirects(client, db, fixed_clock):
     join(client)
     r = client.get(f"/join/{CODE}", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
-    assert service.get_user_by_name(db, "민지") is not None
+    assert service.get_user_by_name(db, "가온") is not None
 
 
 @pytest.mark.parametrize(
     "bad",
     [
-        "가​온",
-        "가온⁠",
-        "‮가온",
+        "가\u200b온",
+        "가온\u2060",
+        "\u202e가온",
         "가\n온",
         "가온\x00",
-        "가온️",
-        "가온ㅤ",
-        "​",
-        "ㅤ",
-        "가온͏",
-        "가온ᅟ",
-        "가온ᅠ",
-        "가온⠀",
-        "가온ﾠ",
+        "가온\ufe0f",
+        "가온\u3164",
+        "\u200b",
+        "\u3164",
+        "가온\u034f",
+        "가온\u115f",
+        "가온\u1160",
+        "가온\u2800",
+        "가온\uffa0",
     ],
 )
 def test_invisible_names_rejected(client, app, bad):

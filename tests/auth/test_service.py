@@ -44,11 +44,11 @@ def test_bad_names_rejected(db, fixed_clock, name):
 
 
 def test_hangul_and_hanzi_names_stored(db, fixed_clock):
-    a = create_user(db, fixed_clock, " 민지 ", PW)
+    a = create_user(db, fixed_clock, " 가온 ", PW)
     b = create_user(db, fixed_clock, "小明", PW)
-    assert a["name"] == "민지"
+    assert a["name"] == "가온"
     assert get_user(db, b["id"])["name"] == "小明"
-    assert get_user_by_name(db, "민지")["id"] == a["id"]
+    assert get_user_by_name(db, "가온")["id"] == a["id"]
     assert get_user_by_name(db, "없음") is None
 
 

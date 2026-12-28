@@ -60,7 +60,7 @@ def test_pick_language(header, expected):
 
 def test_translator_formats_and_rejects_unknown_keys():
     t = Translator({"ko": {"hi": "안녕 {name}"}, "zh": {"hi": "你好 {name}"}})
-    assert t.t("zh", "hi", name="민지") == "你好 민지"
+    assert t.t("zh", "hi", name="가온") == "你好 가온"
     with pytest.raises(KeyError):
         t.t("ko", "nope")
 
