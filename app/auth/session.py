@@ -126,6 +126,10 @@ async def refresh_session_middleware(request: Request, call_next):
     """Attach the reissued session cookie, if a dependency asked for one, to any response."""
     response = await call_next(request)
     value = getattr(request.state, "session_refresh", None)
-    if value is not None:
+    # A route that set or cleared the session cookie itself wins over the refresh.
+    route_set_cookie = any(
+        header.startswith(f"{COOKIE_NAME}=") for header in response.headers.getlist("set-cookie")
+    )
+    if value is not None and not route_set_cookie:
         _set_cookie(response, request, value)
     return response

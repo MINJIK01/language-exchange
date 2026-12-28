@@ -8,6 +8,7 @@ from fastapi.responses import PlainTextResponse
 from app.auth import service
 from app.auth.session import (
     COOKIE_NAME,
+    clear_session_cookie,
     current_user,
     make_cookie_value,
     optional_user,
@@ -93,6 +94,39 @@ def test_reissue_only_after_a_day(client, routes, user, settings, fixed_clock):
     assert "set-cookie" not in client.get("/me").headers
     fixed_clock.advance(timedelta(hours=2))
     assert COOKIE_NAME in client.get("/me").headers["set-cookie"]
+
+
+def test_route_clear_wins_over_refresh(client, app, routes, user, settings, fixed_clock):
+    @app.get("/logout-test")
+    def logout_test(u: Annotated[dict, Depends(current_user)]):
+        r = PlainTextResponse("bye")
+        clear_session_cookie(r)
+        return r
+
+    client.cookies.set(
+        COOKIE_NAME, cookie_for(settings, fixed_clock, user), domain="testserver.local"
+    )
+    fixed_clock.advance(timedelta(hours=25))
+    r = client.get("/logout-test")
+    assert r.status_code == 200
+    assert client.get("/opt").text == "anon"
+
+
+def test_route_set_wins_over_refresh(client, app, routes, user, settings, fixed_clock, db):
+    @app.get("/change-pw-test")
+    def change_pw_test(request: Request, u: Annotated[dict, Depends(current_user)]):
+        db.execute(
+            "UPDATE users SET password_changed_at = ? WHERE id = ?",
+            (fixed_clock.now().isoformat(), u["id"]),
+        )
+        r = PlainTextResponse("changed")
+        set_session_cookie(r, request, settings, fixed_clock, service.get_user(db, u["id"]))
+        return r
+
+    client.cookies.set(COOKIE_NAME, cookie_for(settings, fixed_clock, user))
+    fixed_clock.advance(timedelta(hours=25))
+    assert client.get("/change-pw-test").status_code == 200
+    assert client.get("/opt").text == str(user["id"])
 
 
 def test_deleted_user(client, routes, user, settings, fixed_clock, db):
