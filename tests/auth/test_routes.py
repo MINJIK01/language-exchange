@@ -88,3 +88,39 @@ def test_login_page_redirects_when_logged_in(client, user):
     login(client)
     r = client.get("/login", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
+
+
+def _padded(i):
+    return " " * 50 + "민지" + " " * 48 + f"x{i}"
+
+
+def test_overlong_name_never_logs_in(client, user):
+    for i in range(40):
+        assert login(client, name=_padded(i), password="bad-password").status_code != 303
+    assert login(client, name=_padded(99)).status_code != 303
+    assert COOKIE_NAME not in client.cookies
+
+
+def test_overlong_name_does_not_bypass_locked_user(client, user):
+    for _ in range(5):
+        login(client, password="bad-password")
+    r = login(client, name=_padded(0))
+    assert r.status_code != 303 and COOKIE_NAME not in r.cookies
+    assert login(client).status_code == 429
+
+
+def test_overlong_name_is_treated_as_unknown(client, user, monkeypatch):
+    calls = []
+    monkeypatch.setattr(service, "verify_password", lambda h, p: calls.append(h) or True)
+    r = login(client, name="가" * 21)
+    assert r.status_code == 400 and len(calls) == 1
+    assert calls[0] == service._dummy_password_hash()
+
+
+def test_name_variants_share_lockout(client, user):
+    import unicodedata
+
+    variants = ["민지", " 민지 ", unicodedata.normalize("NFD", "민지"), "민지", " 민지"]
+    for v in variants:
+        login(client, name=v, password="bad-password")
+    assert login(client).status_code == 429

@@ -120,9 +120,11 @@ def _attempt_key(name: str) -> str:
 
 
 def is_locked(db: Database, clock: Clock, name: str) -> bool:
-    rows = db.execute(
-        "SELECT locked_until FROM login_attempts WHERE name_key = ?", (_attempt_key(name),)
-    ).rows
+    return _key_locked(db, clock, _attempt_key(name))
+
+
+def _key_locked(db: Database, clock: Clock, key: str) -> bool:
+    rows = db.execute("SELECT locked_until FROM login_attempts WHERE name_key = ?", (key,)).rows
     locked_until = rows[0]["locked_until"] if rows else None
     return isinstance(locked_until, str) and locked_until > clock.now().isoformat()
 
@@ -150,10 +152,14 @@ def authenticate(
     db: Database, clock: Clock, name: str, password: str
 ) -> tuple[dict[str, Value] | None, bool]:
     """Check a login. Returns (user, locked); user is None on failure or while locked."""
-    if is_locked(db, clock, name):
+    stripped = normalize_name_lenient(name)
+    key = name_key(stripped)[:_KEY_MAX_LENGTH]
+    if _key_locked(db, clock, key):
         return None, True
-    key = _attempt_key(name)
-    user = get_user_by_name(db, name[:_KEY_MAX_LENGTH])
+    user = None
+    if len(stripped) <= NAME_MAX_LENGTH:
+        rows = db.execute("SELECT * FROM users WHERE name_key = ?", (key,)).rows
+        user = rows[0] if rows else None
     if user is None:
         verify_password(_dummy_password_hash(), password)
         ok = False
@@ -163,4 +169,4 @@ def authenticate(
         db.execute("DELETE FROM login_attempts WHERE name_key = ?", (key,))
         return user, False
     _record_failure(db, clock, key)
-    return None, is_locked(db, clock, name)
+    return None, _key_locked(db, clock, key)
