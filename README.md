@@ -2,6 +2,8 @@
 
 아는 사람들끼리 무엇이든 서로 가르치고 배우며, 공부했는지 챙겨 주는 웹 앱입니다. FastAPI와 Jinja2로 만들고, 운영 DB는 Turso, 로컬 DB는 SQLite 파일입니다.
 
+웹사이트: https://language-exchange-eight.vercel.app (가입은 초대 링크로만 할 수 있습니다)
+
 ## 로컬 실행
 
 ```sh
