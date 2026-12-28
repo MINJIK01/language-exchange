@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ t('me.title') }} - {{ t('app.name') }}{% endblock %}
+{% block content %}
+  <h1>{{ user['name'] }}</h1>
+
+  <h2>{{ t('me.lang.title') }}</h2>
+  {% if error and error_form == 'lang' %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  <form method="post" action="/me/lang">
+    <p class="field">
+      <label>{{ t('me.lang.label') }}
+        <select class="input" name="lang">
+          {% for code in langs %}
+          <option value="{{ code }}"{% if user['lang'] == code %} selected{% endif %}>{{ t('me.lang.ko') if code == 'ko' else t('me.lang.zh') }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </p>
+    <button class="btn" type="submit">{{ t('me.save') }}</button>
+  </form>
+
+  <h2>{{ t('me.timezone.title') }}</h2>
+  {% if error and error_form == 'timezone' %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  <form method="post" action="/me/timezone">
+    <p class="field">
+      <label>{{ t('me.timezone.label') }}
+        <input class="input" type="text" name="timezone" value="{{ user['timezone'] }}" autocomplete="off" required>
+      </label>
+    </p>
+    <p>{{ t('me.timezone.hint') }}</p>
+    <button class="btn" type="submit">{{ t('me.save') }}</button>
+  </form>
+
+  <h2>{{ t('me.password.title') }}</h2>
+  {% if error and error_form == 'password' %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  <form method="post" action="/me/password">
+    <p class="field">
+      <label>{{ t('me.password.current') }}
+        <input class="input" type="password" name="current_password" autocomplete="current-password" required>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('me.password.new') }}
+        <input class="input" type="password" name="new_password" autocomplete="new-password" minlength="8" required>
+      </label>
+    </p>
+    <p>{{ t('auth.join.password_hint') }}</p>
+    <button class="btn" type="submit">{{ t('me.password.submit') }}</button>
+  </form>
+
+  <form method="post" action="/logout">
+    <button class="btn btn-secondary" type="submit">{{ t('me.logout') }}</button>
+  </form>
+{% endblock %}

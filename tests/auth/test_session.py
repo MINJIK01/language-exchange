@@ -24,7 +24,7 @@ def user(db, fixed_clock):
 
 @pytest.fixture
 def routes(app, fixed_clock, settings):
-    @app.get("/me")
+    @app.get("/whoami")
     def me(u: Annotated[dict, Depends(current_user)]):
         return PlainTextResponse(str(u["id"]))
 
@@ -49,14 +49,14 @@ def cookie_for(settings, clock, user):
 
 def test_valid_cookie(client, routes, user, settings, fixed_clock):
     client.cookies.set(COOKIE_NAME, cookie_for(settings, fixed_clock, user))
-    r = client.get("/me")
+    r = client.get("/whoami")
     assert r.status_code == 200 and r.text == str(user["id"])
 
 
 def test_no_cookie_redirects(client, routes):
-    r = client.get("/me?a=1", follow_redirects=False)
+    r = client.get("/whoami?a=1", follow_redirects=False)
     assert r.status_code == 303
-    assert r.headers["location"] == "/login?next=%2Fme%3Fa%3D1"
+    assert r.headers["location"] == "/login?next=%2Fwhoami%3Fa%3D1"
     assert client.get("/opt").text == "anon"
 
 
@@ -67,7 +67,7 @@ def test_tampered(client, routes, user, settings, fixed_clock, mangle):
     client.cookies.set(COOKIE_NAME, mangle(cookie_for(settings, fixed_clock, user)))
     r = client.get("/opt")
     assert r.status_code == 200 and r.text == "anon"
-    assert client.get("/me", follow_redirects=False).status_code == 303
+    assert client.get("/whoami", follow_redirects=False).status_code == 303
 
 
 def test_wrong_secret(client, routes, user, settings, fixed_clock):
@@ -91,9 +91,9 @@ def test_expiry(client, routes, user, settings, fixed_clock):
 def test_reissue_only_after_a_day(client, routes, user, settings, fixed_clock):
     client.cookies.set(COOKIE_NAME, cookie_for(settings, fixed_clock, user))
     fixed_clock.advance(timedelta(hours=23))
-    assert "set-cookie" not in client.get("/me").headers
+    assert "set-cookie" not in client.get("/whoami").headers
     fixed_clock.advance(timedelta(hours=2))
-    assert COOKIE_NAME in client.get("/me").headers["set-cookie"]
+    assert COOKIE_NAME in client.get("/whoami").headers["set-cookie"]
 
 
 def test_route_clear_wins_over_refresh(client, app, routes, user, settings, fixed_clock):

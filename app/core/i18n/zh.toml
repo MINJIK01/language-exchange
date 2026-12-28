@@ -41,3 +41,28 @@ me = "我"
 greeting = "{name}，你好"
 empty = "还没有科目"
 empty_hint = "创建一个科目，或者布置一个任务吧。"
+
+[me]
+title = "我"
+save = "保存"
+logout = "退出登录"
+
+[me.lang]
+title = "语言"
+label = "界面语言"
+ko = "한국어"
+zh = "中文(简体)"
+invalid = "不支持这种语言。"
+
+[me.timezone]
+title = "时区"
+label = "时区名称"
+hint = "例如：Asia/Seoul、Asia/Shanghai"
+invalid = "时区名称不正确。例如：Asia/Seoul"
+
+[me.password]
+title = "修改密码"
+current = "当前密码"
+new = "新密码"
+submit = "修改密码"
+wrong = "当前密码不正确。"
