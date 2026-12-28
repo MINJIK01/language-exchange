@@ -2,21 +2,21 @@
 {% block title %}{{ t('auth.join.title') }} - {{ t('app.name') }}{% endblock %}
 {% block content %}
   <h1>{{ t('auth.join.title') }}</h1>
-  {% if error %}<p role="alert">{{ t(error) }}</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
   <form method="post" action="/join/{{ code | urlencode }}">
     <input type="hidden" name="timezone" value="" data-timezone>
-    <p>
+    <p class="field">
       <label>{{ t('auth.login.name') }}
-        <input type="text" name="name" value="{{ name }}" autocomplete="username" maxlength="20" required>
+        <input class="input" type="text" name="name" value="{{ name }}" autocomplete="username" maxlength="20" required>
       </label>
     </p>
-    <p>
+    <p class="field">
       <label>{{ t('auth.login.password') }}
-        <input type="password" name="password" autocomplete="new-password" minlength="8" required>
+        <input class="input" type="password" name="password" autocomplete="new-password" minlength="8" required>
       </label>
-      <small>{{ t('auth.join.password_hint') }}</small>
+      <small class="hint">{{ t('auth.join.password_hint') }}</small>
     </p>
-    <button type="submit">{{ t('auth.join.submit') }}</button>
+    <button class="btn btn-block" type="submit">{{ t('auth.join.submit') }}</button>
   </form>
   <script src="/static/timezone.js" defer></script>
 {% endblock %}
