@@ -148,8 +148,9 @@ def _key_locked(db: Database, clock: Clock, key: str) -> bool:
     return isinstance(locked_until, str) and locked_until > clock.now().isoformat()
 
 
-def _record_failure(db: Database, clock: Clock, key: str) -> None:
-    now = clock.now()
+def _count_attempt(db: Database, clock: Clock, key: str) -> int:
+    """Count this attempt in one statement, before the password is checked."""
+    now = clock.now().isoformat()
     row = db.execute(
         "INSERT INTO login_attempts (name_key, failed_count, locked_until) VALUES (?, 1, NULL)"
         " ON CONFLICT(name_key) DO UPDATE SET"
@@ -157,14 +158,11 @@ def _record_failure(db: Database, clock: Clock, key: str) -> None:
         " THEN 1 ELSE failed_count + 1 END,"
         " locked_until = CASE WHEN locked_until IS NOT NULL AND locked_until > ?"
         " THEN locked_until ELSE NULL END"
-        " RETURNING failed_count",
-        (key, now.isoformat(), now.isoformat()),
+        " RETURNING failed_count, locked_until",
+        (key, now, now),
     ).rows[0]
-    if isinstance(row["failed_count"], int) and row["failed_count"] >= MAX_FAILED_LOGINS:
-        db.execute(
-            "UPDATE login_attempts SET locked_until = ? WHERE name_key = ?",
-            ((now + LOCK_DURATION).isoformat(), key),
-        )
+    count = row["failed_count"]
+    return count if isinstance(count, int) else MAX_FAILED_LOGINS + 1
 
 
 def authenticate(
@@ -173,7 +171,8 @@ def authenticate(
     """Check a login. Returns (user, locked); user is None on failure or while locked."""
     stripped = normalize_name_lenient(name)
     key = name_key(stripped)[:_KEY_MAX_LENGTH]
-    if _key_locked(db, clock, key):
+    count = _count_attempt(db, clock, key)
+    if count > MAX_FAILED_LOGINS:
         return None, True
     user = None
     if len(stripped) <= NAME_MAX_LENGTH:
@@ -187,8 +186,13 @@ def authenticate(
     if ok:
         db.execute("DELETE FROM login_attempts WHERE name_key = ?", (key,))
         return user, False
-    _record_failure(db, clock, key)
-    return None, _key_locked(db, clock, key)
+    if count == MAX_FAILED_LOGINS:
+        locked_until = (clock.now() + LOCK_DURATION).isoformat()
+        db.execute(
+            "UPDATE login_attempts SET locked_until = ? WHERE name_key = ?", (locked_until, key)
+        )
+        return None, True
+    return None, False
 
 
 DEFAULT_TIMEZONE = "Asia/Seoul"
