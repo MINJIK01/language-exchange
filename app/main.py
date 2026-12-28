@@ -15,6 +15,7 @@ from app.core.errors import register_error_handlers
 from app.core.i18n import MESSAGES_DIR, Translator, load_messages
 from app.core.migrate import MIGRATIONS_DIR
 from app.core.templating import TEMPLATE_DIRS, make_templates
+from app.home import routes as home_routes
 
 _STATIC_DIR = Path(__file__).resolve().parent / "core" / "static"
 
@@ -40,6 +41,7 @@ def create_app(
     # Feature routers are added here with include_router, starting with G1.
     app.include_router(auth_routes.router)
     app.include_router(join_routes.router)
+    app.include_router(home_routes.router)
     app.middleware("http")(refresh_session_middleware)
     register_error_handlers(app)
     return app

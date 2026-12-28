@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>{{ t('home.greeting', name=user['name']) }}</h1>
+  <div class="empty">
+    <p><strong>{{ t('home.empty') }}</strong></p>
+    <p>{{ t('home.empty_hint') }}</p>
+  </div>
+{% endblock %}

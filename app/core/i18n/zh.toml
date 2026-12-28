@@ -1,5 +1,5 @@
 [app]
-name = "语言交换"
+name = "一起学"
 
 [error]
 home_link = "返回首页"
@@ -31,3 +31,13 @@ invalid_password = "密码至少需要 8 个字符。"
 [auth.join.bad_code]
 title = "邀请链接不正确"
 body = "请再检查一下收到的邀请链接。"
+
+[nav]
+label = "主菜单"
+today = "今天"
+me = "我"
+
+[home]
+greeting = "{name}，你好"
+empty = "还没有科目"
+empty_hint = "创建一个科目，或者布置一个任务吧。"

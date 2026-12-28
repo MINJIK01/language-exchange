@@ -3,13 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F6E56">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{ t('app.name') }}">
   <title>{% block title %}{{ t('app.name') }}{% endblock %}</title>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/icon-180.png">
   <link rel="stylesheet" href="/static/style.css">
-  <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
 </head>
-<body>
+<body{% if nav %} class="has-nav"{% endif %}>
   <main>
     {% block content %}{% endblock %}
   </main>
+  {% if nav %}
+  <nav class="bottom-nav" aria-label="{{ t('nav.label') }}">
+    <div class="bottom-nav-inner">
+      <a href="/"{% if nav == 'today' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>{{ t('nav.today') }}</span></a>
+      <a href="/me"{% if nav == 'me' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg><span>{{ t('nav.me') }}</span></a>
+    </div>
+  </nav>
+  {% endif %}
 </body>
 </html>

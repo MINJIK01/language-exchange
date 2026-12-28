@@ -1,11 +1,9 @@
 import unicodedata
-from typing import Annotated
 
 import pytest
-from fastapi import Depends
 
 from app.auth import service
-from app.auth.session import COOKIE_NAME, current_user
+from app.auth.session import COOKIE_NAME
 
 CODE = "test-invite"
 
@@ -41,15 +39,11 @@ def test_wrong_code_post_creates_nothing(client, app):
     assert r.status_code == 404 and count(app) == 0
 
 
-def test_signup_logs_in(client, app):
-    @app.get("/")
-    def home(user: Annotated[dict, Depends(current_user)]):
-        return {"name": user["name"]}
-
+def test_signup_logs_in(client):
     r = join(client)
     assert r.status_code == 303 and r.headers["location"] == "/"
     assert COOKIE_NAME in r.cookies
-    assert client.get("/").json() == {"name": "가온"}
+    assert "가온" in client.get("/").text
 
 
 @pytest.mark.parametrize("variant", ["가온", unicodedata.normalize("NFD", "가온"), " 가온 "])
