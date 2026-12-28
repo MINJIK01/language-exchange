@@ -8,6 +8,10 @@ home_link = "返回首页"
 title = "找不到这个页面"
 body = "请检查地址，或返回首页。"
 
+[error.conflict]
+title = "现在无法修改"
+body = "已归档的科目只能查看。创建科目的人重新开启后才能修改。"
+
 [error.server]
 title = "出了点问题"
 body = "请稍后再试。"
