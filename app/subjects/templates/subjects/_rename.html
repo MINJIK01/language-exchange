@@ -1,0 +1,11 @@
+{% if access.is_creator and not access.is_archived %}
+<h2>{{ t('subjects.rename.title') }}</h2>
+<form method="post" action="/subjects/{{ subject['id'] }}/rename">
+  <p class="field">
+    <label>{{ t('subjects.name.label') }}
+      <input class="input" type="text" name="name" value="{{ name }}" maxlength="40" autocomplete="off" required>
+    </label>
+  </p>
+  <button class="btn" type="submit">{{ t('subjects.rename.submit') }}</button>
+</form>
+{% endif %}

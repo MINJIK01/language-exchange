@@ -45,7 +45,7 @@ def test_nav_only_when_signed_in(client, login_as):
     assert 'class="bottom-nav"' in html
     assert 'href="/"' in html and 'href="/me"' in html
     nav = html[html.index('class="bottom-nav"') : html.index("</nav>")]
-    assert nav.count("<svg") == 2 and nav.count('aria-hidden="true"') == 2
+    assert nav.count("<svg") == 3 and nav.count('aria-hidden="true"') == 3
     assert nav.count('aria-current="page"') == 1
     assert 'href="/" aria-current="page"' in nav
 
