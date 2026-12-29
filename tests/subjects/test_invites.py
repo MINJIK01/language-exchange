@@ -1,6 +1,7 @@
 import logging
 from datetime import timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.auth import service as auth
@@ -205,3 +206,43 @@ def test_log_filter_hides_token():
     )
     RedactInviteTokens().filter(record)
     assert "abc" not in record.getMessage()
+
+
+def _count(db, table):
+    return db.execute(f"SELECT COUNT(*) AS n FROM {table}").rows[0]["n"]
+
+
+def _end_link_after_check(monkeypatch, end):
+    """Run `end` right after the route found the link live, before the signup batch."""
+    real = invites.find_live_invite
+    calls = []
+
+    def find(db, clock, token):
+        found = real(db, clock, token)
+        if not calls:
+            calls.append(1)
+            end(db, clock)
+        return found
+
+    monkeypatch.setattr(invites, "find_live_invite", find)
+
+
+@pytest.mark.parametrize("how", ["revoke", "archive"])
+def test_signup_when_link_ends_before_join_is_404_and_creates_no_user(
+    login_as, db, fixed_clock, app, monkeypatch, how
+):
+    _, subject, token, row = setup(login_as, db, fixed_clock)
+
+    def end(db, clock):
+        if how == "revoke":
+            invites.revoke_invite(db, clock, subject["id"], row["id"])
+        else:
+            service.archive_subject(db, clock, subject["id"])
+
+    _end_link_after_check(monkeypatch, end)
+    users, joined = _count(db, "users"), _count(db, "subject_members")
+    r = new_client(app).post(f"/invite/{token}", data={"name": "새내기", "password": "password1"})
+    assert r.status_code == 404
+    assert r.text == new_client(app).get("/invite/nope").text
+    assert _count(db, "users") == users
+    assert _count(db, "subject_members") == joined

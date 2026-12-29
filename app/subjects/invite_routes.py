@@ -9,7 +9,7 @@ from app.auth.join import register
 from app.auth.session import optional_user
 from app.core.clock import Clock
 from app.core.config import Settings
-from app.core.db import Database, Value
+from app.core.db import Database, DatabaseError, Value
 from app.core.deps import get_clock, get_db, get_settings
 from app.core.templating import render
 from app.subjects import invites, members, service
@@ -87,20 +87,26 @@ def accept(
     subject_id = int(invite["subject_id"])  # type: ignore[arg-type]
     if user is None:
         role = members.member_role(str(invite["kind"]), str(invite["role"]))
-        return register(
-            request,
-            db,
-            clock,
-            settings,
-            name,
-            password,
-            timezone,
-            extra=[invites.join_statement(clock, token, subject_id, role)],
-            success_url=_subject_url(invite),
-            form=lambda req, entered, error, status: _page(
-                req, token, invite, None, entered, error, status
-            ),
-        )
+        try:
+            return register(
+                request,
+                db,
+                clock,
+                settings,
+                name,
+                password,
+                timezone,
+                extra=[invites.join_statement(clock, token, subject_id, role)],
+                success_url=_subject_url(invite),
+                form=lambda req, entered, error, status: _page(
+                    req, token, invite, None, entered, error, status
+                ),
+            )
+        except DatabaseError:
+            # The link may have ended after the check; the batch then created no user.
+            if invites.find_live_invite(db, clock, token) is None:
+                return _gone(request)
+            raise
     if find_access(db, subject_id, user) is None:
         role = members.member_role(str(invite["kind"]), str(invite["role"]))
         try:

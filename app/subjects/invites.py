@@ -75,13 +75,15 @@ def revoke_invite(db: Database, clock: Clock, subject_id: int, invite_id: int) -
 def join_statement(clock: Clock, token: str, subject_id: int, role: str) -> Statement:
     """Add the user created by the previous statement of a batch to the subject.
 
-    It inserts nothing if the invite stopped being live in the meantime.
+    If the invite stopped being live in the meantime the subject_id is NULL, so the insert
+    violates NOT NULL and the whole batch, user included, is rolled back.
     """
     now = clock.now().isoformat()
     return (
         "INSERT INTO subject_members (subject_id, user_id, role, joined_at)"
-        " SELECT s.id, last_insert_rowid(), ?, ?"
+        " SELECT (SELECT s.id"
         " FROM subject_invites i JOIN subjects s ON s.id = i.subject_id"
-        f" WHERE i.token_hash = ? AND s.id = ? AND {_LIVE}",
-        (role, now, hash_token(token), subject_id, now),
+        f" WHERE i.token_hash = ? AND s.id = ? AND {_LIVE}),"
+        " last_insert_rowid(), ?, ?",
+        (hash_token(token), subject_id, now, role, now),
     )
