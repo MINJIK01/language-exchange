@@ -269,3 +269,9 @@ form .btn-danger {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+  vertical-align: -0.15em;
+}
