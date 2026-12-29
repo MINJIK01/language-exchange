@@ -13,7 +13,12 @@ from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db, get_settings
 from app.core.templating import render
 from app.subjects import invites, members, service
-from app.subjects.access import SubjectAccess, find_access, writable_subject_creator
+from app.subjects.access import (
+    SubjectAccess,
+    find_access,
+    parse_subject_id,
+    writable_subject_creator,
+)
 from app.subjects.routes import _detail_page, role_label_key
 
 router = APIRouter()
@@ -136,9 +141,10 @@ def revoke_invite(
     access: Annotated[SubjectAccess, Depends(writable_subject_creator)],
     db: Annotated[Database, Depends(get_db)],
     clock: Annotated[Clock, Depends(get_clock)],
-    invite_id: int,
+    invite_id: str,
 ) -> Response:
     subject_id = int(access.subject["id"])  # type: ignore[arg-type]
-    if not invites.revoke_invite(db, clock, subject_id, invite_id):
+    parsed = parse_subject_id(invite_id)
+    if parsed is None or not invites.revoke_invite(db, clock, subject_id, parsed):
         raise HTTPException(404)
     return RedirectResponse(f"/subjects/{subject_id}", status_code=303)
