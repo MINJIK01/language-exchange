@@ -67,3 +67,37 @@ def test_archived_hides_create_button(login_as, db, fixed_clock):
     service.archive_subject(db, fixed_clock, sid)
     r = c.get(f"/subjects/{sid}")
     assert r.status_code == 200 and f"/subjects/{sid}/tasks/new" not in r.text
+
+
+def test_invite_signup_assigns_open_tasks_in_same_request(login_as, db, fixed_clock, app):
+    from fastapi.testclient import TestClient
+
+    from app.subjects import invites
+
+    _, sid = setup(login_as, db, fixed_clock)
+    me = uid(db, "가온")
+    create_task(db, fixed_clock, me, sid, "열린", "", date(2026, 11, 10))
+    db.execute(
+        "INSERT INTO tasks (subject_id, created_by, title, due_date, created_at)"
+        " VALUES (?, ?, '지난', '2026-10-01', 'x')",
+        (sid, me),
+    )
+    token, _ = invites.create_invite(db, fixed_clock, sid, "learner")
+    r = TestClient(app).post(
+        f"/invite/{token}", data={"name": "새내기", "password": "password1"}, follow_redirects=False
+    )
+    assert r.status_code == 303
+    assert [a["task_id"] for a in assigned(db, uid(db, "새내기"))] == [1]
+
+
+def test_rejoin_keeps_submitted_status_and_count(login_as, db, fixed_clock):
+    c, sid = setup(login_as, db, fixed_clock)
+    me, nae = uid(db, "가온"), uid(db, "나래")
+    create_task(db, fixed_clock, me, sid, "열린", "", date(2026, 11, 10))
+    members.add_member(db, fixed_clock, sid, nae, "learner")
+    db.execute("UPDATE task_assignments SET status = 'submitted' WHERE user_id = ?", (nae,))
+    members.remove_member(db, fixed_clock, sid, me, nae)
+    members.add_member(db, fixed_clock, sid, nae, "learner")
+    rows = db.execute("SELECT status FROM task_assignments WHERE user_id = ?", (nae,)).rows
+    assert [r["status"] for r in rows] == ["submitted"]
+    assert "1명 중 1명 제출" in c.get(f"/subjects/{sid}").text
