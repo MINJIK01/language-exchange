@@ -46,6 +46,9 @@ subjects = "과목"
 greeting = "{name}님, 안녕하세요"
 empty = "아직 과목이 없어요"
 empty_hint = "과목을 만들거나 할 일을 내 보세요."
+new_subject = "과목 만들기"
+nothing_today = "오늘 할 일이 없어요"
+see_subjects = "과목 보기"
 
 [me]
 title = "나"

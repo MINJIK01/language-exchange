@@ -2,6 +2,8 @@ import json
 import re
 from pathlib import Path
 
+from app.subjects.service import create_subject
+
 STATIC = Path(__file__).resolve().parents[2] / "app" / "core" / "static"
 
 
@@ -48,6 +50,24 @@ def test_nav_only_when_signed_in(client, login_as):
     assert nav.count("<svg") == 3 and nav.count('aria-hidden="true"') == 3
     assert nav.count('aria-current="page"') == 1
     assert 'href="/" aria-current="page"' in nav
+    assert 'href="/subjects"' in nav
+
+
+def test_no_subjects_shows_create_button(login_as):
+    html = login_as().get("/").text
+    assert 'href="/subjects/new"' in html and "과목 만들기" in html
+    html = login_as("나래", lang="zh").get("/").text
+    assert 'href="/subjects/new"' in html and "创建科目" in html
+
+
+def test_with_subject_shows_nothing_today(login_as, db, fixed_clock):
+    client = login_as()
+    uid = db.execute("SELECT id FROM users WHERE name = ?", ("가온",)).rows[0]["id"]
+    create_subject(db, fixed_clock, uid, "수학", "solo")
+    html = client.get("/").text
+    main = html[: html.index("bottom-nav")]
+    assert "오늘 할 일이 없어요" in main and 'href="/subjects"' in main
+    assert 'href="/subjects/new"' not in html
 
 
 def test_error_home_link_is_button(client):
