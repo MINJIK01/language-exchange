@@ -7,6 +7,7 @@
     <p class="pre-line">{{ s['body'] }}</p>
     {% if s['link'] %}<p><a href="{{ s['link'] }}" target="_blank" rel="noopener noreferrer">{{ s['link'] }}</a></p>{% endif %}
     <small>{{ s['submitted_on'] }}</small>
+    {% include "tasks/_review_note.html" %}
   </article>
   {% else %}
   <p>{{ t('tasks.submit.none') }}</p>

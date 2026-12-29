@@ -340,3 +340,12 @@ form .btn-danger {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+
+.review-actions .redo-form {
+  margin-top: 2rem;
+}
+
+.review {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--border);
+}
