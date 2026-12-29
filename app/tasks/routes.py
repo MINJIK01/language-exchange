@@ -16,7 +16,7 @@ from app.subjects.access import (
     writable_subject_member,
 )
 from app.subjects.service import SubjectNotFound
-from app.tasks import service
+from app.tasks import service, submissions
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import compute_tag, late_days
 
@@ -27,7 +27,7 @@ Clk = Annotated[Clock, Depends(get_clock)]
 Writable = Annotated[SubjectAccess, Depends(writable_subject_member)]
 Member = Annotated[SubjectAccess, Depends(subject_member)]
 
-SAVED_KEYS = {"created": "tasks.saved.created"}
+SAVED_KEYS = {"created": "tasks.saved.created", "submitted": "tasks.saved.submitted"}
 
 
 def _today(clock: Clock, access: SubjectAccess) -> date:
@@ -107,6 +107,20 @@ def detail(
     clock: Clk,
     saved: str | None = None,
 ) -> HTMLResponse:
+    return _detail_page(request, task_id, access, db, clock, saved=saved)
+
+
+def _detail_page(
+    request: Request,
+    task_id: str,
+    access: SubjectAccess,
+    db: Database,
+    clock: Clock,
+    saved: str | None = None,
+    error: str | None = None,
+    form: tuple[str, str] = ("", ""),
+    status: int = 200,
+) -> HTMLResponse:
     parsed = parse_subject_id(task_id)
     if parsed is None:
         raise HTTPException(404)
@@ -148,6 +162,54 @@ def detail(
         "rows": rows,
         "saved": saved if saved in SAVED_KEYS else None,
         "saved_keys": SAVED_KEYS,
-        "error": None,
+        "error": error,
+        "body": form[0],
+        "link": form[1],
+        "can_submit": False,
+        "history": [],
     }
-    return render(request, "tasks/detail.html", context)
+    mine = [a for a in assignments if a["user_id"] == viewer_id]
+    if mine:
+        own = submissions.find_assignment(db, parsed, subject_id, viewer_id)
+        context["can_submit"] = own["status"] in submissions.SUBMITTABLE and not access.is_archived
+        context["history"] = submissions.list_submissions(db, int(own["id"]))  # type: ignore[arg-type]
+    return render(request, "tasks/detail.html", context, status)
+
+
+@router.post("/subjects/{subject_id}/tasks/{task_id}/submit")
+def submit(
+    request: Request,
+    task_id: str,
+    access: Writable,
+    db: Db,
+    clock: Clk,
+    body: Annotated[str, Form()] = "",
+    link: Annotated[str, Form()] = "",
+) -> Response:
+    parsed = parse_subject_id(task_id)
+    if parsed is None:
+        raise HTTPException(404)
+    try:
+        submissions.submit(
+            db,
+            clock,
+            int(access.user["id"]),  # type: ignore[arg-type]
+            int(access.subject["id"]),  # type: ignore[arg-type]
+            parsed,
+            body,
+            link,
+        )
+    except submissions.NotAssigned:
+        raise HTTPException(404) from None
+    except submissions.NotSubmittable:
+        raise HTTPException(409) from None
+    except submissions.InvalidBody:
+        key = "tasks.error.body"
+    except submissions.InvalidLink:
+        key = "tasks.error.link"
+    else:
+        url = f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=submitted"
+        return RedirectResponse(url, status_code=303)
+    return _detail_page(
+        request, task_id, access, db, clock, error=key, form=(body, link), status=400
+    )
