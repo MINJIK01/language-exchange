@@ -214,3 +214,36 @@ def test_error_keeps_typed_comment(world, db):
     sub = submit(db, aid)
     r = reviewer.post(url(sid, tid, sub, "approve"), data={"comment": "가" * 501})
     assert r.status_code == 400 and "가" * 501 in r.text
+
+
+def post_submit(client, sid, tid, body):
+    return client.post(f"/subjects/{sid}/tasks/{tid}/submit", data={"body": body})
+
+
+def test_real_submit_review_resubmit_makes_old_form_stale(world, db):
+    writer, reviewer, _, sid, tid, aid = world
+    assert post_submit(writer, sid, tid, "첫 글").status_code == 200
+    first = db.execute("SELECT MAX(id) AS m FROM task_submissions").rows[0]["m"]
+    r = reviewer.post(url(sid, tid, first, "redo"), data={"comment": "이유XYZ"})
+    assert state(db, aid) == "redo"
+    page = writer.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "이유XYZ" in page and "가온님이" in page
+    assert post_submit(writer, sid, tid, "둘째 글").status_code == 200
+    assert state(db, aid) == "submitted"
+    r = reviewer.post(url(sid, tid, first, "redo"), data={"comment": "또"})
+    assert r.status_code == 409 and state(db, aid) == "submitted" and n_reviews(db) == 1
+
+
+def test_zero_width_reason_rejected(world, db):
+    _, reviewer, _, sid, tid, aid = world
+    sub = submit(db, aid)
+    r = reviewer.post(url(sid, tid, sub, "redo"), data={"comment": "​"})
+    assert r.status_code == 400 and state(db, aid) == "submitted"
+
+
+def test_error_refills_only_failed_form(world, db):
+    _, reviewer, _, sid, tid, aid = world
+    sub = submit(db, aid)
+    r = reviewer.post(url(sid, tid, sub, "approve"), data={"comment": "x" * 501})
+    assert r.status_code == 400
+    assert r.text.count("x" * 501) == 1

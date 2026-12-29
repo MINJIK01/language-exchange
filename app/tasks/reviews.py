@@ -1,6 +1,7 @@
 """Confirming a submission or asking for it again, guarded against concurrent changes."""
 
 import unicodedata
+
 from app.core.clock import Clock
 from app.core.db import Database, Value
 from app.tasks.service import VISIBLE_ASSIGNMENT
@@ -25,9 +26,7 @@ def normalize_comment(raw: str, *, required: bool) -> str:
         raise InvalidComment(raw)
     if len(text) > COMMENT_MAX_LENGTH:
         raise InvalidComment(raw)
-    if required and not any(
-        not c.isspace() and unicodedata.category(c) != "Cf" for c in text
-    ):
+    if required and not any(not c.isspace() and unicodedata.category(c) != "Cf" for c in text):
         raise InvalidComment(raw)
     return text
 
