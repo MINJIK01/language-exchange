@@ -51,6 +51,10 @@ def _detail_url(access: SubjectAccess) -> str:
     return f"/subjects/{_subject_id(access)}"
 
 
+def _manage_url(access: SubjectAccess, saved: str) -> str:
+    return f"{_detail_url(access)}/manage?saved={saved}"
+
+
 def _removable_member(db: Database, access: SubjectAccess, raw_user_id: str) -> dict:
     """The active non-creator member to remove; everything else is a 404."""
     user_id = parse_subject_id(raw_user_id)
@@ -101,7 +105,7 @@ def add_member(
         raise HTTPException(409) from None
     except service.SubjectNotFound:
         raise HTTPException(404) from None
-    return RedirectResponse(_detail_url(access), status_code=303)
+    return RedirectResponse(_manage_url(access, "member_added"), status_code=303)
 
 
 @router.get("/subjects/{subject_id}/members/{user_id}/remove")
@@ -126,7 +130,7 @@ def remove(
         )
     except (members.NotAMember, members.CreatorCannotLeave, members.NotCreator):
         raise HTTPException(404) from None
-    return RedirectResponse(_detail_url(access), status_code=303)
+    return RedirectResponse(_manage_url(access, "member_removed"), status_code=303)
 
 
 def _leaver(access: Writable) -> SubjectAccess:
@@ -167,7 +171,7 @@ def archive(
     access: WritableCreator, db: Db, clock: Annotated[Clock, Depends(get_clock)]
 ) -> Response:
     service.archive_subject(db, clock, _subject_id(access))
-    return RedirectResponse(_detail_url(access), status_code=303)
+    return RedirectResponse(_manage_url(access, "archived"), status_code=303)
 
 
 def _archived_creator(
@@ -189,4 +193,4 @@ def unarchive_confirm(request: Request, access: ArchivedCreator) -> Response:
 @router.post("/subjects/{subject_id}/unarchive")
 def unarchive(access: ArchivedCreator, db: Db) -> Response:
     service.unarchive_subject(db, _subject_id(access))
-    return RedirectResponse(_detail_url(access), status_code=303)
+    return RedirectResponse(_manage_url(access, "unarchived"), status_code=303)

@@ -115,6 +115,11 @@ invalid = "지원하지 않는 역할이에요."
 [subjects.saved]
 created = "과목을 만들었어요."
 rename = "이름을 바꿨어요."
+member_added = "참여자를 추가했어요."
+member_removed = "참여자를 내보냈어요."
+invite_revoked = "초대 링크를 껐어요."
+archived = "과목을 보관했어요."
+unarchived = "보관을 풀었어요."
 
 [subjects.members]
 title = "참여자"

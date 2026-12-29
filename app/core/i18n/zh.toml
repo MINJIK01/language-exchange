@@ -115,6 +115,11 @@ invalid = "不支持这个角色。"
 [subjects.saved]
 created = "已创建科目。"
 rename = "已修改名称。"
+member_added = "已添加参与者。"
+member_removed = "已移出参与者。"
+invite_revoked = "已关闭邀请链接。"
+archived = "已归档科目。"
+unarchived = "已取消归档。"
 
 [subjects.members]
 title = "参与者"

@@ -153,4 +153,4 @@ def revoke_invite(
     parsed = parse_subject_id(invite_id)
     if parsed is None or not invites.revoke_invite(db, clock, subject_id, parsed):
         raise HTTPException(404)
-    return RedirectResponse(f"/subjects/{subject_id}", status_code=303)
+    return RedirectResponse(f"/subjects/{subject_id}/manage?saved=invite_revoked", status_code=303)
