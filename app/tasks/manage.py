@@ -1,0 +1,120 @@
+"""Editing and deleting a task; only the person who made it may."""
+
+from datetime import date
+
+from app.auth.service import get_user
+from app.core.clock import Clock, local_today
+from app.core.db import Database, Value
+from app.tasks.service import normalize_description, normalize_title, validate_due_date
+
+
+class TaskNotFound(LookupError):
+    """No such task in the subject, or the user did not create it."""
+
+
+class DueDateLocked(Exception):
+    """The due date has passed for the creator, so it can no longer change."""
+
+
+class HasSubmissions(Exception):
+    """Somebody already submitted work, so the task stays."""
+
+
+def find_task(db: Database, subject_id: int, task_id: int) -> dict[str, Value] | None:
+    rows = db.execute(
+        "SELECT * FROM tasks WHERE id = ? AND subject_id = ?", (task_id, subject_id)
+    ).rows
+    return rows[0] if rows else None
+
+
+def find_own_task(db: Database, user_id: int, subject_id: int, task_id: int) -> dict[str, Value]:
+    """The task if the user created it in this subject; raise TaskNotFound otherwise."""
+    task = find_task(db, subject_id, task_id)
+    if task is None or task["created_by"] != user_id:
+        raise TaskNotFound(task_id)
+    return task
+
+
+def creator_today(db: Database, clock: Clock, user_id: int) -> date:
+    user = get_user(db, user_id)
+    if user is None:
+        raise TaskNotFound(user_id)
+    return local_today(clock, str(user["timezone"]))
+
+
+def due_is_locked(task: dict[str, Value], today: date) -> bool:
+    return today > date.fromisoformat(str(task["due_date"]))
+
+
+def update_task(
+    db: Database,
+    clock: Clock,
+    user_id: int,
+    subject_id: int,
+    task_id: int,
+    title: str,
+    description: str,
+    due_date: date | None,
+) -> None:
+    """Change title and description; the due date only while it has not passed.
+
+    Raise InvalidName, InvalidDescription, InvalidDueDate, DueDateLocked or TaskNotFound.
+    Once the due date has passed, due_date must be None or the current date.
+    """
+    task = find_own_task(db, user_id, subject_id, task_id)
+    clean_title = normalize_title(title)
+    clean_description = normalize_description(description)
+    today = creator_today(db, clock, user_id)
+    current = date.fromisoformat(str(task["due_date"]))
+    if due_is_locked(task, today):
+        if due_date not in (None, current):
+            raise DueDateLocked(task_id)
+        new_due = current
+    else:
+        new_due = current if due_date == current else validate_due_date(due_date, today)
+    db.execute(
+        "UPDATE tasks SET title = ?, description = ?, due_date = ?"
+        " WHERE id = ? AND subject_id = ? AND created_by = ?",
+        (clean_title, clean_description, new_due.isoformat(), task_id, subject_id, user_id),
+    )
+
+
+def has_submissions(db: Database, task_id: int) -> bool:
+    return bool(
+        db.execute(
+            "SELECT 1 FROM task_submissions s JOIN task_assignments a ON a.id = s.assignment_id"
+            " WHERE a.task_id = ? LIMIT 1",
+            (task_id,),
+        ).rows
+    )
+
+
+_NO_SUBMISSIONS = (
+    "NOT EXISTS (SELECT 1 FROM task_submissions s"
+    " JOIN task_assignments x ON x.id = s.assignment_id WHERE x.task_id = ?)"
+)
+
+
+def delete_task(db: Database, user_id: int, subject_id: int, task_id: int) -> None:
+    """Delete a task nobody has submitted work for, with its assignments, in one batch.
+
+    Raise TaskNotFound, or HasSubmissions when anything was submitted.
+    """
+    find_own_task(db, user_id, subject_id, task_id)
+    results = db.batch(
+        [
+            (
+                f"DELETE FROM task_assignments WHERE task_id = ? AND {_NO_SUBMISSIONS}",
+                (task_id, task_id),
+            ),
+            (
+                "DELETE FROM tasks WHERE id = ? AND subject_id = ? AND created_by = ?"
+                f" AND {_NO_SUBMISSIONS}",
+                (task_id, subject_id, user_id, task_id),
+            ),
+        ]
+    )
+    if results[1].rows_affected == 0:
+        if find_task(db, subject_id, task_id) is None:
+            raise TaskNotFound(task_id)
+        raise HasSubmissions(task_id)
