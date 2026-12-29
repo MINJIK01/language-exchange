@@ -329,3 +329,7 @@ form .btn-danger {
   background: var(--tag-red-bg);
   color: var(--tag-red-fg);
 }
+
+.pre-line {
+  white-space: pre-line;
+}

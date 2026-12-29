@@ -36,7 +36,8 @@ def normalize_title(raw: str) -> str:
 
 
 def normalize_description(raw: str) -> str:
-    text = unicodedata.normalize("NFC", raw).replace("\r\n", "\n").strip()
+    """NFC, LF newlines, tabs as spaces; raise InvalidDescription on other control characters."""
+    text = unicodedata.normalize("NFC", raw).replace("\r\n", "\n").replace("\t", " ").strip()
     if any(unicodedata.category(c) == "Cc" and c != "\n" for c in text):
         raise InvalidDescription(raw)
     if len(text) > DESCRIPTION_MAX_LENGTH:
