@@ -46,6 +46,9 @@ subjects = "科目"
 greeting = "{name}，你好"
 empty = "还没有科目"
 empty_hint = "创建一个科目，或者布置一个任务吧。"
+new_subject = "创建科目"
+nothing_today = "今天没有任务"
+see_subjects = "查看科目"
 
 [me]
 title = "我"
