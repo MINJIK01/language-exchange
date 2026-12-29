@@ -36,6 +36,7 @@ CREATE INDEX idx_task_submissions_assignment ON task_submissions (assignment_id)
 CREATE TABLE task_reviews (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     submission_id INTEGER NOT NULL UNIQUE REFERENCES task_submissions (id),
+    reviewer_id INTEGER NOT NULL REFERENCES users (id),
     result TEXT NOT NULL,
     comment TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL

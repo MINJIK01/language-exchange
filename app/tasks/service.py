@@ -11,17 +11,19 @@ from app.subjects.service import _EMOJI_PARTS, SubjectNotFound, get_subject
 TITLE_MAX_LENGTH = 80
 DESCRIPTION_MAX_LENGTH = 2000
 
-# Leaving or being removed hides a person's unconfirmed assignments from lists.
+# Leaving, being removed or no longer being a learner hides a person's unconfirmed
+# assignments from lists.
 # Use in a query that aliases task_assignments as `a` and tasks as `t`.
 VISIBLE_ASSIGNMENT = (
     "(a.status = 'approved' OR EXISTS ("
     "SELECT 1 FROM subject_members m"
-    " WHERE m.subject_id = t.subject_id AND m.user_id = a.user_id AND m.left_at IS NULL))"
+    " WHERE m.subject_id = t.subject_id AND m.user_id = a.user_id"
+    " AND m.role = 'learner' AND m.left_at IS NULL))"
 )
 
 
 class InvalidDescription(ValueError):
-    """The description is longer than DESCRIPTION_MAX_LENGTH."""
+    """The description is too long or has control characters."""
 
 
 class InvalidDueDate(ValueError):
@@ -34,7 +36,9 @@ def normalize_title(raw: str) -> str:
 
 
 def normalize_description(raw: str) -> str:
-    text = unicodedata.normalize("NFC", raw).strip()
+    text = unicodedata.normalize("NFC", raw).replace("\r\n", "\n").strip()
+    if any(unicodedata.category(c) == "Cc" and c != "\n" for c in text):
+        raise InvalidDescription(raw)
     if len(text) > DESCRIPTION_MAX_LENGTH:
         raise InvalidDescription(raw)
     return text

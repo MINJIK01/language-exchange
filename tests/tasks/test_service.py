@@ -156,3 +156,46 @@ def test_left_member_hidden_and_resumes(db, fixed_clock, setup):
     ensure_assignments(db, fixed_clock, me)
     assert len(db.execute(q, (me,)).rows) == 2
     assert _count(db, "task_assignments") == 2
+
+
+def test_review_requires_reviewer(db, fixed_clock, setup):
+    owner, subject = setup
+    _join(db, subject, _user(db, fixed_clock, "나래"))
+    _mk(db, fixed_clock, owner, subject)
+    db.execute(
+        "INSERT INTO task_submissions (assignment_id, submitted_on, created_at)"
+        " VALUES (1, '2026-11-03', 'x')"
+    )
+    with pytest.raises(Exception):  # noqa: B017
+        db.execute(
+            "INSERT INTO task_reviews (submission_id, result, created_at)"
+            " VALUES (1, 'approved', 'x')"
+        )
+    db.execute(
+        "INSERT INTO task_reviews (submission_id, reviewer_id, result, created_at)"
+        " VALUES (1, ?, 'approved', 'x')",
+        (owner,),
+    )
+
+
+def test_role_change_hides_unconfirmed(db, fixed_clock, setup):
+    owner, subject = setup
+    me = _user(db, fixed_clock, "나래")
+    _join(db, subject, me)
+    _mk(db, fixed_clock, owner, subject)
+    _mk(db, fixed_clock, owner, subject, title="문법")
+    db.execute("UPDATE task_assignments SET status = 'approved' WHERE id = 1")
+    db.execute("UPDATE subject_members SET role = 'helper' WHERE user_id = ?", (me,))
+    q = (
+        "SELECT a.id FROM task_assignments a JOIN tasks t ON t.id = a.task_id"
+        f" WHERE a.user_id = ? AND {VISIBLE_ASSIGNMENT}"
+    )
+    assert [r["id"] for r in db.execute(q, (me,)).rows] == [1]
+
+
+def test_description_newlines_and_control_chars(db, fixed_clock, setup):
+    owner, subject = setup
+    task = _mk(db, fixed_clock, owner, subject, description="가\r\n나\n다")
+    assert task["description"] == "가\n나\n다"
+    with pytest.raises(InvalidDescription):
+        _mk(db, fixed_clock, owner, subject, description="a\x00b")
