@@ -1,0 +1,119 @@
+"""Tasks: creating them and assigning them to learners."""
+
+import unicodedata
+from datetime import date
+
+from app.auth.service import get_user, normalize_name
+from app.core.clock import Clock, local_today
+from app.core.db import Database, Value
+from app.subjects.service import _EMOJI_PARTS, SubjectNotFound, get_subject
+
+TITLE_MAX_LENGTH = 80
+DESCRIPTION_MAX_LENGTH = 2000
+
+# Leaving or being removed hides a person's unconfirmed assignments from lists.
+# Use in a query that aliases task_assignments as `a` and tasks as `t`.
+VISIBLE_ASSIGNMENT = (
+    "(a.status = 'approved' OR EXISTS ("
+    "SELECT 1 FROM subject_members m"
+    " WHERE m.subject_id = t.subject_id AND m.user_id = a.user_id AND m.left_at IS NULL))"
+)
+
+
+class InvalidDescription(ValueError):
+    """The description is longer than DESCRIPTION_MAX_LENGTH."""
+
+
+class InvalidDueDate(ValueError):
+    """The due date is missing, before today or more than a year away."""
+
+
+def normalize_title(raw: str) -> str:
+    """Subject-name rules, up to 80 characters; raise InvalidName."""
+    return normalize_name(raw, TITLE_MAX_LENGTH, _EMOJI_PARTS)
+
+
+def normalize_description(raw: str) -> str:
+    text = unicodedata.normalize("NFC", raw).strip()
+    if len(text) > DESCRIPTION_MAX_LENGTH:
+        raise InvalidDescription(raw)
+    return text
+
+
+def validate_due_date(due: date | None, today: date) -> date:
+    """Required, from today to one year from today."""
+    if due is None:
+        raise InvalidDueDate(due)
+    try:
+        last = today.replace(year=today.year + 1)
+    except ValueError:  # Feb 29
+        last = today.replace(year=today.year + 1, day=28)
+    if not today <= due <= last:
+        raise InvalidDueDate(due)
+    return due
+
+
+def create_task(
+    db: Database,
+    clock: Clock,
+    user_id: int,
+    subject_id: int,
+    title: str,
+    description: str,
+    due_date: date | None,
+) -> dict[str, Value]:
+    """Create a task and an assignment for every current learner in one batch."""
+    clean_title = normalize_title(title)
+    clean_description = normalize_description(description)
+    user = get_user(db, user_id)
+    if user is None:
+        raise SubjectNotFound(user_id)
+    due = validate_due_date(due_date, local_today(clock, str(user["timezone"])))
+    if get_subject(db, subject_id) is None:
+        raise SubjectNotFound(subject_id)
+    results = db.batch(
+        [
+            (
+                "INSERT INTO tasks (subject_id, created_by, title, description, due_date,"
+                " created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING *",
+                (
+                    subject_id,
+                    user_id,
+                    clean_title,
+                    clean_description,
+                    due.isoformat(),
+                    clock.now().isoformat(),
+                ),
+            ),
+            (
+                "INSERT INTO task_assignments (task_id, user_id)"
+                " SELECT last_insert_rowid(), user_id FROM subject_members"
+                " WHERE subject_id = ? AND role = 'learner' AND left_at IS NULL",
+                (subject_id,),
+            ),
+        ]
+    )
+    return results[0].rows[0]
+
+
+def ensure_assignments(
+    db: Database, clock: Clock, user_id: int, subject_id: int | None = None
+) -> None:
+    """Give a current learner the tasks they lack whose due date has not passed for them."""
+    user = get_user(db, user_id)
+    if user is None:
+        return
+    today = local_today(clock, str(user["timezone"])).isoformat()
+    sql = (
+        "INSERT INTO task_assignments (task_id, user_id)"
+        " SELECT t.id, m.user_id FROM tasks t"
+        " JOIN subject_members m ON m.subject_id = t.subject_id"
+        " WHERE m.user_id = ? AND m.role = 'learner' AND m.left_at IS NULL"
+        " AND (t.due_date IS NULL OR t.due_date >= ?)"
+    )
+    params: list[Value] = [user_id, today]
+    if subject_id is not None:
+        sql += " AND t.subject_id = ?"
+        params.append(subject_id)
+    sql += " ON CONFLICT (task_id, user_id) DO NOTHING"
+    db.execute(sql, params)
