@@ -1,0 +1,17 @@
+{# tag: app.tasks.tags.Tag; late_days: optional int, shown under the tag when above 0 #}
+<span class="tag-wrap">
+  <span class="tag {{ tag.css_class }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      {%- if tag.icon == 'check' %}<path d="M5 12l5 5L20 7"/>
+      {%- elif tag.icon == 'alert' %}<path d="M12 4v10"/><path d="M12 19v.01"/>
+      {%- elif tag.icon == 'redo' %}<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>
+      {%- elif tag.icon == 'calendar' %}<path d="M4 6h16v14H4z"/><path d="M4 10h16"/><path d="M8 3v4"/><path d="M16 3v4"/>
+      {%- else %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+      {%- endif %}
+    </svg>
+    <span>{{ t(tag.key, **tag.params) }}</span>
+  </span>
+  {%- if late_days and late_days > 0 %}
+  <small class="tag-late">{{ t('tasks.tag.late', days=late_days) }}</small>
+  {%- endif %}
+</span>
