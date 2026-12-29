@@ -86,11 +86,18 @@ def _require_active_member(db: Database, subject_id: int, user_id: int) -> None:
         raise NotAMember(user_id)
 
 
+def _raise_if_archived(db: Database, subject_id: int) -> None:
+    subject = get_subject(db, subject_id)
+    if subject is not None and subject["archived_at"] is not None:
+        raise SubjectArchived(subject_id)
+
+
 def _leave_statements(clock: Clock, subject_id: int, user_id: int):
     return (
         "UPDATE subject_members SET left_at = ?"
-        " WHERE subject_id = ? AND user_id = ? AND left_at IS NULL",
-        (clock.now().isoformat(), subject_id, user_id),
+        " WHERE subject_id = ? AND user_id = ? AND left_at IS NULL"
+        " AND EXISTS (SELECT 1 FROM subjects WHERE id = ? AND archived_at IS NULL)",
+        (clock.now().isoformat(), subject_id, user_id, subject_id),
     )
 
 
@@ -103,16 +110,24 @@ def remove_member(db: Database, clock: Clock, subject_id: int, actor_id: int, us
         raise CreatorCannotLeave(user_id)
     _require_active_member(db, subject_id, user_id)
     now = clock.now().isoformat()
-    db.batch(
+    results = db.batch(
         [
-            _leave_statements(clock, subject_id, user_id),
+            (
+                "UPDATE subject_members SET left_at = ?"
+                " WHERE subject_id = ? AND user_id = ? AND left_at IS NULL"
+                " AND EXISTS (SELECT 1 FROM subjects WHERE id = ? AND archived_at IS NULL)",
+                (now, subject_id, user_id, subject_id),
+            ),
             (
                 "UPDATE subject_invites SET revoked_at = ?"
-                " WHERE subject_id = ? AND revoked_at IS NULL AND expires_at > ?",
-                (now, subject_id, now),
+                " WHERE subject_id = ? AND revoked_at IS NULL AND expires_at > ?"
+                " AND EXISTS (SELECT 1 FROM subjects WHERE id = ? AND archived_at IS NULL)",
+                (now, subject_id, now, subject_id),
             ),
         ]
     )
+    if results[0].rows_affected == 0:
+        _raise_if_archived(db, subject_id)
 
 
 def leave_subject(db: Database, clock: Clock, subject_id: int, user_id: int) -> None:
@@ -121,7 +136,9 @@ def leave_subject(db: Database, clock: Clock, subject_id: int, user_id: int) -> 
     if subject is not None and subject["created_by"] == user_id:
         raise CreatorCannotLeave(user_id)
     _require_active_member(db, subject_id, user_id)
-    db.execute(*_leave_statements(clock, subject_id, user_id))
+    result = db.execute(*_leave_statements(clock, subject_id, user_id))
+    if result.rows_affected == 0:
+        _raise_if_archived(db, subject_id)
 
 
 def list_members(db: Database, subject_id: int) -> list[dict[str, Value]]:

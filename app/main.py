@@ -18,6 +18,7 @@ from app.core.templating import TEMPLATE_DIRS, make_templates
 from app.home import routes as home_routes
 from app.me import routes as me_routes
 from app.subjects import invite_routes
+from app.subjects import manage_routes as subject_manage_routes
 from app.subjects import routes as subjects_routes
 
 _STATIC_DIR = Path(__file__).resolve().parent / "core" / "static"
@@ -47,6 +48,7 @@ def create_app(
     app.include_router(home_routes.router)
     app.include_router(me_routes.router)
     app.include_router(subjects_routes.router)
+    app.include_router(subject_manage_routes.router)
     app.include_router(invite_routes.router)
     app.middleware("http")(refresh_session_middleware)
     register_error_handlers(app)

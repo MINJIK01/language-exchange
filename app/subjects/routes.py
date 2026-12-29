@@ -90,11 +90,18 @@ def _detail_page(
         {**m, "role_key": role_label_key(kind, str(m["role"]))}
         for m in members.list_members(db, int(access.subject["id"]))  # type: ignore[arg-type]
     ]
-    show_invites = access.is_creator and not access.is_archived
+    manageable = access.is_creator and not access.is_archived
+    show_invites = manageable
     context = {
         "nav": "subjects",
         "kind_keys": KIND_KEYS,
         "saved_keys": SAVED_KEYS,
+        "candidates": (
+            members.list_candidates(db, int(access.subject["id"]), int(access.user["id"]))  # type: ignore[arg-type]
+            if manageable
+            else []
+        ),
+        "removable": [m for m in people if m["user_id"] != access.user["id"]] if manageable else [],
         "invites": [
             {**row, "role_key": role_label_key(kind, str(row["role"]))}
             for row in (invite_rows(request, access, db) if show_invites else [])

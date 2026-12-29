@@ -123,6 +123,34 @@ title = "参与者"
 title = "修改名称"
 submit = "修改名称"
 
+[subjects.manage]
+cancel = "取消"
+
+[subjects.manage.add]
+title = "添加参与者"
+role = "角色"
+submit = "添加"
+
+[subjects.manage.remove]
+title = "移出参与者"
+body = "将此人移出科目。所有邀请链接也会失效。"
+submit = "移出"
+
+[subjects.manage.leave]
+title = "退出科目"
+body = "退出此科目。退出后将看不到这个科目。"
+submit = "退出"
+
+[subjects.manage.archive]
+title = "归档科目"
+body = "归档此科目。已归档的科目只能查看。"
+submit = "归档"
+
+[subjects.manage.unarchive]
+title = "取消归档"
+body = "取消归档。之后可以再次修改并管理参与者。"
+submit = "取消归档"
+
 [subjects.invite]
 title = "邀请链接"
 create = "创建邀请链接"
