@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from collections.abc import Sequence
 from datetime import timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -9,7 +10,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
 from app.core.clock import Clock
-from app.core.db import Database, DatabaseError, Value
+from app.core.db import Database, DatabaseError, Statement, Value
 
 NAME_MAX_LENGTH = 20
 PASSWORD_MIN_LENGTH = 8
@@ -82,8 +83,13 @@ def create_user(
     *,
     lang: str = "ko",
     timezone: str = "Asia/Seoul",
+    extra: Sequence[Statement] = (),
 ) -> dict[str, Value]:
-    """Create a user. The invite code is checked by the caller, not here."""
+    """Create a user. The invite code is checked by the caller, not here.
+
+    `extra` statements run in the same batch right after the insert, where
+    last_insert_rowid() is the new user's id; if any fails, no user is created.
+    """
     clean = normalize_name(name)
     validate_password(password)
     key = name_key(clean)
@@ -91,11 +97,12 @@ def create_user(
         raise DuplicateName(clean)
     now = clock.now().isoformat()
     try:
-        result = db.execute(
+        insert: Statement = (
             "INSERT INTO users (name, name_key, password_hash, lang, timezone, created_at,"
             " password_changed_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *",
             (clean, key, hash_password(password), lang, timezone, now, now),
         )
+        result = db.batch([insert, *extra])[0] if extra else db.execute(*insert)
     except DatabaseError as exc:
         # A concurrent signup may have won the UNIQUE(name_key) race.
         if get_user_by_name(db, clean) is not None:

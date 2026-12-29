@@ -15,6 +15,7 @@ from app.subjects.access import (
     subject_member,
     writable_subject_creator,
 )
+from app.subjects.invite_view import invite_rows
 from app.subjects.overview import list_user_subjects
 
 router = APIRouter()
@@ -82,6 +83,7 @@ def _detail_page(
     saved: str | None = None,
     name: str | None = None,
     status: int = 200,
+    new_invite_url: str | None = None,
 ) -> HTMLResponse:
     kind = str(access.subject["kind"])
     people = [
@@ -89,6 +91,7 @@ def _detail_page(
         for m in members.list_members(db, int(access.subject["id"]))  # type: ignore[arg-type]
     ]
     manageable = access.is_creator and not access.is_archived
+    show_invites = manageable
     context = {
         "nav": "subjects",
         "kind_keys": KIND_KEYS,
@@ -99,6 +102,11 @@ def _detail_page(
             else []
         ),
         "removable": [m for m in people if m["user_id"] != access.user["id"]] if manageable else [],
+        "invites": [
+            {**row, "role_key": role_label_key(kind, str(row["role"]))}
+            for row in (invite_rows(request, access, db) if show_invites else [])
+        ],
+        "new_invite_url": new_invite_url,
         "access": access,
         "subject": access.subject,
         "user": access.user,

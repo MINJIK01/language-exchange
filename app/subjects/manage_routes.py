@@ -74,10 +74,19 @@ def add_member(
     if target is None:
         raise HTTPException(404)
     try:
-        stored_role = members.member_role(str(access.subject["kind"]), role or None)
-    except (service.InvalidKind, service.InvalidRole):
-        raise HTTPException(400) from None
-    try:
+        if target not in {
+            int(c["id"])
+            for c in members.list_candidates(
+                db,
+                _subject_id(access),
+                int(access.user["id"]),  # type: ignore[arg-type]
+            )
+        }:
+            raise HTTPException(404)
+        try:
+            stored_role = members.member_role(str(access.subject["kind"]), role or None)
+        except (service.InvalidKind, service.InvalidRole):
+            raise HTTPException(400) from None
         members.add_candidate(
             db,
             clock,

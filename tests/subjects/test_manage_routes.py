@@ -115,11 +115,19 @@ def test_archive_is_read_only_and_unarchive_restores(login_as, db, fixed_clock):
         == 409
     )
     assert owner.post(f"/subjects/{sid}/members/{n}/remove").status_code == 409
+    assert owner.post(f"/subjects/{sid}/invites", data={"role": "learner"}).status_code == 409
     assert other.post(f"/subjects/{sid}/leave").status_code == 409
     assert other.post(f"/subjects/{sid}/unarchive").status_code == 404
     assert owner.get(f"/subjects/{sid}/unarchive").status_code == 200
     assert owner.post(f"/subjects/{sid}/unarchive").status_code == 200
     assert owner.post(f"/subjects/{sid}/rename", data={"name": "새"}).status_code == 200
+    assert owner.post(f"/subjects/{sid}/invites", data={"role": "learner"}).status_code == 200
     r = owner.post(f"/subjects/{sid}/members", data={"user_id": d, "role": "learner"})
     assert r.status_code == 200
     assert members.list_members(db, sid)[-1]["user_id"] == d
+
+
+def test_non_candidate_with_bad_role_is_404(login_as, db, fixed_clock):
+    owner, _, _, _, sid, _ = setup(login_as, db, fixed_clock)
+    r = owner.post(f"/subjects/{sid}/members", data={"user_id": "999", "role": "zzz"})
+    assert r.status_code == 404

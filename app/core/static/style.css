@@ -254,4 +254,17 @@ form .btn-danger {
 
 .add-role {
   width: auto;
+
+[hidden] {
+  display: none !important;
+}
+
+.invite-new {
+  margin-bottom: 1rem;
+}
+
+.invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }

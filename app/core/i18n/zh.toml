@@ -147,3 +147,30 @@ submit = "归档"
 title = "取消归档"
 body = "取消归档。之后可以再次修改并管理参与者。"
 submit = "取消归档"
+
+[subjects.invite]
+title = "邀请链接"
+create = "创建邀请链接"
+role = "受邀者的角色"
+link = "邀请链接"
+once = "这个链接只显示这一次。请复制后发给对方。"
+copy = "复制"
+share = "分享"
+copied = "已复制"
+share_title = "邀请"
+share_text = "邀请你加入科目“{name}”。"
+expires = "有效期至 {date}"
+revoke = "关闭"
+
+[invite]
+title = "你被邀请加入科目"
+subject = "科目"
+role = "担任的角色"
+accept = "加入"
+join_submit = "注册并加入"
+have_account = "已有账号？"
+login = "登录并加入"
+
+[invite.gone]
+title = "邀请链接不可用"
+body = "链接已过期或已关闭。请向邀请你的人要新链接。"

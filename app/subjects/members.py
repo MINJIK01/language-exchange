@@ -105,7 +105,12 @@ def remove_member(db: Database, clock: Clock, subject_id: int, actor_id: int, us
     now = clock.now().isoformat()
     db.batch(
         [
-            _leave_statements(clock, subject_id, user_id),
+            (
+                "UPDATE subject_members SET left_at = ?"
+                " WHERE subject_id = ? AND user_id = ? AND left_at IS NULL"
+                " AND EXISTS (SELECT 1 FROM subjects WHERE id = ? AND archived_at IS NULL)",
+                (now, subject_id, user_id, subject_id),
+            ),
             (
                 "UPDATE subject_invites SET revoked_at = ?"
                 " WHERE subject_id = ? AND revoked_at IS NULL AND expires_at > ?",
