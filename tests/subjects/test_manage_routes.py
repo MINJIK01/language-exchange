@@ -28,7 +28,7 @@ def snapshot(db):
 
 def test_add_candidate_with_role(login_as, db, fixed_clock):
     owner, _, _, _, sid, (_, _, d, _) = setup(login_as, db, fixed_clock)
-    page = owner.get(f"/subjects/{sid}")
+    page = owner.get(f"/subjects/{sid}/manage")
     assert "다솜" in page.text and 'name="role"' in page.text
     r = owner.post(f"/subjects/{sid}/members", data={"user_id": d, "role": "helper"})
     assert r.status_code == 200

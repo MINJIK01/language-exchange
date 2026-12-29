@@ -125,6 +125,8 @@ submit = "이름 바꾸기"
 
 [subjects.manage]
 cancel = "취소"
+title = "과목 관리"
+back = "과목으로 돌아가기"
 
 [subjects.manage.add]
 title = "참여자 추가"

@@ -12,6 +12,7 @@ from app.core.templating import render
 from app.subjects import members, service
 from app.subjects.access import (
     SubjectAccess,
+    subject_creator,
     subject_member,
     writable_subject_creator,
 )
@@ -75,48 +76,64 @@ def _new_page(
     return render(request, "subjects/new.html", context, status_code=status)
 
 
+def _people(access: SubjectAccess, db: Database) -> list[dict[str, Value]]:
+    kind = str(access.subject["kind"])
+    return [
+        {**m, "role_key": role_label_key(kind, str(m["role"]))}
+        for m in members.list_members(db, int(access.subject["id"]))  # type: ignore[arg-type]
+    ]
+
+
 def _detail_page(
+    request: Request, access: SubjectAccess, db: Database, saved: str | None = None
+) -> HTMLResponse:
+    context = {
+        "nav": "subjects",
+        "kind_keys": KIND_KEYS,
+        "saved_keys": SAVED_KEYS,
+        "access": access,
+        "subject": access.subject,
+        "user": access.user,
+        "members": _people(access, db),
+        "my_role_key": role_label_key(str(access.subject["kind"]), str(access.member["role"])),
+        "saved": saved,
+    }
+    return render(request, "subjects/detail.html", context)
+
+
+def _manage_page(
     request: Request,
     access: SubjectAccess,
     db: Database,
     error: str | None = None,
-    saved: str | None = None,
     name: str | None = None,
     status: int = 200,
     new_invite_url: str | None = None,
 ) -> HTMLResponse:
     kind = str(access.subject["kind"])
-    people = [
-        {**m, "role_key": role_label_key(kind, str(m["role"]))}
-        for m in members.list_members(db, int(access.subject["id"]))  # type: ignore[arg-type]
-    ]
-    manageable = access.is_creator and not access.is_archived
-    show_invites = manageable
+    subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    manageable = not access.is_archived
+    people = _people(access, db) if manageable else []
     context = {
         "nav": "subjects",
-        "kind_keys": KIND_KEYS,
-        "saved_keys": SAVED_KEYS,
         "candidates": (
-            members.list_candidates(db, int(access.subject["id"]), int(access.user["id"]))  # type: ignore[arg-type]
+            members.list_candidates(db, subject_id, int(access.user["id"]))  # type: ignore[arg-type]
             if manageable
             else []
         ),
-        "removable": [m for m in people if m["user_id"] != access.user["id"]] if manageable else [],
+        "removable": [m for m in people if m["user_id"] != access.user["id"]],
         "invites": [
             {**row, "role_key": role_label_key(kind, str(row["role"]))}
-            for row in (invite_rows(request, access, db) if show_invites else [])
+            for row in (invite_rows(request, access, db) if manageable else [])
         ],
         "new_invite_url": new_invite_url,
         "access": access,
         "subject": access.subject,
         "user": access.user,
-        "members": people,
-        "my_role_key": role_label_key(kind, str(access.member["role"])),
         "error": error,
-        "saved": saved,
         "name": access.subject["name"] if name is None else name,
     }
-    return render(request, "subjects/detail.html", context, status_code=status)
+    return render(request, "subjects/manage.html", context, status_code=status)
 
 
 @router.get("/subjects")
@@ -168,7 +185,16 @@ def detail(
     db: Annotated[Database, Depends(get_db)],
     saved: str | None = None,
 ) -> HTMLResponse:
-    return _detail_page(request, access, db, saved=saved if saved in SAVED else None)
+    return _detail_page(request, access, db, saved if saved in SAVED else None)
+
+
+@router.get("/subjects/{subject_id}/manage")
+def manage(
+    request: Request,
+    access: Annotated[SubjectAccess, Depends(subject_creator)],
+    db: Annotated[Database, Depends(get_db)],
+) -> HTMLResponse:
+    return _manage_page(request, access, db)
 
 
 @router.post("/subjects/{subject_id}/rename")
@@ -182,7 +208,7 @@ def rename(
     try:
         service.rename_subject(db, subject_id, name)
     except InvalidName:
-        return _detail_page(request, access, db, "subjects.name.invalid", name=name, status=400)
+        return _manage_page(request, access, db, "subjects.name.invalid", name=name, status=400)
     except service.SubjectArchived:
         raise HTTPException(409) from None
     except service.SubjectNotFound:

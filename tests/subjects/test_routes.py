@@ -80,7 +80,55 @@ def test_detail_lists_members_with_kind_roles(login_as, db, fixed_clock):
     r = c.get(f"/subjects/{s['id']}")
     assert r.status_code == 200
     assert "나래" in r.text and "감독" in r.text and "배우는 사람" in r.text
-    assert f'action="/subjects/{s["id"]}/rename"' in r.text
+    assert f'action="/subjects/{s["id"]}/rename"' not in r.text
+    assert f'href="/subjects/{s["id"]}/manage"' in r.text
+    assert "/leave" not in r.text
+
+
+def test_manage_page_sections_in_order(login_as, db, fixed_clock):
+    c = login_as()
+    s = make(db, fixed_clock, uid(db, "가온"))
+    auth.create_user(db, fixed_clock, "나래", "password1")
+    members.add_member(db, fixed_clock, s["id"], uid(db, "나래"), "learner")
+    auth.create_user(db, fixed_clock, "다솜", "password1")
+    other = make(db, fixed_clock, uid(db, "가온"), "과학")
+    members.add_member(db, fixed_clock, other["id"], uid(db, "다솜"), "learner")
+    r = c.get(f"/subjects/{s['id']}/manage")
+    assert r.status_code == 200
+    t = r.text
+    marks = [
+        f'action="/subjects/{s["id"]}/invites"',
+        f'action="/subjects/{s["id"]}/members"',
+        f"/members/{uid(db, '나래')}/remove",
+        f'action="/subjects/{s["id"]}/rename"',
+        f'href="/subjects/{s["id"]}/archive"',
+    ]
+    pos = [t.index(m) for m in marks]
+    assert pos == sorted(pos)
+    assert f'href="/subjects/{s["id"]}"' in t
+
+
+def test_manage_page_hidden_from_non_creator_and_strangers(login_as, db, fixed_clock):
+    c = login_as()
+    auth.create_user(db, fixed_clock, "나래", "password1")
+    s = make(db, fixed_clock, uid(db, "나래"))
+    members.add_member(db, fixed_clock, s["id"], uid(db, "가온"), "learner")
+    assert c.get(f"/subjects/{s['id']}/manage").status_code == 404
+    assert c.get(f"/subjects/{s['id']}").text.count(f"/subjects/{s['id']}/leave") == 1
+    members.leave_subject(db, fixed_clock, s["id"], uid(db, "가온"))
+    assert c.get(f"/subjects/{s['id']}/manage").status_code == 404
+    assert c.get("/subjects/999/manage").status_code == 404
+
+
+def test_manage_page_archived_only_unarchive(login_as, db, fixed_clock):
+    c = login_as()
+    s = make(db, fixed_clock, uid(db, "가온"))
+    service.archive_subject(db, fixed_clock, s["id"])
+    r = c.get(f"/subjects/{s['id']}/manage")
+    assert r.status_code == 200
+    assert f'href="/subjects/{s["id"]}/unarchive"' in r.text
+    for gone in ("/rename", "/invites", "/members", '/archive"'):
+        assert gone not in r.text
 
 
 def test_rename_by_creator(login_as, db, fixed_clock):

@@ -19,7 +19,7 @@ from app.subjects.access import (
     parse_subject_id,
     writable_subject_creator,
 )
-from app.subjects.routes import _detail_page, role_label_key
+from app.subjects.routes import _manage_page, role_label_key
 
 router = APIRouter()
 
@@ -131,9 +131,9 @@ def create_invite(
             role or None,  # type: ignore[arg-type]
         )
     except service.InvalidRole:
-        return _detail_page(request, access, db, "subjects.role.invalid", status=400)
+        return _manage_page(request, access, db, "subjects.role.invalid", status=400)
     url = f"{str(request.base_url).rstrip('/')}/invite/{token}"
-    return _detail_page(request, access, db, new_invite_url=url)
+    return _manage_page(request, access, db, new_invite_url=url)
 
 
 @router.post("/subjects/{subject_id}/invites/{invite_id}/revoke")
