@@ -125,6 +125,8 @@ submit = "修改名称"
 
 [subjects.manage]
 cancel = "取消"
+title = "科目管理"
+back = "返回科目"
 
 [subjects.manage.add]
 title = "添加参与者"

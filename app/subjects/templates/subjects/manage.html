@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ t('subjects.manage.title') }} - {{ t('app.name') }}{% endblock %}
+{% block content %}
+  <h1>{{ t('subjects.manage.title') }}</h1>
+  <p><strong>{{ subject['name'] }}</strong></p>
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  {% if access.is_archived %}
+  <div class="danger-zone">
+    <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/unarchive">{{ t('subjects.manage.unarchive.submit') }}</a>
+  </div>
+  {% else %}
+<h2>{{ t('subjects.invite.title') }}</h2>
+{% if new_invite_url %}
+<div class="invite-new" data-invite data-share-title="{{ t('subjects.invite.share_title') }}" data-share-text="{{ t('subjects.invite.share_text', name=subject['name']) }}" data-copied="{{ t('subjects.invite.copied') }}">
+  <p class="notice" role="status">{{ t('subjects.invite.once') }}</p>
+  <label>{{ t('subjects.invite.link') }}
+    <input class="input" type="text" readonly value="{{ new_invite_url }}" data-invite-link onfocus="this.select()">
+  </label>
+  <p class="invite-actions">
+    <button class="btn btn-secondary" type="button" data-invite-copy>{{ t('subjects.invite.copy') }}</button>
+    <button class="btn btn-secondary" type="button" data-invite-share hidden>{{ t('subjects.invite.share') }}</button>
+  </p>
+  <p class="hint" role="status" data-invite-status></p>
+</div>
+<script src="/static/invite.js" defer></script>
+{% endif %}
+<form method="post" action="/subjects/{{ subject['id'] }}/invites">
+  {% if subject['kind'] == 'learn' %}
+  <p class="field">
+    <label>{{ t('subjects.invite.role') }}
+      <select class="input" name="role">
+        <option value="learner">{{ t('subjects.role.learner') }}</option>
+        <option value="helper">{{ t('subjects.role.teacher') }}</option>
+      </select>
+    </label>
+  </p>
+  {% endif %}
+  <button class="btn" type="submit">{{ t('subjects.invite.create') }}</button>
+</form>
+{% if invites %}
+<ul class="list">
+  {% for i in invites %}
+  <li class="list-row">
+    <span>
+      <span class="tag tag-gray">{{ t(i['role_key']) }}</span>
+      {{ t('subjects.invite.expires', date=i['expires_on'].isoformat()) }}
+    </span>
+    <form method="post" action="/subjects/{{ subject['id'] }}/invites/{{ i['id'] }}/revoke">
+      <button class="btn btn-secondary" type="submit">{{ t('subjects.invite.revoke') }}</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if candidates %}
+<h2>{{ t('subjects.manage.add.title') }}</h2>
+<ul class="list">
+  {% for c in candidates %}
+  <li class="list-row">
+    <form class="add-form" method="post" action="/subjects/{{ subject['id'] }}/members">
+      <span>{{ c['name'] }}</span>
+      <input type="hidden" name="user_id" value="{{ c['id'] }}">
+      {% if subject['kind'] == 'learn' %}
+      <select class="input add-role" name="role" aria-label="{{ t('subjects.manage.add.role') }}">
+        <option value="learner">{{ t('subjects.role.learner') }}</option>
+        <option value="helper">{{ t('subjects.role.teacher') }}</option>
+      </select>
+      {% endif %}
+      <button class="btn" type="submit">{{ t('subjects.manage.add.submit') }}</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if removable %}
+<h2>{{ t('subjects.manage.remove.title') }}</h2>
+<ul class="list">
+  {% for m in removable %}
+  <li class="list-row">
+    <span>{{ m['name'] }}</span>
+    <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/members/{{ m['user_id'] }}/remove">{{ t('subjects.manage.remove.submit') }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<h2>{{ t('subjects.rename.title') }}</h2>
+<form method="post" action="/subjects/{{ subject['id'] }}/rename">
+  <p class="field">
+    <label>{{ t('subjects.name.label') }}
+      <input class="input" type="text" name="name" value="{{ name }}" maxlength="40" autocomplete="off" required>
+    </label>
+  </p>
+  <button class="btn" type="submit">{{ t('subjects.rename.submit') }}</button>
+</form>
+  <div class="danger-zone">
+    <a class="btn btn-secondary btn-danger" href="/subjects/{{ subject['id'] }}/archive">{{ t('subjects.manage.archive.submit') }}</a>
+  </div>
+  {% endif %}
+  <p><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('subjects.manage.back') }}</a></p>
+{% endblock %}

@@ -153,7 +153,7 @@ def test_create_shows_link_once_with_buttons(login_as, db, fixed_clock):
     assert "수학 과목에 초대해요." in r.text
     assert owner.get("/static/invite.js").status_code == 200
     token = r.text.split("/invite/")[1].split('"')[0]
-    detail = owner.get(f"/subjects/{subject['id']}")
+    detail = owner.get(f"/subjects/{subject['id']}/manage")
     assert token not in detail.text and "/invite/" not in detail.text
     assert "까지" in detail.text and "끄기" in detail.text
 
