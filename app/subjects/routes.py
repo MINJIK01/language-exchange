@@ -21,13 +21,21 @@ from app.subjects.overview import list_user_subjects
 
 router = APIRouter()
 
-SAVED = ("created", "rename")
+SAVED = ("created",)
+MANAGE_SAVED = {
+    "rename": "subjects.saved.rename",
+    "member_added": "subjects.saved.member_added",
+    "member_removed": "subjects.saved.member_removed",
+    "invite_revoked": "subjects.saved.invite_revoked",
+    "archived": "subjects.saved.archived",
+    "unarchived": "subjects.saved.unarchived",
+}
 KIND_KEYS = {
     "learn": "subjects.kind.learn",
     "solo": "subjects.kind.solo",
     "together": "subjects.kind.together",
 }
-SAVED_KEYS = {"created": "subjects.saved.created", "rename": "subjects.saved.rename"}
+SAVED_KEYS = {"created": "subjects.saved.created"}
 
 User = Annotated[dict[str, Value], Depends(current_user)]
 
@@ -109,6 +117,7 @@ def _manage_page(
     name: str | None = None,
     status: int = 200,
     new_invite_url: str | None = None,
+    saved: str | None = None,
 ) -> HTMLResponse:
     kind = str(access.subject["kind"])
     subject_id = int(access.subject["id"])  # type: ignore[arg-type]
@@ -130,6 +139,7 @@ def _manage_page(
         "access": access,
         "subject": access.subject,
         "user": access.user,
+        "saved_key": MANAGE_SAVED.get(saved or ""),
         "error": error,
         "name": access.subject["name"] if name is None else name,
     }
@@ -193,8 +203,9 @@ def manage(
     request: Request,
     access: Annotated[SubjectAccess, Depends(subject_creator)],
     db: Annotated[Database, Depends(get_db)],
+    saved: str | None = None,
 ) -> HTMLResponse:
-    return _manage_page(request, access, db)
+    return _manage_page(request, access, db, saved=saved)
 
 
 @router.post("/subjects/{subject_id}/rename")
@@ -213,4 +224,4 @@ def rename(
         raise HTTPException(409) from None
     except service.SubjectNotFound:
         raise HTTPException(404) from None
-    return RedirectResponse(f"/subjects/{subject_id}?saved=rename", status_code=303)
+    return RedirectResponse(f"/subjects/{subject_id}/manage?saved=rename", status_code=303)

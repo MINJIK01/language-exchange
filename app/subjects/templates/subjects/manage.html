@@ -2,8 +2,9 @@
 {% block title %}{{ t('subjects.manage.title') }} - {{ t('app.name') }}{% endblock %}
 {% block content %}
   <h1>{{ t('subjects.manage.title') }}</h1>
-  <p><strong>{{ subject['name'] }}</strong></p>
+  {% if saved_key and not error %}<p class="notice" role="status">{{ t(saved_key) }}</p>{% endif %}
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  <p><strong>{{ subject['name'] }}</strong></p>
   {% if access.is_archived %}
   <div class="danger-zone">
     <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/unarchive">{{ t('subjects.manage.unarchive.submit') }}</a>

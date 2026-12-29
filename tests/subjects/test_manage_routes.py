@@ -131,3 +131,57 @@ def test_non_candidate_with_bad_role_is_404(login_as, db, fixed_clock):
     owner, _, _, _, sid, _ = setup(login_as, db, fixed_clock)
     r = owner.post(f"/subjects/{sid}/members", data={"user_id": "999", "role": "zzz"})
     assert r.status_code == 404
+
+
+def test_posts_redirect_to_manage_with_saved(login_as, db, fixed_clock):
+    owner, _, _, _, sid, (_, n, d, _) = setup(login_as, db, fixed_clock)
+    base = f"/subjects/{sid}"
+    manage = f"{base}/manage?saved="
+    post = lambda path, **data: owner.post(f"{base}{path}", data=data, follow_redirects=False)  # noqa: E731
+    r = post("/rename", name="새 이름")
+    assert (r.status_code, r.headers["location"]) == (303, manage + "rename")
+    r = post("/members", user_id=d, role="learner")
+    assert r.headers["location"] == manage + "member_added"
+    r = post(f"/members/{n}/remove")
+    assert r.headers["location"] == manage + "member_removed"
+    r = post("/invites", role="learner")
+    token_page = r.text
+    assert "/invite/" in token_page
+    invite_id = db.execute("SELECT id FROM subject_invites WHERE subject_id = ?", (sid,)).rows[0][
+        "id"
+    ]
+    r = post(f"/invites/{invite_id}/revoke")
+    assert r.headers["location"] == manage + "invite_revoked"
+    r = post("/archive")
+    assert r.headers["location"] == manage + "archived"
+    r = post("/unarchive")
+    assert r.headers["location"] == manage + "unarchived"
+
+
+def test_leave_redirects_to_list(login_as, db, fixed_clock):
+    _, other, _, _, sid, _ = setup(login_as, db, fixed_clock)
+    r = other.post(f"/subjects/{sid}/leave", follow_redirects=False)
+    assert (r.status_code, r.headers["location"]) == (303, "/subjects")
+
+
+def test_manage_notice_only_for_known_values(login_as, db, fixed_clock):
+    owner, _, _, _, sid, _ = setup(login_as, db, fixed_clock)
+    for key in (
+        "rename",
+        "member_added",
+        "member_removed",
+        "invite_revoked",
+        "archived",
+        "unarchived",
+    ):
+        page = owner.get(f"/subjects/{sid}/manage?saved={key}").text
+        assert page.index("<h1>") < page.index('class="notice"') < page.index("<strong>")
+    assert 'class="notice"' not in owner.get(f"/subjects/{sid}/manage?saved=xyz").text
+    assert 'class="notice"' not in owner.get(f"/subjects/{sid}?saved=rename").text
+
+
+def test_rename_error_shown_under_title(login_as, db, fixed_clock):
+    owner, _, _, _, sid, _ = setup(login_as, db, fixed_clock)
+    r = owner.post(f"/subjects/{sid}/rename", data={"name": " "}, follow_redirects=False)
+    assert r.status_code == 400
+    assert r.text.index("<h1>") < r.text.index('class="error"') < r.text.index("<strong>")
