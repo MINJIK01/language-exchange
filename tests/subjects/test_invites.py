@@ -174,6 +174,14 @@ def test_revoke_turns_link_off(login_as, db, fixed_clock):
     assert r.status_code == 404
 
 
+def test_revoke_with_bad_invite_id_is_404(login_as, db, fixed_clock):
+    owner, subject, token, _ = setup(login_as, db, fixed_clock)
+    for bad in ("abc", "99999999999999999999999", "0", "-1", "9999"):
+        r = owner.post(f"/subjects/{subject['id']}/invites/{bad}/revoke")
+        assert r.status_code == 404
+    assert invites.find_live_invite(db, fixed_clock, token) is not None
+
+
 def test_non_creators_get_404_and_nothing_changes(login_as, db, fixed_clock):
     _, subject, token, row = setup(login_as, db, fixed_clock)
     member = login_as("나래")
