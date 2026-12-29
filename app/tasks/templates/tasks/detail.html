@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ task['title'] }} - {{ t('app.name') }}{% endblock %}
+{% block content %}
+  <h1>{{ task['title'] }}</h1>
+  {% if saved %}<p class="notice" role="status">{{ t(saved_keys[saved]) }}</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  {% if task['description'] %}<p class="pre-line">{{ task['description'] }}</p>{% endif %}
+  <p>{{ t('tasks.detail.due') }}: {{ task['due_date'] }}</p>
+  <p>{{ t('tasks.detail.created_by') }}: {{ task['creator_name'] }}</p>
+  <h2>{{ t('tasks.detail.assignments') }}</h2>
+  <ul class="list">
+    {% for row in rows %}
+    <li class="list-row">
+      <span>{{ row['name'] }}</span>
+      {% with tag = row['tag'], late_days = row['late_days'] %}{% include "tasks/_tag.html" %}{% endwith %}
+    </li>
+    {% else %}
+    <li class="list-row">{{ t('tasks.detail.none') }}</li>
+    {% endfor %}
+  </ul>
+  {% include "tasks/_submit.html" %}
+  {% include "tasks/_others.html" %}
+  {% include "tasks/_manage_links.html" %}
+  <p><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('tasks.detail.back') }}</a></p>
+{% endblock %}

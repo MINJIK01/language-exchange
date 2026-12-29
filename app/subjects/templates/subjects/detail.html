@@ -17,6 +17,9 @@
     </li>
     {% endfor %}
   </ul>
+  {% if not access.is_archived %}
+  <p><a class="btn" href="/subjects/{{ subject['id'] }}/tasks/new">{{ t('tasks.new.title') }}</a></p>
+  {% endif %}
   {% if access.is_creator %}
   <p><a class="btn" href="/subjects/{{ subject['id'] }}/manage">{{ t('subjects.manage.title') }}</a></p>
   {% endif %}

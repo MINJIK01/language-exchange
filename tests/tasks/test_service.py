@@ -199,3 +199,9 @@ def test_description_newlines_and_control_chars(db, fixed_clock, setup):
     assert task["description"] == "가\n나\n다"
     with pytest.raises(InvalidDescription):
         _mk(db, fixed_clock, owner, subject, description="a\x00b")
+
+
+def test_description_tabs_become_spaces(db, fixed_clock, setup):
+    owner, subject = setup
+    task = _mk(db, fixed_clock, owner, subject, description="가\t나")
+    assert task["description"] == "가 나"

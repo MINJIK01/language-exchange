@@ -201,3 +201,27 @@ due_weekday_3 = "周四截止"
 due_weekday_4 = "周五截止"
 due_weekday_5 = "周六截止"
 due_weekday_6 = "周日截止"
+
+[tasks.new]
+title = "创建任务"
+submit = "创建"
+
+[tasks.field]
+title = "标题"
+description = "说明"
+due = "截止日期"
+
+[tasks.error]
+title = "标题请填写1到80个字符。可能含有看不见的字符或换行等不能使用的字符。"
+description = "说明请不要超过2000个字符。可能含有不能使用的字符。"
+due = "截止日期请选择从今天起一年内的日期。"
+
+[tasks.saved]
+created = "已创建任务。"
+
+[tasks.detail]
+due = "截止日期"
+created_by = "创建者"
+assignments = "分配"
+none = "还没有分配的人。"
+back = "返回科目"
