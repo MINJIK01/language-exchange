@@ -150,3 +150,20 @@ def test_no_fixed_width_that_can_overflow_a_phone():
     assert "white-space: nowrap" not in css and "white-space:nowrap" not in css
     for tpl in (ROOT / "app").rglob("*.html"):
         assert not re.search(r'style="[^"]*width|\swidth="\d', tpl.read_text()), tpl
+
+
+def test_long_titles_in_task_lists_use_flexible_markup(login_as, db, fixed_clock):
+    owner = login_as("가" * 20)
+    sid = service.create_subject(db, fixed_clock, uid(db, "가" * 20), "과" * 40, "learn", "helper")[
+        "id"
+    ]
+    members.add_member(db, fixed_clock, sid, uid(db, "가" * 20), "learner")
+    db.execute(
+        "INSERT INTO tasks (subject_id, created_by, title, due_date, created_at)"
+        " VALUES (?, ?, ?, '2026-11-03', '2026-10-01')",
+        (sid, uid(db, "가" * 20), "제" * 80),
+    )
+    for page in ("/", "/tasks"):
+        r = owner.get(page)
+        assert "제" * 80 in r.text, page
+        assert not re.search(r'style="[^"]*width|\swidth="|<pre|<table', r.text), page

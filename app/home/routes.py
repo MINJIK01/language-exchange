@@ -4,10 +4,14 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 
 from app.auth.session import current_user
+from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
-from app.core.deps import get_db
+from app.core.deps import get_clock, get_db
 from app.core.templating import render
 from app.subjects.overview import list_user_subjects
+from app.tasks import queries
+from app.tasks.list_routes import build_rows
+from app.tasks.service import ensure_assignments
 
 router = APIRouter()
 
@@ -17,7 +21,16 @@ def today(
     request: Request,
     user: Annotated[dict[str, Value], Depends(current_user)],
     db: Annotated[Database, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
 ) -> HTMLResponse:
-    has_subjects = bool(list_user_subjects(db, int(user["id"])))  # type: ignore[arg-type]
-    context = {"nav": "today", "user": user, "has_subjects": has_subjects}
+    uid = int(user["id"])  # type: ignore[arg-type]
+    ensure_assignments(db, clock, uid)
+    day = local_today(clock, str(user["timezone"]))
+    context = {
+        "nav": "today",
+        "user": user,
+        "has_subjects": bool(list_user_subjects(db, uid)),
+        "to_do": build_rows(queries.list_today(db, uid, day), uid, day),
+        "to_review": build_rows(queries.list_to_review(db, uid), uid, day),
+    }
     return render(request, "home/today.html", context)
