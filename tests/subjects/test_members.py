@@ -170,3 +170,17 @@ def test_add_member_rejects_missing_subject(db, fixed_clock, world):
     with pytest.raises(SubjectNotFound):
         add_member(db, fixed_clock, 9999, friend, "learner")
     assert db.execute("SELECT id FROM subject_members").rows == []
+
+
+def test_remove_and_leave_reject_archived_subject(db, fixed_clock, world):
+    owner, friend, _ = world
+    s = create_subject(db, fixed_clock, owner, "영어", "together")
+    add_member(db, fixed_clock, s["id"], friend, "learner")
+    _invite(db, fixed_clock, s["id"])
+    archive_subject(db, fixed_clock, s["id"])
+    with pytest.raises(SubjectArchived):
+        remove_member(db, fixed_clock, s["id"], owner, friend)
+    with pytest.raises(SubjectArchived):
+        leave_subject(db, fixed_clock, s["id"], friend)
+    assert len(_live(db, s["id"])) == 1
+    assert [m["name"] for m in list_members(db, s["id"])] == ["가온", "나래"]

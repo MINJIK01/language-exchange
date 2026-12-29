@@ -49,7 +49,6 @@ def create_app(
     app.include_router(me_routes.router)
     app.include_router(subjects_routes.router)
     app.include_router(subject_manage_routes.router)
-
     app.include_router(invite_routes.router)
     app.middleware("http")(refresh_session_middleware)
     register_error_handlers(app)
