@@ -202,6 +202,12 @@ due_weekday_4 = "금요일까지"
 due_weekday_5 = "토요일까지"
 due_weekday_6 = "일요일까지"
 
+[tasks.list]
+title = "할 일"
+due = "마감일"
+count = "{total}명 중 {submitted}명 제출"
+none = "아직 할 일이 없어요."
+
 [tasks.new]
 title = "할 일 만들기"
 submit = "만들기"

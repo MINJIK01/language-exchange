@@ -122,3 +122,30 @@ def ensure_assignments(
         params.append(subject_id)
     sql += " ON CONFLICT (task_id, user_id) DO NOTHING"
     db.execute(sql, params)
+
+
+def list_subject_tasks(db: Database, subject_id: int, today: date) -> list[dict[str, Value]]:
+    """Tasks of a subject, nearest due date first and past ones below, with submission counts."""
+    rows = db.execute(
+        "SELECT t.id AS id, t.title AS title, t.due_date AS due_date,"
+        " COUNT(a.id) AS total,"
+        " COALESCE(SUM(a.status IN ('submitted', 'approved')), 0) AS submitted"
+        " FROM tasks t"
+        " LEFT JOIN task_assignments a ON a.task_id = t.id AND "
+        + VISIBLE_ASSIGNMENT
+        + " WHERE t.subject_id = ? GROUP BY t.id",
+        (subject_id,),
+    ).rows
+    iso = today.isoformat()
+
+    def order(row: dict[str, Value]) -> tuple[int, str, int]:
+        due = row["due_date"]
+        if due is None:
+            return (1, "", int(row["id"]))  # type: ignore[arg-type]
+        if str(due) >= iso:
+            return (0, str(due), int(row["id"]))  # type: ignore[arg-type]
+        # past ones: most recent due date first
+        flipped = "".join(chr(0x10FFFF - ord(c)) for c in str(due))
+        return (2, flipped, int(row["id"]))  # type: ignore[arg-type]
+
+    return sorted(rows, key=order)
