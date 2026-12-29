@@ -1,1 +1,30 @@
-{# filled in by a follow-up task #}
+{# my submission box: can_submit, history (oldest first), body/link kept after an error #}
+{% if rows | selectattr('user_id', 'equalto', access.user['id']) | list %}
+<section>
+  <h2>{{ t('tasks.submit.title') }}</h2>
+  {% for s in history %}
+  <article class="submission">
+    <p class="pre-line">{{ s['body'] }}</p>
+    {% if s['link'] %}<p><a href="{{ s['link'] }}" target="_blank" rel="noopener noreferrer">{{ s['link'] }}</a></p>{% endif %}
+    <small>{{ s['submitted_on'] }}</small>
+  </article>
+  {% else %}
+  <p>{{ t('tasks.submit.none') }}</p>
+  {% endfor %}
+  {% if can_submit %}
+  <form method="post" action="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/submit">
+    <p class="field">
+      <label>{{ t('tasks.submit.body') }}
+        <textarea class="input" name="body" rows="6" required>{{ body }}</textarea>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('tasks.submit.link') }}
+        <input class="input" type="url" name="link" value="{{ link }}" autocomplete="off">
+      </label>
+    </p>
+    <button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') if history else t('tasks.submit.button') }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
