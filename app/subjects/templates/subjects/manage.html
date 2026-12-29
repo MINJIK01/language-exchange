@@ -4,6 +4,23 @@
   <h1>{{ t('subjects.manage.title') }}</h1>
   {% if saved_key and not error %}<p class="notice" role="status">{{ t(saved_key) }}</p>{% endif %}
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  {% if new_invite_url %}
+  <div class="invite-new" data-invite data-share-title="{{ t('subjects.invite.share_title') }}" data-share-text="{{ t('subjects.invite.share_text', name=subject['name']) }}" data-copied="{{ t('subjects.invite.copied') }}">
+    <input class="input" type="text" readonly value="{{ new_invite_url }}" aria-label="{{ t('subjects.invite.link') }}" data-invite-link onfocus="this.select()">
+    <p class="invite-actions">
+      <button class="btn btn-secondary" type="button" data-invite-copy>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 9h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+        {{ t('subjects.invite.copy') }}
+      </button>
+      <button class="btn btn-secondary" type="button" data-invite-share hidden>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 11l8-4M8 13l8 4"/></svg>
+        {{ t('subjects.invite.share') }}
+      </button>
+    </p>
+    <p class="hint" role="status" data-invite-status>{{ t('subjects.invite.once') }}</p>
+  </div>
+  <script src="/static/invite.js" defer></script>
+  {% endif %}
   <p><strong>{{ subject['name'] }}</strong></p>
   {% if access.is_archived %}
   <div class="danger-zone">
@@ -11,20 +28,6 @@
   </div>
   {% else %}
 <h2>{{ t('subjects.invite.title') }}</h2>
-{% if new_invite_url %}
-<div class="invite-new" data-invite data-share-title="{{ t('subjects.invite.share_title') }}" data-share-text="{{ t('subjects.invite.share_text', name=subject['name']) }}" data-copied="{{ t('subjects.invite.copied') }}">
-  <p class="notice" role="status">{{ t('subjects.invite.once') }}</p>
-  <label>{{ t('subjects.invite.link') }}
-    <input class="input" type="text" readonly value="{{ new_invite_url }}" data-invite-link onfocus="this.select()">
-  </label>
-  <p class="invite-actions">
-    <button class="btn btn-secondary" type="button" data-invite-copy>{{ t('subjects.invite.copy') }}</button>
-    <button class="btn btn-secondary" type="button" data-invite-share hidden>{{ t('subjects.invite.share') }}</button>
-  </p>
-  <p class="hint" role="status" data-invite-status></p>
-</div>
-<script src="/static/invite.js" defer></script>
-{% endif %}
 <form method="post" action="/subjects/{{ subject['id'] }}/invites">
   {% if subject['kind'] == 'learn' %}
   <p class="field">

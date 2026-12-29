@@ -254,3 +254,23 @@ def test_signup_when_link_ends_before_join_is_404_and_creates_no_user(
     assert r.text == new_client(app).get("/invite/nope").text
     assert _count(db, "users") == users
     assert _count(db, "subject_members") == joined
+
+
+def test_new_link_sits_under_title_before_first_h2(login_as, db, fixed_clock):
+    owner, subject, _, _ = setup(login_as, db, fixed_clock)
+    r = owner.post(f"/subjects/{subject['id']}/invites", data={"role": "learner"})
+    h2 = r.text.index("<h2")
+    assert r.text.index("/invite/") < h2
+    assert r.text.index("data-invite-copy") < h2 and r.text.index("data-invite-share") < h2
+    assert "<svg" in r.text and "http://" not in r.text.split("<h1")[1].split("<h2")[0].replace(
+        "http://testserver", ""
+    )
+    again = owner.get(f"/subjects/{subject['id']}/manage")
+    assert "data-invite-copy" not in again.text
+
+
+def test_missing_role_error_is_before_first_h2(login_as, db, fixed_clock):
+    owner, subject, _, _ = setup(login_as, db, fixed_clock)
+    r = owner.post(f"/subjects/{subject['id']}/invites", data={})
+    assert r.status_code == 400
+    assert 'role="alert"' in r.text and r.text.index('role="alert"') < r.text.index("<h2")
