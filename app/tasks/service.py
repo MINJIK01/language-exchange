@@ -105,8 +105,8 @@ def create_task(
         [
             (
                 "INSERT INTO tasks (subject_id, created_by, title, description, due_date,"
-                " created_at, goal_id, range_start, range_end, question)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
+                " created_at, goal_id, range_start, range_end, question, question_by)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
                 (
                     subject_id,
                     user_id,
@@ -118,6 +118,7 @@ def create_task(
                     start,
                     end,
                     clean_question,
+                    user_id if clean_question else None,
                 ),
             ),
             (

@@ -286,8 +286,9 @@ def _detail_page(
     subject_id = int(access.subject["id"])  # type: ignore[arg-type]
     viewer_id = int(access.user["id"])  # type: ignore[arg-type]
     tasks = db.execute(
-        "SELECT t.*, u.name AS creator_name, g.unit AS range_unit FROM tasks t"
-        " JOIN users u ON u.id = t.created_by"
+        "SELECT t.*, u.name AS creator_name, q.name AS asker_name, g.unit AS range_unit"
+        " FROM tasks t JOIN users u ON u.id = t.created_by"
+        " LEFT JOIN users q ON q.id = t.question_by"
         " LEFT JOIN subject_goals g ON g.id = t.goal_id WHERE t.id = ? AND t.subject_id = ?",
         (task_id, subject_id),
     ).rows
@@ -341,7 +342,7 @@ def _detail_page(
             "simple": True,
             "status": own["status"],
             "question": task["question"],
-            "asker": task["creator_name"],
+            "asker": task["asker_name"] or task["creator_name"],
             "open": bool(form[0] or form[1]),
         }
     path = _task_path(access, task_id)
@@ -353,6 +354,9 @@ def _detail_page(
         "task": task,
         "due": due,
         "can_manage": task["created_by"] == viewer_id and not access.is_archived,
+        "can_attach": not access.is_archived
+        and not manage.has_submissions(db, task_id)
+        and manage.can_attach_question(db, viewer_id, subject_id, task),
         "my_tag": me.tag if me else None,
         "my_late_days": me.late_days if me else 0,
         "cards": cards.build(
@@ -524,6 +528,13 @@ def _edit_page(
     question: str | None = None,
 ) -> HTMLResponse:
     can_delete = not manage.has_submissions(db, int(task["id"]))
+    asker = None
+    if task["question_by"]:
+        asker = str(
+            db.execute("SELECT name FROM users WHERE id = ?", (task["question_by"],)).rows[0][
+                "name"
+            ]
+        )
     goal = None
     if task["goal_id"] is not None and can_delete:
         rows = db.execute("SELECT * FROM subject_goals WHERE id = ?", (task["goal_id"],)).rows
@@ -546,8 +557,12 @@ def _edit_page(
         "locked": locked,
         "error": error,
         "can_delete": can_delete,
-        "question": (task["question"] or "") if question is None or not can_delete else question,
+        "question": (task["question"] or "")
+        if question is None or not can_delete or manage.question_is_helpers(task)
+        else question,
         "question_locked": not can_delete,
+        "question_by_helper": manage.question_is_helpers(task),
+        "asker": asker,
     }
     return render(request, "tasks/edit.html", context, status)
 
@@ -631,6 +646,78 @@ def edit(
     values = (range_start, range_end)
     return _edit_page(
         request, access, task, title, description, shown_due, locked, db, key, 400, values, question
+    )
+
+
+def _question_page(
+    request: Request,
+    access: SubjectAccess,
+    task: dict,
+    question: str,
+    error: str | None = None,
+    status: int = 200,
+) -> HTMLResponse:
+    context = {
+        "nav": "subjects",
+        "subject": access.subject,
+        "task": task,
+        "question": question,
+        "error": error,
+    }
+    return render(request, "tasks/question.html", context, status)
+
+
+def _helper_task(db: Database, access: SubjectAccess, task_id: str) -> tuple[int, dict]:
+    parsed = parse_subject_id(task_id)
+    if parsed is None:
+        raise HTTPException(404)
+    subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    task = manage.find_task(db, subject_id, parsed)
+    if task is None or not manage.can_attach_question(
+        db,
+        int(access.user["id"]),  # type: ignore[arg-type]
+        subject_id,
+        task,
+    ):
+        raise HTTPException(404)
+    return parsed, task
+
+
+@router.get("/subjects/{subject_id}/tasks/{task_id}/question")
+def question_form(request: Request, task_id: str, access: Writable, db: Db) -> HTMLResponse:
+    _, task = _helper_task(db, access, task_id)
+    if manage.has_submissions(db, int(task["id"])):
+        return _question_page(
+            request, access, task, str(task["question"] or ""), "tasks.error.question_locked", 409
+        )
+    return _question_page(request, access, task, str(task["question"] or ""))
+
+
+@router.post("/subjects/{subject_id}/tasks/{task_id}/question")
+def question_save(
+    request: Request,
+    task_id: str,
+    access: Writable,
+    db: Db,
+    question: Annotated[str, Form()] = "",
+) -> Response:
+    parsed, task = _helper_task(db, access, task_id)
+    try:
+        manage.attach_question(
+            db,
+            int(access.user["id"]),  # type: ignore[arg-type]
+            int(access.subject["id"]),  # type: ignore[arg-type]
+            parsed,
+            question,
+        )
+    except manage.TaskNotFound:
+        raise HTTPException(404) from None
+    except service.InvalidQuestion:
+        return _question_page(request, access, task, question, "tasks.error.question", 400)
+    except manage.QuestionLocked:
+        return _question_page(request, access, task, question, "tasks.error.question_locked", 409)
+    return RedirectResponse(
+        f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=edited", status_code=303
     )
 
 

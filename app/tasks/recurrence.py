@@ -199,8 +199,9 @@ def _create_date(db: Database, clock: Clock, rec: dict[str, Value], day: date) -
     statements: list[tuple[str, list[Value]]] = [
         (
             "INSERT INTO tasks (subject_id, created_by, title, description, due_date, created_at,"
-            " goal_id, range_start, range_end, question, recurrence_id, occurrence_date)"
-            f" SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE {no_record}",
+            " goal_id, range_start, range_end, question, question_by, recurrence_id,"
+            " occurrence_date)"
+            f" SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE {no_record}",
             [
                 sid,
                 rec["created_by"],
@@ -212,6 +213,7 @@ def _create_date(db: Database, clock: Clock, rec: dict[str, Value], day: date) -
                 start,
                 end,
                 rec["question"],
+                rec["created_by"] if rec["question"] else None,
                 rid,
                 iso,
                 rid,

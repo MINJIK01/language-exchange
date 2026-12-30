@@ -315,7 +315,14 @@ none = "No one is assigned yet."
 edit = "Edit"
 delete = "Delete"
 
+[tasks.question]
+attach = "+ Add a question"
+change = "+ Change the question"
+title = "Add a question"
+hint = "Save it empty to remove the question. It can't be changed once someone has submitted."
+
 [tasks.edit]
+question_by = "{name}'s question: {question}"
 title = "Edit task"
 submit = "Save"
 due_locked = "The due date has passed, so it can't be changed."

@@ -315,7 +315,14 @@ none = "아직 배정된 사람이 없어요."
 edit = "고치기"
 delete = "지우기"
 
+[tasks.question]
+attach = "+ 질문 붙이기"
+change = "+ 질문 바꾸기"
+title = "질문 붙이기"
+hint = "질문을 비우고 저장하면 질문이 지워져요. 누군가 제출하면 바꿀 수 없어요."
+
 [tasks.edit]
+question_by = "{name}의 질문: {question}"
 title = "할 일 고치기"
 submit = "저장하기"
 due_locked = "마감일이 지나서 마감일은 바꿀 수 없어요."
