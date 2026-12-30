@@ -33,10 +33,10 @@
   {% call card() %}
     {% for m in members %}
     <div class="row">
-      {%- set p = progress.get(m['user_id']) if goal_card else none %}
+      {%- set p = progress.get(m['user_id']) %}
       <span class="row-main"><span class="row-title">{{ m['name'] }}{% if m['user_id'] == user['id'] %} ({{ t('subjects.members_tab.me') }}){% endif %}</span>
-      {%- if p %}{% with unit=goal_card.unit %}{% include "goals/_bar.html" %}{% endwith %}{% endif %}</span>
-      {%- if p %}<span class="goal-mine">{{ t('goals.bar.text' if goal_card.unit else 'goals.bar.text_plain', done=p.done, unit=goal_card.unit, percent=p.percent) }}</span>{% endif %}
+      {%- if p %}{% with unit=bar_unit %}{% include "goals/_bar.html" %}{% endwith %}{% endif %}</span>
+      {%- if p %}<span class="goal-mine">{{ t('goals.bar.text' if bar_unit else 'goals.bar.text_plain', done=p.done, unit=bar_unit, percent=p.percent) }}</span>{% endif %}
       {%- if subject['kind'] != 'together' %}<span class="tag tag-gray">{{ t(m['role_key']) }}</span>{% endif %}
     </div>
     {% endfor %}

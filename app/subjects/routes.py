@@ -132,15 +132,25 @@ def _detail_page(
     people = _people(access, db)
     task_board = board.build_board(db, access, today, board.parse_page(page))
     me = int(access.user["id"])  # type: ignore[arg-type]
-    card = goal_card.build_card(
-        db,
-        subject_id,
-        me,
-        str(access.member["role"]),
-        {int(m["user_id"]): str(m["name"]) for m in people},  # type: ignore[arg-type]
-        today,
-        access.is_archived,
-    )
+    members_tab = tab == "members"
+    card = None
+    progress: dict = {}
+    bar_unit = ""
+    if members_tab:
+        goal = goal_service.current_goal(db, subject_id)
+        if goal is not None and goal["total"]:
+            progress = member_progress(db, subject_id)
+            bar_unit = str(goal["unit"] or "")
+    else:
+        card = goal_card.build_card(
+            db,
+            subject_id,
+            me,
+            str(access.member["role"]),
+            {int(m["user_id"]): str(m["name"]) for m in people},  # type: ignore[arg-type]
+            today,
+            access.is_archived,
+        )
     context = {
         "nav": "subjects",
         "kind_keys": KIND_KEYS,
@@ -152,7 +162,8 @@ def _detail_page(
         "tab": "members" if tab == "members" else "tasks",
         "board": task_board,
         "goal_card": card,
-        "progress": member_progress(db, subject_id) if tab == "members" else {},
+        "progress": progress,
+        "bar_unit": bar_unit,
         "row_tag": board.row_tag,
         "my_role_key": role_label_key(str(access.subject["kind"]), str(access.member["role"])),
         "saved": saved,

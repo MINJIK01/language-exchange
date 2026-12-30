@@ -19,6 +19,7 @@
     {%- if c.others_more %}{{ t('goals.card.more', count=c.others_more) }}{% endif -%}
   </p>
   {%- endif %}
+  {%- if c.learner_total %}
   <div class="goal-line">
     <span class="goal-note">{{ t('goals.achievement.summary', achieved=c.achieved, total=c.learner_total) }}</span>
     {%- if c.my_status == 'approved' %}<span class="tag tag-green">{{ t('goals.achievement.done') }}</span>
@@ -26,4 +27,5 @@
     <span class="actions"><a class="btn {% if c.mine and c.mine.percent >= 100 %}goal-strong{% else %}btn-secondary{% endif %}" href="{{ base }}/goals/{{ c.goal['id'] }}/achievement">{{ t('goals.achievement.button') }}</a></span>
     {%- endif %}
   </div>
+  {%- endif %}
 </section>

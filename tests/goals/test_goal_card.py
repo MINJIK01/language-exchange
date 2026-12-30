@@ -120,3 +120,14 @@ def test_card_css_wraps_and_uses_variables():
     block = css.split("/* 목표 칸과 진행 막대 */")[1]
     assert "flex-wrap: wrap" in block and "overflow-wrap: anywhere" in block
     assert not re.search(r"#[0-9a-fA-F]{3,6}\b", block)
+
+
+def test_members_tab_no_total_has_no_bar(login_as, db, fixed_clock):
+    c, sid = make(db, login_as, fixed_clock, total=0)
+    db.execute(
+        "INSERT INTO subject_goals (subject_id, text, target_date, total, unit, created_by,"
+        " created_at) VALUES (?, '교재 끝내기', NULL, NULL, NULL, ?, 'n')",
+        (sid, uid(db, "가온")),
+    )
+    text = c.get(f"/subjects/{sid}?tab=members").text
+    assert 'class="bar"' not in text and "0 · 0%" not in text
