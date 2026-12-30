@@ -10,7 +10,9 @@ from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
+from app.goals import card as goal_card
 from app.goals import service as goal_service
+from app.goals.queries import member_progress
 from app.subjects import board, members, service
 from app.subjects.access import (
     SubjectAccess,
@@ -147,6 +149,26 @@ def _detail_page(
     today = local_today(clock, str(access.user["timezone"]))
     people = _people(access, db)
     task_board = board.build_board(db, access, today, board.parse_page(page))
+    me = int(access.user["id"])  # type: ignore[arg-type]
+    members_tab = tab == "members"
+    card = None
+    progress: dict = {}
+    bar_unit = ""
+    if members_tab:
+        goal = goal_service.current_goal(db, subject_id)
+        if goal is not None and goal["total"]:
+            progress = member_progress(db, subject_id)
+            bar_unit = str(goal["unit"] or "")
+    else:
+        card = goal_card.build_card(
+            db,
+            subject_id,
+            me,
+            str(access.member["role"]),
+            {int(m["user_id"]): str(m["name"]) for m in people},  # type: ignore[arg-type]
+            today,
+            access.is_archived,
+        )
     context = {
         "nav": "subjects",
         "kind_keys": KIND_KEYS,
@@ -157,6 +179,9 @@ def _detail_page(
         "members": people,
         "tab": "members" if tab == "members" else "tasks",
         "board": task_board,
+        "goal_card": card,
+        "progress": progress,
+        "bar_unit": bar_unit,
         "row_tag": board.row_tag,
         "my_role_key": role_label_key(str(access.subject["kind"]), str(access.member["role"])),
         "saved": saved,
