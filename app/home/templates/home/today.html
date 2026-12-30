@@ -4,11 +4,11 @@
   <div class="empty">
     {% if has_subjects %}
     <p><strong>{{ t('home.nothing_today') }}</strong></p>
-    <p><a class="btn" href="/subjects">{{ t('home.see_subjects') }}</a></p>
+    <div class="actions"><a class="btn" href="/subjects">{{ t('home.see_subjects') }}</a></div>
     {% else %}
     <p><strong>{{ t('home.empty') }}</strong></p>
     <p>{{ t('home.empty_hint') }}</p>
-    <p><a class="btn" href="/subjects/new">{{ t('home.new_subject') }}</a></p>
+    <div class="actions"><a class="btn" href="/subjects/new">{{ t('home.new_subject') }}</a></div>
     {% endif %}
   </div>
 {% endblock %}

@@ -7,7 +7,7 @@
   {% if new_invite_url %}
   <div class="invite-new" data-invite data-share-title="{{ t('subjects.invite.share_title') }}" data-share-text="{{ t('subjects.invite.share_text', name=subject['name']) }}" data-copied="{{ t('subjects.invite.copied') }}">
     <input class="input" type="text" readonly value="{{ new_invite_url }}" aria-label="{{ t('subjects.invite.link') }}" data-invite-link onfocus="this.select()">
-    <p class="invite-actions">
+    <div class="actions">
       <button class="btn btn-secondary" type="button" data-invite-copy>
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 9h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
         {{ t('subjects.invite.copy') }}
@@ -16,7 +16,7 @@
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 11l8-4M8 13l8 4"/></svg>
         {{ t('subjects.invite.share') }}
       </button>
-    </p>
+    </div>
     <p class="hint" role="status" data-invite-status>{{ t('subjects.invite.once') }}</p>
   </div>
   <script src="/static/invite.js" defer></script>
@@ -39,7 +39,7 @@
     </label>
   </p>
   {% endif %}
-  <button class="btn" type="submit">{{ t('subjects.invite.create') }}</button>
+  <div class="actions"><button class="btn" type="submit">{{ t('subjects.invite.create') }}</button></div>
 </form>
 {% if invites %}
 <ul class="list">
@@ -100,5 +100,5 @@
     <a class="btn btn-secondary btn-danger" href="/subjects/{{ subject['id'] }}/archive">{{ t('subjects.manage.archive.submit') }}</a>
   </div>
   {% endif %}
-  <p><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('subjects.manage.back') }}</a></p>
+  <div class="actions"><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('subjects.manage.back') }}</a></div>
 {% endblock %}

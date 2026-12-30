@@ -11,6 +11,7 @@ from app.subjects.service import (
     SubjectNotFound,
     get_subject,
 )
+from app.tasks.service import ensure_assignments
 
 
 class NotCreator(Exception):
@@ -62,6 +63,8 @@ def add_member(
         (user_id, role, now, subject_id),
     ).rows
     if rows:
+        if rows[0]["role"] == "learner":
+            ensure_assignments(db, clock, user_id, subject_id)
         return rows[0]
     if get_subject(db, subject_id) is None:
         raise SubjectNotFound(subject_id)

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.auth.join import register
+from app.auth.service import get_user_by_name
 from app.auth.session import optional_user
 from app.core.clock import Clock
 from app.core.config import Settings
@@ -20,6 +21,7 @@ from app.subjects.access import (
     writable_subject_creator,
 )
 from app.subjects.routes import _manage_page, role_label_key
+from app.tasks.service import ensure_assignments
 
 router = APIRouter()
 
@@ -93,7 +95,7 @@ def accept(
     if user is None:
         role = members.member_role(str(invite["kind"]), str(invite["role"]))
         try:
-            return register(
+            response = register(
                 request,
                 db,
                 clock,
@@ -107,6 +109,11 @@ def accept(
                     req, token, invite, None, entered, error, status
                 ),
             )
+            if response.status_code == 303:
+                created = get_user_by_name(db, name)
+                if created is not None:
+                    ensure_assignments(db, clock, int(created["id"]), subject_id)  # type: ignore[arg-type]
+            return response
         except DatabaseError:
             # The link may have ended after the check; the batch then created no user.
             if invites.find_live_invite(db, clock, token) is None:

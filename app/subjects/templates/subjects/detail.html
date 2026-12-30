@@ -3,11 +3,27 @@
 {% block content %}
   <h1>{{ subject['name'] }}</h1>
   {% if saved %}<p class="notice" role="status">{{ t(saved_keys[saved]) }}</p>{% endif %}
+  {% if not access.is_archived %}
+  <div class="actions"><a class="btn" href="/subjects/{{ subject['id'] }}/tasks/new">{{ t('tasks.new.title') }}</a></div>
+  {% endif %}
   <p>
     <span class="tag tag-gray">{{ t(kind_keys[subject['kind']]) }}</span>
     <span class="tag tag-gray">{{ t(my_role_key) }}</span>
     {% if access.is_archived %}<span class="tag tag-gray">{{ t('subjects.archived_tag') }}</span>{% endif %}
   </p>
+  <h2>{{ t('tasks.list.title') }}</h2>
+  <ul class="list">
+    {% for task in tasks %}
+    <li class="list-row subject-row">
+      <a class="subject-link" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">
+        <span class="subject-name">{{ task['title'] }}</span>
+        <span class="subject-tags">{% if task['due_date'] %}{{ t('tasks.list.due') }}: {{ task['due_date'] }} · {% endif %}{{ t('tasks.list.count', total=task['total'], submitted=task['submitted']) }}</span>
+      </a>
+    </li>
+    {% else %}
+    <li class="list-row">{{ t('tasks.list.none') }}</li>
+    {% endfor %}
+  </ul>
   <h2>{{ t('subjects.members.title') }}</h2>
   <ul class="list">
     {% for m in members %}
@@ -17,13 +33,12 @@
     </li>
     {% endfor %}
   </ul>
-  {% if not access.is_archived %}
-  <p><a class="btn" href="/subjects/{{ subject['id'] }}/tasks/new">{{ t('tasks.new.title') }}</a></p>
-  {% endif %}
-  {% if access.is_creator %}
-  <p><a class="btn" href="/subjects/{{ subject['id'] }}/manage">{{ t('subjects.manage.title') }}</a></p>
-  {% endif %}
-  <p><a class="btn btn-secondary" href="/subjects">{{ t('subjects.back') }}</a></p>
+  <div class="actions">
+    {% if access.is_creator %}
+    <a class="btn" href="/subjects/{{ subject['id'] }}/manage">{{ t('subjects.manage.title') }}</a>
+    {% endif %}
+    <a class="btn btn-secondary" href="/subjects">{{ t('subjects.back') }}</a>
+  </div>
   {% if not access.is_archived and not access.is_creator %}
   <div class="danger-zone">
     <a class="btn btn-secondary btn-danger" href="/subjects/{{ subject['id'] }}/leave">{{ t('subjects.manage.leave.submit') }}</a>
