@@ -11,7 +11,7 @@ from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db, get_settings
 from app.core.i18n import LANGS
 from app.core.templating import render
-from app.me import service
+from app.me import service, timezones
 
 router = APIRouter()
 
@@ -20,9 +20,13 @@ SAVED = ("lang", "timezone", "password")
 User = Annotated[dict[str, Value], Depends(current_user)]
 
 
+LANG_NAMES = {"ko": "한국어", "zh": "中文"}
+
+
 def _page(
     request: Request,
     user: dict[str, Value],
+    clock: Clock,
     error: str | None = None,
     saved: str | None = None,
     status: int = 200,
@@ -30,7 +34,8 @@ def _page(
     context = {
         "nav": "me",
         "user": user,
-        "langs": LANGS,
+        "langs": [(code, LANG_NAMES.get(code, code)) for code in LANGS],
+        "tz_groups": timezones.timezone_groups(clock, str(user["timezone"])),
         "error": error,
         "saved": saved,
     }
@@ -38,8 +43,13 @@ def _page(
 
 
 @router.get("/me")
-def me(request: Request, user: User, saved: str | None = None) -> HTMLResponse:
-    return _page(request, user, saved=saved if saved in SAVED else None)
+def me(
+    request: Request,
+    user: User,
+    clock: Annotated[Clock, Depends(get_clock)],
+    saved: str | None = None,
+) -> HTMLResponse:
+    return _page(request, user, clock, saved=saved if saved in SAVED else None)
 
 
 @router.post("/me/lang")
@@ -47,12 +57,13 @@ def change_lang(
     request: Request,
     user: User,
     db: Annotated[Database, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
     lang: Annotated[str, Form()] = "",
 ) -> Response:
     try:
         service.set_language(db, int(user["id"]), lang)  # type: ignore[arg-type]
     except service.InvalidLanguage:
-        return _page(request, user, "me.lang.invalid", status=400)
+        return _page(request, user, clock, "me.lang.invalid", status=400)
     return RedirectResponse("/me?saved=lang", status_code=303)
 
 
@@ -61,12 +72,13 @@ def change_timezone(
     request: Request,
     user: User,
     db: Annotated[Database, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
     timezone: Annotated[str, Form()] = "",
 ) -> Response:
     try:
         service.set_timezone(db, int(user["id"]), timezone)  # type: ignore[arg-type]
     except service.InvalidTimezone:
-        return _page(request, user, "me.timezone.invalid", status=400)
+        return _page(request, user, clock, "me.timezone.invalid", status=400)
     return RedirectResponse("/me?saved=timezone", status_code=303)
 
 
@@ -83,9 +95,9 @@ def change_password(
     try:
         updated = service.change_password(db, clock, user, current_password, new_password)
     except service.WrongPassword:
-        return _page(request, user, "me.password.wrong", status=400)
+        return _page(request, user, clock, "me.password.wrong", status=400)
     except InvalidPassword:
-        return _page(request, user, "auth.join.invalid_password", status=400)
+        return _page(request, user, clock, "auth.join.invalid_password", status=400)
     response = RedirectResponse("/me?saved=password", status_code=303)
     set_session_cookie(response, request, settings, clock, updated)
     return response
