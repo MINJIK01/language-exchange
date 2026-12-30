@@ -14,6 +14,7 @@ from app.subjects.overview import list_user_subjects
 from app.tasks import buckets
 from app.tasks.list_routes import rows_of
 from app.tasks.queries import load_items
+from app.tasks.recurrence import materialize
 from app.tasks.service import ensure_assignments
 from app.tasks.tags import Tag
 
@@ -51,6 +52,7 @@ def today(
     clock: Annotated[Clock, Depends(get_clock)],
 ) -> HTMLResponse:
     uid = int(user["id"])  # type: ignore[arg-type]
+    materialize(db, clock, user, [int(s["id"]) for s in list_user_subjects(db, uid)])  # type: ignore[arg-type]
     ensure_assignments(db, clock, uid)
     day = local_today(clock, str(user["timezone"]))
     items = load_items(db, uid, day)

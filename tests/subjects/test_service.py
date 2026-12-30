@@ -82,7 +82,7 @@ def test_rename_and_archive(db, fixed_clock, uid):
     archive_subject(db, fixed_clock, int(s["id"]))
     with pytest.raises(SubjectArchived):
         rename_subject(db, int(s["id"]), "다른 이름")
-    unarchive_subject(db, int(s["id"]))
+    unarchive_subject(db, fixed_clock, int(s["id"]))
     assert rename_subject(db, int(s["id"]), "다른 이름")["name"] == "다른 이름"
 
 

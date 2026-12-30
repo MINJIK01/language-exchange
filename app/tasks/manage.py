@@ -148,6 +148,11 @@ def delete_task(db: Database, user_id: int, subject_id: int, task_id: int) -> No
     results = db.batch(
         [
             (
+                "UPDATE recurrence_occurrences SET task_id = NULL WHERE task_id = ?"
+                f" AND {_NO_SUBMISSIONS}",
+                (task_id, task_id),
+            ),
+            (
                 f"DELETE FROM task_assignments WHERE task_id = ? AND {_NO_SUBMISSIONS}",
                 (task_id, task_id),
             ),
@@ -158,7 +163,7 @@ def delete_task(db: Database, user_id: int, subject_id: int, task_id: int) -> No
             ),
         ]
     )
-    if results[1].rows_affected == 0:
+    if results[2].rows_affected == 0:
         if find_task(db, subject_id, task_id) is None:
             raise TaskNotFound(task_id)
         raise HasSubmissions(task_id)

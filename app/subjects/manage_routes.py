@@ -191,6 +191,8 @@ def unarchive_confirm(request: Request, access: ArchivedCreator) -> Response:
 
 
 @router.post("/subjects/{subject_id}/unarchive")
-def unarchive(access: ArchivedCreator, db: Db) -> Response:
-    service.unarchive_subject(db, _subject_id(access))
+def unarchive(
+    access: ArchivedCreator, db: Db, clock: Annotated[Clock, Depends(get_clock)]
+) -> Response:
+    service.unarchive_subject(db, clock, _subject_id(access))
     return RedirectResponse(_manage_url(access, "unarchived"), status_code=303)
