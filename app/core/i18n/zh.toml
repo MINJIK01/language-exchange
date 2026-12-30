@@ -54,13 +54,13 @@ nothing_today = "今天没有任务"
 see_subjects = "查看科目"
 
 [me]
+display = "显示设置"
 title = "我"
 save = "保存"
 logout = "退出登录"
 
 [me.saved]
-lang = "已保存。"
-timezone = "已保存。"
+settings = "已保存。"
 password = "密码已修改。其他设备需要重新登录。"
 
 [me.lang]

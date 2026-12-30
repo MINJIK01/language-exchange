@@ -54,13 +54,13 @@ nothing_today = "오늘 할 일이 없어요"
 see_subjects = "과목 보기"
 
 [me]
+display = "화면 설정"
 title = "나"
 save = "저장"
 logout = "로그아웃"
 
 [me.saved]
-lang = "저장했어요."
-timezone = "저장했어요."
+settings = "저장했어요."
 password = "비밀번호를 바꿨어요. 다른 기기에서는 다시 로그인해 주세요."
 
 [me.lang]

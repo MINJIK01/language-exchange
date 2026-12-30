@@ -54,13 +54,13 @@ nothing_today = "Nothing to do today"
 see_subjects = "See subjects"
 
 [me]
+display = "Display settings"
 title = "Me"
 save = "Save"
 logout = "Log out"
 
 [me.saved]
-lang = "Saved."
-timezone = "Saved."
+settings = "Saved."
 password = "Password changed. Please log in again on your other devices."
 
 [me.lang]

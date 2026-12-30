@@ -1,21 +1,24 @@
 {% extends "base.html" %}
+{% from "_cards.html" import card, row with context %}
 {% block title %}{{ t('me.title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
 {% block content %}
   <h1>{{ user['name'] }}</h1>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>
-  {% elif saved %}<p class="notice" role="status">{{ t('me.saved.password') if saved == 'password' else t('me.saved.lang') if saved == 'lang' else t('me.saved.timezone') }}</p>{% endif %}
+  {% elif saved %}<p class="notice" role="status">{{ t('me.saved.password') if saved == 'password' else t('me.saved.settings') }}</p>{% endif %}
 
-  <h2>{{ t('me.lang.title') }}</h2>
-  <form method="post" action="/me/lang">
-    <div class="lang-switch" role="group" aria-label="{{ t('me.lang.label') }}">
-      {% for code, name in langs %}
-      <button class="lang-btn" type="submit" name="lang" value="{{ code }}" aria-pressed="{{ 'true' if user['lang'] == code else 'false' }}">{{ name }}</button>
-      {% endfor %}
-    </div>
-  </form>
-
-  <h2>{{ t('me.timezone.title') }}</h2>
-  <form method="post" action="/me/timezone">
+  {% call card() %}
+  <h2 class="card-title">{{ t('me.display') }}</h2>
+  <form method="post" action="/me/settings">
+    <p class="field">
+      <label>{{ t('me.lang.label') }}
+        <select class="input" name="lang">
+          {% for code, name in langs %}
+          <option value="{{ code }}"{% if user['lang'] == code %} selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </p>
     <p class="field">
       <label>{{ t('me.timezone.label') }}
         <select class="input" name="timezone">
@@ -28,28 +31,17 @@
           {% endfor %}
         </select>
       </label>
+      <small class="hint">{{ t('me.timezone.hint') }}</small>
     </p>
-    <p>{{ t('me.timezone.hint') }}</p>
-    <button class="btn" type="submit">{{ t('me.save') }}</button>
+    <div class="actions"><button class="btn" type="submit">{{ t('me.save') }}</button></div>
   </form>
+  {% endcall %}
 
-  <h2>{{ t('me.password.title') }}</h2>
-  <form method="post" action="/me/password" data-nav-skip>
-    <p class="field">
-      <label>{{ t('me.password.current') }}
-        <input class="input" type="password" name="current_password" autocomplete="current-password" required>
-      </label>
-    </p>
-    <p class="field">
-      <label>{{ t('me.password.new') }}
-        <input class="input" type="password" name="new_password" autocomplete="new-password" minlength="8" required>
-      </label>
-    </p>
-    <p>{{ t('auth.join.password_hint') }}</p>
-    <button class="btn" type="submit">{{ t('me.password.submit') }}</button>
-  </form>
+  {% call card() %}{{ row('/me/password', t('me.password.title'), chevron=true) }}{% endcall %}
 
-  <form class="logout" method="post" action="/logout">
-    <button class="btn btn-secondary" type="submit">{{ t('me.logout') }}</button>
+  {% call card() %}
+  <form method="post" action="/logout">
+    <button class="row row-button" type="submit"><span class="row-main"><span class="row-title">{{ t('me.logout') }}</span></span></button>
   </form>
+  {% endcall %}
 {% endblock %}

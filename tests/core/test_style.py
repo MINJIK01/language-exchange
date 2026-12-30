@@ -72,16 +72,6 @@ def test_templates_group_buttons_with_actions():
     assert "actions actions-wide" in confirm
 
 
-def test_lang_switch_is_one_equal_row():
-    assert "display: flex" in rule(".lang-switch")
-    assert "flex-wrap" not in rule(".lang-switch")
-    body = rule(".lang-btn")
-    assert "min-height: 44px" in body
-    assert "flex: 1 1 0" in body
-    assert "min-width: 0" in body
-    assert "font-weight: 700" in rule('.lang-btn[aria-pressed="true"]')
-
-
 def test_long_english_text_wraps_at_360px():
     nav = rule(".bottom-nav a")
     for decl in ("min-width: 0", "overflow-wrap: anywhere", "flex: 1 1 0"):
