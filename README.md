@@ -29,6 +29,17 @@ Turso DB에 연결되는지는 아래로 확인합니다. 이 명령은 아직 �
 uv run --env-file <환경 변수 파일> python -m app.core.dbcheck
 ```
 
+## 알림 키
+
+알림(웹 푸시)은 `VAPID_PRIVATE_KEY`, `CRON_SECRET`이 있어야 보내집니다. 없어도 앱은 그대로 동작합니다. 키를 화면에 찍지 않고 바로 Vercel에 넣습니다(`vercel link`가 된 상태).
+
+```sh
+uv run python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).rstrip(b'=').decode(),end='')" | vercel env add VAPID_PRIVATE_KEY production
+openssl rand -hex 32 | tr -d '\n' | vercel env add CRON_SECRET production
+```
+
+공개 키는 비밀 키에서 계산하므로 따로 넣지 않습니다. VAPID sub는 사이트 주소입니다. 키를 저장소에 넣지 않습니다.
+
 ## 개발
 
 기능은 night-shift가 이 저장소의 `CLAUDE.md` 규칙을 읽고 PR로 하나씩 얹습니다. `.github/workflows/**`는 봇이 고칠 수 없는 보호 경로입니다.
