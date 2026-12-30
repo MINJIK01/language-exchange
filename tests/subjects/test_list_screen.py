@@ -1,0 +1,92 @@
+from app.core.clock import local_today
+from app.subjects import members, service
+from app.subjects.overview import subject_counts
+from app.tasks.service import ensure_assignments
+from tests.tasks.test_lists import add_task, uid
+
+
+class Counting:
+    def __init__(self, db):
+        self.db = db
+        self.calls = 0
+
+    def execute(self, *args, **kwargs):
+        self.calls += 1
+        return self.db.execute(*args, **kwargs)
+
+    def batch(self, *args, **kwargs):
+        self.calls += 1
+        return self.db.batch(*args, **kwargs)
+
+
+def _subject(db, clock, name, kind="learn"):
+    sid = service.create_subject(db, clock, uid(db, "가온"), name, kind, "helper")["id"]
+    members.add_member(db, clock, sid, uid(db, "나래"), "learner")
+    return sid
+
+
+def test_tags_now_then_review_then_none(login_as, db, fixed_clock):
+    owner = login_as("가온")
+    learner = login_as("나래")
+    a = _subject(db, fixed_clock, "수학")
+    b = _subject(db, fixed_clock, "영어")
+    _subject(db, fixed_clock, "과학")
+    add_task(db, a, "하나", "2026-11-03")
+    add_task(db, a, "둘", "2026-11-03")
+    add_task(db, b, "셋", "2026-11-05", "submitted")
+    text = owner.get("/subjects").text
+    assert "확인해 줄 것 1" in text and "지금 할 것" not in text
+    text = learner.get("/subjects").text
+    assert "지금 할 것 2" in text and "확인해 줄 것" not in text
+    assert "배우기 · 학생" in text
+    # a subject with both shows only the "now" tag; one with neither shows no tag
+    add_task(db, a, "넷", "2026-11-05", "submitted", user="가온")
+    html = owner.get("/subjects").text
+    assert html.count("확인해 줄 것 1") == 1
+    assert html.count('class="tag ') == 1
+
+
+def test_counts_use_one_query_whatever_the_subject_count(login_as, db, fixed_clock):
+    login_as("가온")
+    login_as("나래")
+    for n in range(5):
+        sid = _subject(db, fixed_clock, f"과목{n}")
+        add_task(db, sid, f"할{n}", "2026-11-03")
+    day = local_today(fixed_clock, "Asia/Seoul")
+    counting = Counting(db)
+    counts = subject_counts(counting, uid(db, "나래"), day)  # type: ignore[arg-type]
+    assert counting.calls == 1
+    assert len(counts) == 5 and all(v == (1, 0) for v in counts.values())
+    one = Counting(db)
+    subject_counts(one, uid(db, "가온"), day)  # type: ignore[arg-type]
+    assert one.calls == 1
+
+
+def test_archived_subjects_are_folded_in_details(login_as, db, fixed_clock):
+    c = login_as("가온")
+    login_as("나래")
+    sid = _subject(db, fixed_clock, "옛날")
+    live = _subject(db, fixed_clock, "지금")
+    service.archive_subject(db, fixed_clock, sid)
+    text = c.get("/subjects").text
+    fold = text.index('<details class="fold">')
+    assert fold < text.index("옛날") and text.index("지금") < fold
+    assert " open" not in text[fold : fold + 30]
+    assert f"/subjects/{live}" in text[:fold]
+
+
+def test_today_has_two_groups_and_all_tasks_card_last(login_as, db, fixed_clock):
+    owner = login_as("가온")
+    learner = login_as("나래")
+    sid = _subject(db, fixed_clock, "수학")
+    add_task(db, sid, "오늘일", "2026-11-03")
+    add_task(db, sid, "나래글", "2026-11-05", "submitted")
+    add_task(db, sid, "나중일", "2026-11-20")
+    ensure_assignments(db, fixed_clock, uid(db, "나래"))
+    text = learner.get("/").text
+    assert text.count('class="group-title"') == 1
+    assert "나중일" not in text and "수학" in text
+    text = owner.get("/").text
+    assert text.count('class="group-title"') == 1 and "나래 · 수학" in text
+    assert text.rindex("할 일 전체") > text.rindex("나래글")
+    assert 'href="/tasks"' in text[text.rindex('class="card"') :]

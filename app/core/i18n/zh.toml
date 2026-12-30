@@ -54,8 +54,8 @@ nothing_today = "今天没有任务"
 see_subjects = "查看科目"
 
 [home.section]
-today = "今天的任务"
-review = "待你确认"
+today = "现在要做"
+review = "待确认"
 
 [me]
 title = "我"
@@ -103,6 +103,10 @@ current = "当前密码"
 new = "新密码"
 submit = "修改密码"
 wrong = "当前密码不正确。"
+
+[subjects.tag]
+now = "现在要做 {count}"
+review = "待确认 {count}"
 
 [subjects]
 title = "我的科目"
@@ -210,6 +214,7 @@ title = "邀请链接不可用"
 body = "链接已过期或已关闭。请向邀请你的人要新链接。"
 
 [tasks.tag]
+waiting_count = "{count}人在等"
 redo = "请重做"
 submitted = "待确认"
 approved = "已确认"
@@ -234,6 +239,11 @@ approved = "已完成"
 empty = "还没有任务"
 prev = "上一页"
 next = "下一页"
+now = "现在要做"
+this_week = "本周"
+later = "以后"
+waiting = "等待确认"
+done = "已完成"
 
 [tasks.new]
 title = "创建任务"

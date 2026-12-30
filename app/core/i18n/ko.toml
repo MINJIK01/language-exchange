@@ -54,8 +54,8 @@ nothing_today = "오늘 할 일이 없어요"
 see_subjects = "과목 보기"
 
 [home.section]
-today = "오늘 할 일"
-review = "확인해 줄 일"
+today = "지금 할 것"
+review = "확인해 줄 것"
 
 [me]
 title = "나"
@@ -103,6 +103,10 @@ current = "현재 비밀번호"
 new = "새 비밀번호"
 submit = "비밀번호 바꾸기"
 wrong = "현재 비밀번호가 맞지 않아요."
+
+[subjects.tag]
+now = "지금 할 것 {count}"
+review = "확인해 줄 것 {count}"
 
 [subjects]
 title = "내 과목"
@@ -210,6 +214,7 @@ title = "초대 링크를 쓸 수 없어요"
 body = "링크가 끝났거나 꺼졌어요. 초대한 사람에게 새 링크를 받아 주세요."
 
 [tasks.tag]
+waiting_count = "{count}명 기다림"
 redo = "다시 해 줘"
 submitted = "확인 기다림"
 approved = "확인됨"
@@ -234,6 +239,11 @@ approved = "끝낸 일"
 empty = "아직 할 일이 없어요"
 prev = "이전"
 next = "다음"
+now = "지금 할 것"
+this_week = "이번 주"
+later = "나중에"
+waiting = "확인 기다리는 것"
+done = "끝낸 일"
 
 [tasks.new]
 title = "할 일 만들기"

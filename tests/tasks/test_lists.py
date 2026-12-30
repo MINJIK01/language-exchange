@@ -42,20 +42,20 @@ def test_today_section_windows(world, db):
     add_task(db, sid, "다시꺼", "2026-10-01", "redo")
     add_task(db, sid, "내일꺼", "2026-11-04")
     text = learner.get("/").text
-    assert "오늘 할 일</h2>" in text
+    assert "지금 할 것<span" in text
     for shown in ("오늘꺼", "엿새전", "다시꺼"):
         assert shown in text
     assert "여드레전" not in text and "내일꺼" not in text
-    assert "확인해 줄 일" not in text and 'href="/tasks"' in text
+    assert "확인해 줄 것" not in text and 'href="/tasks"' in text
 
 
 def test_review_section_excludes_own(world, db):
     owner, learner, sid = world
     add_task(db, sid, "나래글", "2026-11-05", "submitted")
-    assert "확인해 줄 일</h2>" in owner.get("/").text
+    assert "확인해 줄 것<span" in owner.get("/").text
     assert "나래글" in owner.get("/").text
     page = learner.get("/").text
-    assert "확인해 줄 일" not in page and "나래글" not in page
+    assert "확인해 줄 것" not in page and "나래글" not in page
 
 
 def test_empty_home_hides_sections(world):
@@ -75,33 +75,46 @@ def test_new_hint_text(login_as):
 
 def test_tasks_sections_ko_and_zh(world, db, login_as, fixed_clock):
     _, learner, sid = world
-    add_task(db, sid, "할것", "2026-11-05")
+    add_task(db, sid, "할것", "2026-11-03")
     add_task(db, sid, "냈음", "2026-11-05", "submitted")
     add_task(db, sid, "끝남", "2026-11-05", "approved")
     text = learner.get("/tasks").text
-    for s in ("해야 할 일", "제출한 일", "끝낸 일", "할것", "냈음", "끝남"):
+    for s in ("지금 할 것", "확인 기다리는 것", "끝낸 일", "할것", "냈음", "끝남"):
         assert s in text
     zh = login_as("바다", lang="zh")
     members.add_member(db, fixed_clock, sid, uid(db, "바다"), "learner")
-    uids = uid(db, "바다")
-    for title, status in (("a", "todo"), ("b", "submitted"), ("c", "approved")):
-        t = add_task(db, sid, title, "2026-11-05", status)
-        db.execute(
-            "UPDATE task_assignments SET user_id = ? WHERE task_id = ? AND user_id = ?",
-            (uids, t, uid(db, "나래")),
-        )
+    add_task(db, sid, "a", "2026-11-03", user="바다")
+    add_task(db, sid, "b", "2026-11-05", "submitted", user="바다")
+    add_task(db, sid, "c", "2026-11-05", "approved", user="바다")
     text = zh.get("/tasks").text
-    for s in ("待完成", "已提交", "已完成"):
+    for s in ("现在要做", "等待确认", "已完成"):
         assert s in text
 
 
-def test_approved_paging(world, db):
+def test_all_tasks_group_order_and_folded_done(world, db):
+    _, learner, sid = world  # today is Tue 2026-11-03
+    add_task(db, sid, "끝1", "2026-11-01", "approved")
+    add_task(db, sid, "기다림1", "2026-11-04", "submitted")
+    add_task(db, sid, "나중1", "2026-11-20")
+    add_task(db, sid, "이번주1", "2026-11-06")
+    add_task(db, sid, "지금1", "2026-11-03")
+    text = learner.get("/tasks").text
+    order = [text.index(k) for k in ("지금1", "이번주1", "나중1", "기다림1")]
+    assert order == sorted(order)
+    titles = ["지금 할 것<", "이번 주<", "나중에<", "확인 기다리는 것<"]
+    pos = [text.index(k) for k in titles]
+    assert pos == sorted(pos)
+    done = text.index('<details class="fold">')
+    assert text.index("기다림1") < done < text.index("끝1")
+    assert "끝낸 일" in text[done : text.index("끝1")]
+    assert " open" not in text[done : done + 30]
+
+
+def test_all_tasks_done_shows_latest_fifty(world, db):
     _, learner, sid = world
     for i in range(51):
         add_task(db, sid, f"끝{i:02d}", "2026-10-01", "approved")
-    assert learner.get("/tasks").text.count('class="subject-link"') == 50
-    assert learner.get("/tasks?page=2").text.count('class="subject-link"') == 1
-    assert learner.get("/tasks?page=zzz").status_code == 200
+    assert learner.get("/tasks").text.count('class="row"') == 50
 
 
 def test_left_subject_hidden_and_rejoin_resumes(world, db, fixed_clock):
@@ -176,13 +189,13 @@ def test_review_links_next_and_submitter_names(world, db, login_as, fixed_clock)
     )
     add_task(db, sid, "할것", "2026-11-03")
     text = owner.get("/").text
-    review = text.split("확인해 줄 일</h2>")[1]
-    assert review.count(f'/tasks/{t}?next=/"') == 2
-    assert "나래 · 수학" in review and "다솜 · 수학" in review
-    today = text.split("확인해 줄 일</h2>")[0]
+    review = text.split("확인해 줄 것<")[1]
+    assert review.count(f'/tasks/{t}?next=/"') == 1
+    assert "나래, 다솜 · 수학" in review and "2명 기다림" in review
+    today = text.split("확인해 줄 것<")[0]
     assert "next=" not in today
     assert "next=" not in learner.get("/tasks").text
-    assert "나래 · 수학" not in learner.get("/tasks").text
+    assert "나래, 다솜" not in learner.get("/tasks").text
 
 
 def test_review_long_names_use_no_fixed_width(world, db):

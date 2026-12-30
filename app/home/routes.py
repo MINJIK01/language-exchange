@@ -9,8 +9,9 @@ from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
 from app.subjects.overview import list_user_subjects
-from app.tasks import queries
-from app.tasks.list_routes import build_rows
+from app.tasks import buckets
+from app.tasks.list_routes import rows_of
+from app.tasks.queries import load_items
 from app.tasks.service import ensure_assignments
 
 router = APIRouter()
@@ -26,11 +27,12 @@ def today(
     uid = int(user["id"])  # type: ignore[arg-type]
     ensure_assignments(db, clock, uid)
     day = local_today(clock, str(user["timezone"]))
+    items = load_items(db, uid, day)
     context = {
         "nav": "today",
         "user": user,
         "has_subjects": bool(list_user_subjects(db, uid)),
-        "to_do": build_rows(queries.list_today(db, uid, day), uid, day),
-        "to_review": build_rows(queries.list_to_review(db, uid), uid, day),
+        "to_do": rows_of(items, buckets.NOW),
+        "to_review": rows_of(items, buckets.TO_REVIEW, "?next=/"),
     }
     return render(request, "home/today.html", context)

@@ -54,8 +54,8 @@ nothing_today = "Nothing to do today"
 see_subjects = "See subjects"
 
 [home.section]
-today = "To do"
-review = "Waiting for you"
+today = "To do now"
+review = "To review"
 
 [me]
 title = "Me"
@@ -103,6 +103,10 @@ current = "Current password"
 new = "New password"
 submit = "Change password"
 wrong = "The current password is incorrect."
+
+[subjects.tag]
+now = "To do now {count}"
+review = "To review {count}"
 
 [subjects]
 title = "My subjects"
@@ -210,6 +214,7 @@ title = "This invite link can't be used"
 body = "The link has ended or been turned off. Ask the person who invited you for a new one."
 
 [tasks.tag]
+waiting_count = "{count} waiting"
 redo = "Try again"
 submitted = "In review"
 approved = "Approved"
@@ -234,6 +239,11 @@ approved = "Done"
 empty = "No tasks yet"
 prev = "Previous"
 next = "Next"
+now = "To do now"
+this_week = "This week"
+later = "Later"
+waiting = "Waiting for review"
+done = "Done"
 
 [tasks.new]
 title = "New task"

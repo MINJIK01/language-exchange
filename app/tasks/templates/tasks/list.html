@@ -1,23 +1,22 @@
 {% extends "base.html" %}
+{% from "_cards.html" import group, row, card, fold with context %}
 {% block title %}{{ t('tasks.all.title') }} - {{ t('app.name') }}{% endblock %}
 {% block back %}{% with back_url='/', back_label=t('nav.today') %}{% include "_back.html" %}{% endwith %}{% endblock %}
 {% block content %}
   <h1>{{ t('tasks.all.title') }}</h1>
-  {% for key, rows in (('tasks.all.to_do', to_do), ('tasks.all.submitted', submitted), ('tasks.all.approved', approved)) %}
-  {% if rows %}
-  <h2>{{ t(key) }}</h2>
-  <ul class="list">
-    {% for row in rows %}{% include "tasks/_row.html" %}{% endfor %}
-  </ul>
-  {% endif %}
+  {% for key, rows in sections %}
+  {% call group(t(key), rows | length) %}
+  {% call card() %}{% for r in rows %}{{ row(r['href'], r['title'], r['sub'], r['tag']) }}{% endfor %}{% endcall %}
+  {% endcall %}
   {% endfor %}
-  {% if not to_do and not submitted and not approved %}
-  <div class="empty"><p><strong>{{ t('tasks.all.empty') }}</strong></p></div>
+  {% if done %}
+  {% call card() %}
+  {% call fold(t('tasks.all.done') ~ ' ' ~ done | length) %}
+  {% for r in done %}{{ row(r['href'], r['title'], r['sub'], r['tag']) }}{% endfor %}
+  {% endcall %}
+  {% endcall %}
   {% endif %}
-  {% if page > 1 or has_next %}
-  <div class="actions">
-    {% if page > 1 %}<a class="btn btn-secondary" href="/tasks?page={{ page - 1 }}">{{ t('tasks.all.prev') }}</a>{% endif %}
-    {% if has_next %}<a class="btn btn-secondary" href="/tasks?page={{ page + 1 }}">{{ t('tasks.all.next') }}</a>{% endif %}
-  </div>
+  {% if not sections and not done %}
+  <div class="empty"><p><strong>{{ t('tasks.all.empty') }}</strong></p></div>
   {% endif %}
 {% endblock %}
