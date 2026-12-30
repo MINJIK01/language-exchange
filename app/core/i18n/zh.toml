@@ -409,12 +409,14 @@ mine = "我 {text}"
 other = "{name} {percent}%"
 more = "等{count}人"
 per_day = "每天{amount}{unit}就能完成"
-per_day_percent = "每天 {percent}%"
+per_day_plain = "每天{amount}就能完成"
 set = "设定最终目标"
 
 [goals.bar]
 text = "{done}{unit} · {percent}%"
+text_plain = "{done} · {percent}%"
 label = "已确认{done}{unit},等待确认{pending}{unit},{percent}%"
+label_plain = "已确认{done},等待确认{pending},{percent}%"
 
 [subjects.tab]
 label = "科目页签"

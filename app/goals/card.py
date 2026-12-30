@@ -19,7 +19,6 @@ class GoalCard:
     unit: str
     mine: Progress | None
     per_day: int | None  # learner's amount per day
-    per_day_percent: int | None  # for teachers: the share of the whole goal per day
     others: list[tuple[str, int]]  # (name, percent) for teachers, the first few
     others_more: int
     achieved: int
@@ -52,9 +51,6 @@ def build_card(
     if mine is not None and target is not None:
         amount = daily_amount(total - mine.done, target, today)
         per_day = amount.amount if amount.status == "per_day" else None
-    per_day_percent = None
-    if not learner and days_left is not None and not overdue:
-        per_day_percent = min(100, -(-100 // (days_left + 1)))
     ranked = [] if learner else [(names[uid], p.percent) for uid, p in everyone.items()]
     summary = achievements.summary(db, subject_id, goal_id)
     status = achievements.my_status(db, goal_id, viewer_id) if learner else None
@@ -65,7 +61,6 @@ def build_card(
         unit=str(goal["unit"] or ""),
         mine=mine,
         per_day=per_day,
-        per_day_percent=per_day_percent,
         others=ranked[:NAMES_SHOWN],
         others_more=max(0, len(ranked) - NAMES_SHOWN),
         achieved=summary.achieved,

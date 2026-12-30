@@ -59,8 +59,25 @@ def test_teacher_sees_one_line_and_no_bar(login_as, db, fixed_clock):
     assign(db, sid, "나래", "approved", 1, 39)
     assign(db, sid, "小明", "approved", 1, 31)
     text = c.get(f"/subjects/{sid}").text
-    assert "나래 39%" in text and "小明 31%" in text and "하루 " in text
+    assert "나래 39% · 小明 31%" in text and "하루 " not in text
     assert 'class="bar"' not in text and "달성했어요</a>" not in text
+
+
+def test_teacher_line_names_third_learner(login_as, db, fixed_clock):
+    c, sid = make(db, login_as, fixed_clock)
+    login_as("하루")
+    members.add_member(db, fixed_clock, sid, uid(db, "하루"), "learner")
+    assign(db, sid, "나래", "approved", 1, 39)
+    assign(db, sid, "小明", "approved", 41, 71)
+    assign(db, sid, "하루", "approved", 81, 92)
+    assert "나래 39% · 小明 31% · 하루 12%" in c.get(f"/subjects/{sid}").text
+
+
+def test_no_unit_has_no_double_space(login_as, db, fixed_clock):
+    c, sid = make(db, login_as, fixed_clock)
+    db.execute("UPDATE subject_goals SET unit = NULL WHERE subject_id = ?", (sid,))
+    text = c.n.get(f"/subjects/{sid}").text
+    assert "0 · 0%" in text and "  · " not in text
 
 
 def test_teacher_line_more_than_three(login_as, db, fixed_clock):

@@ -10,14 +10,13 @@
   {%- if c.mine %}
   {% with p=c.mine, unit=c.unit %}{% include "goals/_bar.html" %}{% endwith %}
   <div class="goal-line">
-    <span class="goal-mine">{{ t('goals.card.mine', text=t('goals.bar.text', done=c.mine.done, unit=c.unit, percent=c.mine.percent)) }}</span>
-    {%- if c.per_day and not c.overdue %}<span class="goal-note">{{ t('goals.card.per_day', amount=c.per_day, unit=c.unit) }}</span>{% endif %}
+    <span class="goal-mine">{{ t('goals.card.mine', text=t('goals.bar.text' if c.unit else 'goals.bar.text_plain', done=c.mine.done, unit=c.unit, percent=c.mine.percent)) }}</span>
+    {%- if c.per_day and not c.overdue %}<span class="goal-note">{{ t('goals.card.per_day' if c.unit else 'goals.card.per_day_plain', amount=c.per_day, unit=c.unit) }}</span>{% endif %}
   </div>
-  {%- elif c.others or c.per_day_percent %}
+  {%- elif c.others %}
   <p class="goal-others">
-    {%- for name, percent in c.others %}{{ t('goals.card.other', name=name, percent=percent) }}{% if not loop.last or c.others_more or c.per_day_percent %} · {% endif %}{% endfor -%}
-    {%- if c.others_more %}{{ t('goals.card.more', count=c.others_more) }}{% if c.per_day_percent %} · {% endif %}{% endif -%}
-    {%- if c.per_day_percent %}{{ t('goals.card.per_day_percent', percent=c.per_day_percent) }}{% endif -%}
+    {%- for name, percent in c.others %}{{ t('goals.card.other', name=name, percent=percent) }}{% if not loop.last or c.others_more %} · {% endif %}{% endfor -%}
+    {%- if c.others_more %}{{ t('goals.card.more', count=c.others_more) }}{% endif -%}
   </p>
   {%- endif %}
   <div class="goal-line">
