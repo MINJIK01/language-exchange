@@ -336,9 +336,11 @@ edit = "고치기"
 delete = "지우기"
 
 [tasks.question]
-attach = "+ 질문 붙이기"
-change = "+ 질문 바꾸기"
+attach = "질문 붙이기"
+change = "질문 바꾸기"
 title = "질문 붙이기"
+change_title = "질문 바꾸기"
+due = "마감 {date}"
 hint = "질문을 비우고 저장하면 질문이 지워져요. 누군가 제출하면 바꿀 수 없어요."
 
 [tasks.edit]
@@ -367,6 +369,7 @@ title = "내 제출"
 body = "제출할 글"
 link = "링크 (선택)"
 button = "제출하기"
+change_answer = "답 고쳐서 다시 제출하기"
 resubmit = "다시 제출하기"
 past = "지난 제출"
 link_open = "링크 열기"
