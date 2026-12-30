@@ -9,6 +9,7 @@ from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
 from app.goals.achievements import pending_for_review
+from app.home.week import week_counts
 from app.subjects.overview import list_user_subjects
 from app.tasks import buckets
 from app.tasks.list_routes import rows_of
@@ -59,5 +60,6 @@ def today(
         "has_subjects": bool(list_user_subjects(db, uid)),
         "to_do": rows_of(items, buckets.NOW),
         "to_review": rows_of(items, buckets.TO_REVIEW, "?next=/") + achievement_rows(db, uid),
+        "week": week_counts(db, clock, uid),
     }
     return render(request, "home/today.html", context)

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_cards.html" import group, card, task_row with context %}
+{% from "_cards.html" import group, card, task_row, week_row with context %}
 {% block body_class %}card-page{% endblock %}
 {% block content %}
   <h1>{{ t('home.greeting', name=user['name']) }}</h1>
@@ -10,6 +10,11 @@
   {% endcall %}
   {% endif %}
   {% endfor %}
+  {% if week %}
+  {% call group(t('home.week.title'), week | length) %}
+  {% call card() %}{% for w in week %}{{ week_row(w) }}{% endfor %}{% endcall %}
+  {% endcall %}
+  {% endif %}
   {% if not to_do and not to_review %}
   <div class="empty">
     {% if has_subjects %}

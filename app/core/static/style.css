@@ -1090,3 +1090,21 @@ details.fold.field > summary {
   width: 18px;
   height: 18px;
 }
+
+/* 오늘 화면의 이번 주 현황 */
+.week-row {
+  display: block;
+}
+
+.week-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.week-count {
+  flex: none;
+  color: var(--soft);
+  font-size: 13px;
+}

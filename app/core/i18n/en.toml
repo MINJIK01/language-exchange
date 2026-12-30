@@ -53,6 +53,10 @@ new_subject = "New subject"
 nothing_today = "Nothing to do today"
 see_subjects = "See subjects"
 
+[home.week]
+title = "This week"
+count = "{done} of {total}"
+
 [me]
 display = "Display settings"
 title = "Me"

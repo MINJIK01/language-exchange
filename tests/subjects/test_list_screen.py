@@ -84,10 +84,10 @@ def test_today_has_two_groups_and_all_tasks_card_last(login_as, db, fixed_clock)
     add_task(db, sid, "나중일", "2026-11-20")
     ensure_assignments(db, fixed_clock, uid(db, "나래"))
     text = learner.get("/").text
-    assert text.count('class="group-title"') == 1
+    assert text.count('class="group-title"') == 2
     assert "나중일" not in text and "수학" in text
     text = owner.get("/").text
-    assert text.count('class="group-title"') == 1 and "나래 · 수학" in text
+    assert text.count('class="group-title"') == 2 and "나래 · 수학" in text
     assert text.rindex("할 일 전체") > text.rindex("나래글")
     assert 'href="/tasks"' in text[text.rindex('class="card"') :]
 
