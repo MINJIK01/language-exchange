@@ -13,8 +13,8 @@ def test_four_tables_and_unique_constraints(db):
     }
     assert {"push_devices", "push_prefs", "push_pending", "push_deadline_sent"} <= names
     dev = (
-        "INSERT INTO push_devices (user_id, endpoint, p256dh, auth, created_at) "
-        "VALUES (?, 'e', 'p', 'a', ?)"
+        "INSERT INTO push_devices (user_id, device_key, endpoint, p256dh, auth, created_at) "
+        "VALUES (?, 'k', 'e', 'p', 'a', ?)"
     )
     db.execute(dev, (uid, NOW))
     sent = "INSERT INTO push_deadline_sent (user_id, date) VALUES (?, '2026-01-02')"
@@ -53,3 +53,36 @@ def test_public_key_from_private_key():
         vapid_public_key(s.vapid_private_key)
         == base64.urlsafe_b64encode(expected).rstrip(b"=").decode()
     )
+
+
+def test_device_key_unique(db):
+    uid, _ = seed(db)
+    sql = (
+        "INSERT INTO push_devices (user_id, device_key, endpoint, p256dh, auth, created_at) "
+        "VALUES (?, 'k', ?, 'p', 'a', ?)"
+    )
+    db.execute(sql, (uid, "e1", NOW))
+    with pytest.raises(Exception, match="(?i)unique|constraint"):
+        db.execute(sql, (uid, "e2", NOW))
+
+
+def test_delete_task_and_comment_with_pending_push(db):
+    uid, sid = seed(db)
+    tid = db.execute(
+        "INSERT INTO tasks (subject_id, created_by, title, created_at) "
+        "VALUES (?, ?, '할 일', ?) RETURNING id",
+        (sid, uid, NOW),
+    ).rows[0]["id"]
+    cid = db.execute(
+        "INSERT INTO task_comments (task_id, user_id, body, created_at) "
+        "VALUES (?, ?, '댓글', ?) RETURNING id",
+        (tid, uid, NOW),
+    ).rows[0]["id"]
+    db.execute(
+        "INSERT INTO push_pending (user_id, kind, subject_id, task_id, comment_id, created_at) "
+        "VALUES (?, 'comment', ?, ?, ?, ?)",
+        (uid, sid, tid, cid, NOW),
+    )
+    db.execute("DELETE FROM task_comments WHERE id = ?", (cid,))
+    db.execute("DELETE FROM tasks WHERE id = ?", (tid,))
+    assert db.execute("SELECT COUNT(*) AS n FROM push_pending").rows[0]["n"] == 1
