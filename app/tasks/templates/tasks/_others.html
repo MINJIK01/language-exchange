@@ -7,11 +7,10 @@
   <h2>{{ t('tasks.review.heading', name=group['author']) }}</h2>
   {% for s in group['submissions'] %}
   <article class="submission">
-    {% if s['body'] %}<p class="pre-line">{{ s['body'] }}</p>{% endif %}
-    {% if s['link'] %}<p class="pre-line">{{ s['link'] }}</p>{% endif %}
+    {% include "tasks/_submission_text.html" %}
     <small class="hint">{{ s['submitted_on'] }}</small>
     {% include "tasks/_review_note.html" %}
-    {% if not s['result'] and s['latest'] and group['status'] == 'submitted' %}
+    {% if not access.is_archived and not s['result'] and s['latest'] and group['status'] == 'submitted' %}
     <div class="review-actions">
       {% set base = '/subjects/' ~ subject['id'] ~ '/tasks/' ~ task['id'] ~ '/submissions/' ~ s['submission_id'] %}
       <form method="post" action="{{ base }}/approve">

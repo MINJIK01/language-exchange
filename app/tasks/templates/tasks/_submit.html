@@ -4,8 +4,7 @@
   <h2>{{ t('tasks.submit.title') }}</h2>
   {% for s in history %}
   <article class="submission">
-    <p class="pre-line">{{ s['body'] }}</p>
-    {% if s['link'] %}<p><a href="{{ s['link'] }}" target="_blank" rel="noopener noreferrer">{{ s['link'] }}</a></p>{% endif %}
+    {% include "tasks/_submission_text.html" %}
     <small>{{ s['submitted_on'] }}</small>
     {% include "tasks/_review_note.html" %}
   </article>

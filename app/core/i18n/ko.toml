@@ -188,8 +188,8 @@ body = "링크가 끝났거나 꺼졌어요. 초대한 사람에게 새 링크�
 
 [tasks.tag]
 redo = "다시 해 줘"
-submitted = "제출함"
-approved = "확인함"
+submitted = "확인 기다림"
+approved = "확인됨"
 missed = "놓침"
 not_submitted = "아직 제출 안 함"
 due_today = "오늘까지"

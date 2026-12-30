@@ -247,3 +247,32 @@ def test_error_refills_only_failed_form(world, db):
     r = reviewer.post(url(sid, tid, sub, "approve"), data={"comment": "x" * 501})
     assert r.status_code == 400
     assert r.text.count("x" * 501) == 1
+
+
+def test_others_link_is_clickable_including_past_submissions(world, db):
+    _, reviewer, _, sid, tid, aid = world
+    old = submit(db, aid, "첫 글")
+    db.execute("UPDATE task_submissions SET link = 'https://example.com/old' WHERE id = ?", (old,))
+    db.execute("UPDATE task_assignments SET status = 'redo' WHERE id = ?", (aid,))
+    new = submit(db, aid, "둘째 글")
+    db.execute("UPDATE task_submissions SET link = 'https://example.com/new' WHERE id = ?", (new,))
+    page = reviewer.get(f"/subjects/{sid}/tasks/{tid}").text
+    for name in ("old", "new"):
+        assert (
+            f'<a href="https://example.com/{name}" target="_blank" rel="noopener noreferrer">'
+            in page
+        )
+
+
+def test_archived_subject_hides_review_forms_but_keeps_text(world, db):
+    _, reviewer, _, sid, tid, aid = world
+    sub = submit(db, aid)
+    db.execute(
+        "INSERT INTO task_reviews (submission_id, reviewer_id, result, comment, created_at)"
+        " VALUES (?, ?, 'approved', '한마디예요', '2026-11-03T00:00:00+00:00')",
+        (sub, uid(db, "마루")),
+    )
+    db.execute("UPDATE subjects SET archived_at = ? WHERE id = ?", ("2026-11-03", sid))
+    page = reviewer.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "/approve" not in page and "/redo" not in page
+    assert "&lt;b&gt;글&lt;/b&gt;" in page and "한마디예요" in page
