@@ -33,8 +33,8 @@ def week_counts(db: Database, clock: Clock, viewer_id: int) -> list[WeekCount]:
     """The viewer first, then the people sharing an active subject with them by name.
 
     Only learners still in the subject, and only tasks of the viewer's unarchived
-    subjects, count. Each person's week comes from their own time zone; people with nothing due that week are left out and
-    assignments sent back to redo count in the total only.
+    subjects, count. Each person's week comes from their own time zone;
+    people with nothing due that week are left out and assignments sent back to redo count in the total only.
     """
     # Wide enough for any time zone's week; the exact Monday-to-Sunday is decided below.
     utc_day = clock.now().date()
