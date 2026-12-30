@@ -45,10 +45,15 @@ subjects = "科目"
 [home]
 greeting = "{name}，你好"
 empty = "还没有科目"
-empty_hint = "创建一个科目，或者布置一个任务吧。"
+empty_hint = "创建一个科目，然后安排任务吧。"
+all_tasks = "全部任务"
 new_subject = "创建科目"
 nothing_today = "今天没有任务"
 see_subjects = "查看科目"
+
+[home.section]
+today = "今天的任务"
+review = "待你确认"
 
 [me]
 title = "我"
@@ -208,6 +213,15 @@ title = "任务"
 due = "截止日期"
 count = "{total}人中{submitted}人已提交"
 none = "还没有任务。"
+
+[tasks.all]
+title = "全部任务"
+to_do = "待完成"
+submitted = "已提交"
+approved = "已完成"
+empty = "还没有任务"
+prev = "上一页"
+next = "下一页"
 
 [tasks.new]
 title = "创建任务"
