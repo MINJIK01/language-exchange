@@ -1,0 +1,21 @@
+<p class="field">
+  <label>{{ t('goals.text.label') }}
+    <input class="input" type="text" name="goal_text" value="{{ goal['text'] }}" maxlength="80" autocomplete="off">
+  </label>
+</p>
+<p class="field">
+  <label>{{ t('goals.date.label') }}
+    <input class="input" type="date" name="goal_date" value="{{ goal['date'] }}">
+  </label>
+</p>
+<p class="field">
+  <label>{{ t('goals.total.label') }}
+    <input class="input" type="text" inputmode="numeric" name="goal_total" value="{{ goal['total'] }}" maxlength="6" autocomplete="off">
+  </label>
+</p>
+<p class="field">
+  <label>{{ t('goals.unit.label') }}
+    <input class="input" type="text" name="goal_unit" value="{{ goal['unit'] }}" maxlength="10" autocomplete="off">
+  </label>
+  <small class="hint">{{ t('goals.unit.hint') }}</small>
+</p>

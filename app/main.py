@@ -15,6 +15,7 @@ from app.core.errors import register_error_handlers
 from app.core.i18n import MESSAGES_DIR, Translator, load_messages
 from app.core.migrate import MIGRATIONS_DIR
 from app.core.templating import TEMPLATE_DIRS, make_templates
+from app.goals import routes as goals_routes
 from app.home import routes as home_routes
 from app.me import routes as me_routes
 from app.subjects import invite_routes
@@ -51,6 +52,7 @@ def create_app(
     app.include_router(me_routes.router)
     app.include_router(subjects_routes.router)
     app.include_router(subject_manage_routes.router)
+    app.include_router(goals_routes.router)
     app.include_router(invite_routes.router)
     app.include_router(task_list_routes.router)
     app.include_router(tasks_routes.router)

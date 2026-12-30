@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t('goals.title') }} - {{ t('app.name') }}{% endblock %}
+{% block back %}{% with back_url='/subjects/' ~ subject['id'] ~ '/manage', back_label=t('subjects.manage.title') %}{% include "_back.html" %}{% endwith %}{% endblock %}
+{% block content %}
+  <h1>{{ t('goals.title') }}</h1>
+  <p><strong>{{ subject['name'] }}</strong></p>
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  <form method="post" action="/subjects/{{ subject['id'] }}/goal">
+    {% if current %}
+    <fieldset class="field choices">
+      <legend>{{ t('goals.mode.label') }}</legend>
+      <label class="choice"><input type="radio" name="mode" value="edit"{% if mode == 'edit' %} checked{% endif %}> <span>{{ t('goals.mode.edit') }}</span></label>
+      <label class="choice"><input type="radio" name="mode" value="new"{% if mode == 'new' %} checked{% endif %}> <span>{{ t('goals.mode.new') }}</span></label>
+      <small class="hint">{{ t('goals.mode.hint') }}</small>
+    </fieldset>
+    {% else %}
+    <input type="hidden" name="mode" value="new">
+    {% endif %}
+    {% include "goals/_fields.html" %}
+    <button class="btn btn-block" type="submit">{{ t('goals.submit') }}</button>
+  </form>
+{% endblock %}

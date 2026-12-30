@@ -29,6 +29,9 @@
       </label>
       <small class="hint">{{ t('subjects.new.role_hint') }}</small>
     </p>
+    <h2>{{ t('goals.new.title') }}</h2>
+    <p class="hint">{{ t('goals.new.hint') }}</p>
+    {% include "goals/_fields.html" %}
     <button class="btn btn-block" type="submit">{{ t('subjects.new.submit') }}</button>
   </form>
 {% endblock %}
