@@ -1,6 +1,0 @@
-{% if can_manage %}
-  <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/edit">{{ t('tasks.detail.edit') }}</a>
-  {% if can_delete %}
-  <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/delete">{{ t('tasks.detail.delete') }}</a>
-  {% endif %}
-{% endif %}

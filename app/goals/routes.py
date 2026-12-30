@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from app.core.clock import Clock
+from app.core.clock import Clock, local_today
 from app.core.db import Database
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
@@ -17,7 +17,8 @@ from app.subjects.access import (
     writable_subject_creator,
     writable_subject_member,
 )
-from app.tasks import submissions
+from app.tasks import cards, submissions
+from app.tasks.tags import Tag, compute_tag
 
 router = APIRouter()
 
@@ -107,6 +108,7 @@ def _achievement_page(
     request: Request,
     access: SubjectAccess,
     db: Database,
+    clock: Clock,
     goal_id: int,
     error: str | None = None,
     form: tuple[str, str] = ("", ""),
@@ -120,36 +122,65 @@ def _achievement_page(
     current = goal is not None and goal["ended_at"] is None
     is_learner = access.member["role"] == "learner"
     mine = achievements.my_status(db, goal_id, viewer_id)
+    can_submit = (
+        is_learner and current and not access.is_archived and mine in submissions.SUBMITTABLE
+    )
+    today = local_today(clock, tz)
+    people = [
+        cards.Person(
+            int(p["user_id"]),  # type: ignore[arg-type]
+            str(p["name"]),
+            str(p["status"]),
+            Tag("tag-gray", "clock", "tasks.tag.not_submitted")
+            if p["status"] == "todo"
+            else compute_tag(str(p["status"]), today, today, mine=False),
+        )
+        for p in achievements.learners(db, subject_id, goal_id)
+    ]
+    base = f"/subjects/{subject_id}/goals/{goal_id}"
+    own = None
+    if is_learner:
+        own = {
+            "history": achievements.list_submissions(db, goal_id, viewer_id, tz),
+            "can_submit": can_submit,
+            "action": f"{base}/achievement",
+            "body": form[0],
+            "link": form[1],
+            "body_key": "goals.achievement.body",
+            "button_key": "goals.achievement.button",
+            "done": mine == "approved",
+        }
     context = {
         "nav": "subjects",
         "subject": access.subject,
         "access": access,
         "goal": goal,
         "summary": achievements.summary(db, subject_id, goal_id),
-        "is_learner": is_learner,
-        "mine": mine,
-        "can_submit": is_learner
-        and current
-        and not access.is_archived
-        and mine in submissions.SUBMITTABLE,
-        "can_review": current and not access.is_archived,
-        "history": achievements.list_submissions(db, goal_id, viewer_id, tz),
-        "others": achievements.others_submissions(db, goal_id, viewer_id, tz),
+        "cards": cards.build(
+            people,
+            achievements.others_submissions(db, goal_id, viewer_id, tz),
+            viewer_id,
+            current and not access.is_archived,
+            lambda submission_id, action: f"{base}/achievements/{submission_id}/{action}",
+            comment[0],
+            comment[2],
+            own,
+            mine if is_learner else None,
+        ),
         "error": error,
-        "body": form[0],
-        "link": form[1],
-        "comment_for": comment[0],
-        "comment_action": comment[1],
-        "comment": comment[2],
     }
     return render(request, "goals/achievement.html", context, status)
 
 
 @router.get("/subjects/{subject_id}/goals/{goal_id}/achievement")
 def achievement_page(
-    request: Request, goal_id: str, access: Member, db: Annotated[Database, Depends(get_db)]
+    request: Request,
+    goal_id: str,
+    access: Member,
+    db: Annotated[Database, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
 ) -> HTMLResponse:
-    return _achievement_page(request, access, db, _goal_id(access, db, goal_id))
+    return _achievement_page(request, access, db, clock, _goal_id(access, db, goal_id))
 
 
 @router.post("/subjects/{subject_id}/goals/{goal_id}/achievement")
@@ -184,7 +215,7 @@ def achievement_submit(
         key = "goals.achievement.error_link"
     else:
         return RedirectResponse(f"/subjects/{subject_id}/goals/{gid}/achievement", status_code=303)
-    return _achievement_page(request, access, db, gid, key, (body, link), status=400)
+    return _achievement_page(request, access, db, clock, gid, key, (body, link), status=400)
 
 
 def _achievement_review(
@@ -209,10 +240,10 @@ def _achievement_review(
     except achievements.InvalidComment:
         key = "tasks.review.error_reason" if action == "redo" else "tasks.review.error_comment"
         return _achievement_page(
-            request, access, db, gid, key, comment=(sid, action, comment), status=400
+            request, access, db, clock, gid, key, comment=(sid, action, comment), status=400
         )
     except achievements.Stale:
-        return _achievement_page(request, access, db, gid, "tasks.review.stale", status=409)
+        return _achievement_page(request, access, db, clock, gid, "tasks.review.stale", status=409)
     return RedirectResponse(f"/subjects/{subject_id}/goals/{gid}/achievement", status_code=303)
 
 

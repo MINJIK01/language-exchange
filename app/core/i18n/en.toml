@@ -269,6 +269,7 @@ submitted = "Submitted."
 edited = "Task updated."
 
 [tasks.detail]
+meta = "Due {date} · created by {name}"
 range = "Range"
 due = "Due date"
 created_by = "Created by"
@@ -290,6 +291,8 @@ submit = "Delete"
 blocked = "A task that someone has submitted can't be deleted."
 
 [tasks.submit]
+mine = "What I submitted"
+earlier = "{count} earlier submissions"
 title = "My submission"
 body = "What you submit"
 link = "Link (optional)"
@@ -300,6 +303,7 @@ link_open = "Open link"
 none = "Nothing submitted yet."
 
 [tasks.review]
+note = "A word (required when asking to redo)"
 invite = "There is no one else to review yet. Try inviting someone."
 invite_link = "Go invite"
 heading = "{name}'s submission"

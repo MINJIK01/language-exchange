@@ -269,6 +269,7 @@ submitted = "제출했어요."
 edited = "할 일을 고쳤어요."
 
 [tasks.detail]
+meta = "{date}까지 · {name} 만듦"
 range = "범위"
 due = "마감일"
 created_by = "만든 사람"
@@ -290,6 +291,8 @@ submit = "지우기"
 blocked = "누군가 제출한 할 일은 지울 수 없어요."
 
 [tasks.submit]
+mine = "내가 제출한 글"
+earlier = "이전 제출 {count}개"
 title = "내 제출"
 body = "제출할 글"
 link = "링크 (선택)"
@@ -300,6 +303,7 @@ link_open = "링크 열기"
 none = "아직 제출한 글이 없어요."
 
 [tasks.review]
+note = "한마디 (다시 해 줘는 꼭 적어 주세요)"
 invite = "확인해 줄 다른 참여자가 아직 없어요. 초대해 보세요."
 invite_link = "초대하러 가기"
 heading = "{name}님의 글"

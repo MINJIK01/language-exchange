@@ -38,4 +38,9 @@
     {% endif %}
     <div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.edit.submit') }}</button></div>
   </form>
+  {% if can_delete %}
+  <div class="danger-zone">
+    <a class="btn btn-secondary btn-danger" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/delete">{{ t('tasks.detail.delete') }}</a>
+  </div>
+  {% endif %}
 {% endblock %}

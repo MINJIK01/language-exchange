@@ -269,6 +269,7 @@ submitted = "已提交。"
 edited = "已修改任务。"
 
 [tasks.detail]
+meta = "{date}截止 · {name}创建"
 range = "范围"
 due = "截止日期"
 created_by = "创建者"
@@ -290,6 +291,8 @@ submit = "删除"
 blocked = "已有人提交的任务不能删除。"
 
 [tasks.submit]
+mine = "我提交的内容"
+earlier = "之前的提交 {count} 次"
 title = "我的提交"
 body = "提交的内容"
 link = "链接（可选）"
@@ -300,6 +303,7 @@ link_open = "打开链接"
 none = "还没有提交内容。"
 
 [tasks.review]
+note = "留言（要求重做时必须填写）"
 invite = "还没有其他参与者可以确认。邀请一下吧。"
 invite_link = "去邀请"
 heading = "{name}的内容"

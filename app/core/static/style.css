@@ -660,3 +660,45 @@ body.card-page {
 body.card-page h1 {
   font-size: 23px;
 }
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.card .field,
+.card .actions {
+  margin-top: 12px;
+}
+
+.review.review-redo {
+  margin-top: 8px;
+  border-left: 0;
+  border-radius: 10px;
+  background: var(--tag-yellow-bg);
+  color: var(--tag-yellow-fg);
+}
+
+details.line > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+details.line > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.line + details.line,
+details.line + .row,
+.row + details.line {
+  border-top: 1px solid var(--line);
+}

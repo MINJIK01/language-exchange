@@ -17,7 +17,7 @@ from app.subjects.access import (
     writable_subject_member,
 )
 from app.subjects.service import SubjectNotFound
-from app.tasks import manage, ranges, reviews, service, submissions
+from app.tasks import cards, manage, ranges, reviews, service, submissions
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import compute_tag, late_days
 
@@ -140,7 +140,6 @@ def _detail_page(
     next_url: str | None = None,
     comment: str = "",
     comment_for: int | None = None,
-    comment_action: str = "",
     form: tuple[str, str] = ("", ""),
     status: int = 200,
 ) -> HTMLResponse:
@@ -164,55 +163,70 @@ def _detail_page(
         f" WHERE a.task_id = ? AND {VISIBLE_ASSIGNMENT} ORDER BY a.id",
         (task_id,),
     ).rows
-    rows = []
+    people = []
     for a in assignments:
         first = a["first_submitted_on"]
-        rows.append(
-            {
-                "name": a["name"],
-                "user_id": a["user_id"],
-                "tag": compute_tag(str(a["status"]), due, today, mine=a["user_id"] == viewer_id),
-                "late_days": late_days(due, date.fromisoformat(str(first))) if first else 0,
-            }
+        state = str(a["status"])
+        people.append(
+            cards.Person(
+                int(a["user_id"]),  # type: ignore[arg-type]
+                str(a["name"]),
+                state,
+                compute_tag(state, due, today, mine=a["user_id"] == viewer_id),
+                late_days(due, date.fromisoformat(str(first))) if first else 0,
+            )
         )
     others = db.execute(
         "SELECT COUNT(*) AS n FROM subject_members WHERE subject_id = ? AND user_id != ?"
         " AND left_at IS NULL",
         (subject_id, viewer_id),
     ).rows[0]["n"]
+    me = next((p for p in people if p.user_id == viewer_id), None)
+    mine = None
+    if me is not None:
+        own = submissions.find_assignment(db, task_id, subject_id, viewer_id)
+        mine = {
+            "history": submissions.list_submissions(
+                db,
+                int(own["id"]),  # type: ignore[arg-type]
+                str(access.user["timezone"]),
+            ),
+            "can_submit": own["status"] in submissions.SUBMITTABLE and not access.is_archived,
+            "action": f"{_task_path(access, task_id)}/submit",
+            "body": form[0],
+            "link": form[1],
+            "body_key": "tasks.submit.body",
+            "button_key": "tasks.submit.button",
+            "done": False,
+        }
+    path = _task_path(access, task_id)
+    target = _safe_next(next_url, access, task_id)
     context = {
         "nav": "subjects",
         "subject": access.subject,
         "access": access,
         "task": task,
+        "due": due,
         "can_manage": task["created_by"] == viewer_id and not access.is_archived,
-        "can_delete": task["created_by"] == viewer_id
-        and not access.is_archived
-        and not manage.has_submissions(db, task_id),
-        "rows": rows,
+        "my_tag": me.tag if me else None,
+        "my_late_days": me.late_days if me else 0,
+        "cards": cards.build(
+            people,
+            reviews.others_submissions(db, task_id, viewer_id, str(access.user["timezone"])),
+            viewer_id,
+            not access.is_archived,
+            lambda submission_id, action: f"{path}/submissions/{submission_id}/{action}",
+            comment_for,
+            comment,
+            mine,
+            me.status if me else None,
+        ),
         "saved": saved if saved in SAVED_KEYS else None,
         "saved_keys": SAVED_KEYS,
         "error": error,
-        "body": form[0],
-        "link": form[1],
-        "can_submit": False,
-        "history": [],
-        "others": reviews.others_submissions(db, task_id, viewer_id, str(access.user["timezone"])),
         "no_other_members": not others,
-        "next_url": _safe_next(next_url, access, task_id),
-        "comment": comment,
-        "comment_for": comment_for,
-        "comment_action": comment_action,
+        "next_url": target,
     }
-    mine = [a for a in assignments if a["user_id"] == viewer_id]
-    if mine:
-        own = submissions.find_assignment(db, task_id, subject_id, viewer_id)
-        context["can_submit"] = own["status"] in submissions.SUBMITTABLE and not access.is_archived
-        context["history"] = submissions.list_submissions(
-            db,
-            int(own["id"]),  # type: ignore[arg-type]
-            str(access.user["timezone"]),
-        )
     return render(request, "tasks/detail.html", context, status)
 
 
@@ -254,7 +268,7 @@ def _review(
         raise HTTPException(404)
     target = _safe_next(next_url, access, task)
     page = partial(_detail_page, request, access, db, clock, task, next_url=target, comment=comment)
-    page_400 = partial(page, comment_for=submission, comment_action=action)
+    page_400 = partial(page, comment_for=submission)
     try:
         reviews.review(db, clock, viewer_id, subject_id, task, submission, action, comment)
     except reviews.InvalidComment:
@@ -382,6 +396,7 @@ def _edit_page(
         "due_date": due_date,
         "locked": locked,
         "error": error,
+        "can_delete": not manage.has_submissions(db, int(task["id"])),
     }
     return render(request, "tasks/edit.html", context, status)
 
