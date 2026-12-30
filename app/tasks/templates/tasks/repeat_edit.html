@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
+{% block title %}{{ t('tasks.repeat.edit_title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'], subject['name']) }}{% endblock %}
+{% block content %}
+  <h1>{{ t('tasks.repeat.edit_title') }}</h1>
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  <form method="post" action="/subjects/{{ subject['id'] }}/repeats/{{ rec['id'] }}/edit">
+    {% call card() %}
+    <p class="field">
+      <label>{{ t('tasks.field.title') }}
+        <input class="input" type="text" name="title" value="{{ title }}" maxlength="80" autocomplete="off" required>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('tasks.field.description') }}
+        <textarea class="input" name="description" rows="5" maxlength="2000">{{ description }}</textarea>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('tasks.field.question') }}
+        <input class="input" type="text" name="question" value="{{ question }}" maxlength="200" autocomplete="off" placeholder="{{ t('tasks.field.question_placeholder') }}">
+      </label>
+      <span class="hint">{{ t('tasks.field.question_hint') }}</span>
+    </p>
+    <fieldset class="field days">
+      <legend>{{ t('tasks.repeat.weekdays') }}</legend>
+      <div class="day-row">
+        {% for i, letter, name in [(0, t('tasks.repeat.day0'), t('date.weekday.w0')), (1, t('tasks.repeat.day1'), t('date.weekday.w1')), (2, t('tasks.repeat.day2'), t('date.weekday.w2')), (3, t('tasks.repeat.day3'), t('date.weekday.w3')), (4, t('tasks.repeat.day4'), t('date.weekday.w4')), (5, t('tasks.repeat.day5'), t('date.weekday.w5')), (6, t('tasks.repeat.day6'), t('date.weekday.w6'))] %}
+        <label class="day"><input type="checkbox" name="weekdays" value="{{ i }}" {% if i in days %}checked{% endif %}>
+          <span aria-label="{{ name }}">{{ letter }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <p class="field">
+      <label>{{ t('tasks.repeat.end') }}
+        <input class="input" type="date" name="end_date" value="{{ end }}">
+      </label>
+    </p>
+    {% if goal %}
+    <p class="field">
+      <label>{{ t('tasks.repeat.amount', unit=goal['unit']) }}
+        <input class="input" type="text" inputmode="numeric" name="per_amount" value="{{ amount }}" maxlength="9" autocomplete="off">
+      </label>
+      <span class="hint">{{ t('tasks.repeat.amount_hint_empty') }}</span>
+    </p>
+    {% endif %}
+    <p class="hint">{{ t('tasks.repeat.edit_note') }}</p>
+    {% endcall %}
+    <div class="actions actions-wide">
+      <button class="btn" type="submit">{{ t('tasks.repeat.edit_submit') }}</button>
+      <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('tasks.repeat.cancel') }}</a>
+    </div>
+  </form>
+{% endblock %}
