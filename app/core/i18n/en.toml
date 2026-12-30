@@ -370,7 +370,7 @@ button = "Post"
 delete = "Delete"
 delete_ask = "Delete this comment?"
 delete_button = "Delete"
-earlier = "{count} earlier comments"
+earlier = "Earlier comments: {count}"
 error = "Write a comment of 1 to 500 characters. It may contain characters that are not allowed."
 
 [tasks.review]
