@@ -4,7 +4,7 @@
 <section class="card goal-card">
   <div class="goal-head">
     <span class="goal-text">{{ c.goal['text'] }}</span>
-    {%- if c.days_left is not none and not c.overdue %}<span class="tag tag-green goal-dday">{{ t('goals.card.dday', days=c.days_left) }}</span>{% endif %}
+    {%- if c.days_left is not none and not c.overdue %}<span class="goal-dday">{{ t('goals.card.dday', days=c.days_left) }}</span>{% endif %}
   </div>
   {%- if c.overdue %}<p class="goal-note">{{ t('goals.card.overdue') }}</p>{% endif %}
   {%- if c.mine %}

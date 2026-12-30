@@ -37,7 +37,9 @@ def render(
     def t(key: str, **kwargs) -> str:
         return translator.t(lang, key, **kwargs)
 
-    def month_day(value: date) -> str:
+    def month_day(value: date | str) -> str:
+        if isinstance(value, str):
+            value = date.fromisoformat(value[:10])
         return t("date.month_day", month=Ref(f"date.month.m{value.month}"), day=value.day)
 
     def month_day_weekday(value: date) -> str:

@@ -158,6 +158,7 @@ submit = "修改名称"
 [subjects.manage]
 cancel = "取消"
 title = "科目管理"
+link = "管理"
 
 [subjects.manage.add]
 title = "添加参与者"
@@ -435,6 +436,7 @@ label_plain = "已确认{done},等待确认{pending},{percent}%"
 [subjects.tab]
 label = "科目页签"
 tasks = "任务 {count}"
+tasks_none = "任务"
 members = "参与者 {count}"
 
 [subjects.bucket]

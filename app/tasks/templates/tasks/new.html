@@ -32,8 +32,8 @@
       </label>
       <span class="hint">{{ t('tasks.range.from', start=suggested_start, unit=goal['unit']) }}</span>
     </p>
-    <details class="field">
-      <summary>{{ t('tasks.range.change_start') }}</summary>
+    <details class="fold field">
+      <summary><span>{{ t('tasks.range.change_start') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <label>{{ t('tasks.range.start') }}
         <input class="input" type="text" inputmode="numeric" name="range_start" value="{{ range_start }}" maxlength="9" autocomplete="off">
       </label>

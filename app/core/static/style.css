@@ -393,7 +393,6 @@ form .btn-danger {
 
 .submission {
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--border);
   line-height: 1.6;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -719,7 +718,7 @@ body.card-page h1 {
   font-size: 23px;
 }
 
-.card:has(> .row, > details.fold) {
+.card:has(> .row, > details.fold:not(.field), > form > .row-button) {
   padding-top: 3px;
   padding-bottom: 3px;
 }
@@ -769,9 +768,10 @@ details.line + .row,
 /* 과목 화면 */
 .subject-head {
   background: var(--bg);
-  border-radius: 14px;
-  padding: 4px 14px 0;
-  margin: 0 0 12px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 0 1rem;
+  margin: -0.75rem -1rem 12px;
 }
 
 .subject-head h1 {
@@ -787,7 +787,7 @@ details.line + .row,
 
 .tabs {
   display: flex;
-  margin-top: 8px;
+  margin: 8px 0 -1px;
 }
 
 .tabs a {
@@ -796,7 +796,7 @@ details.line + .row,
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  border-bottom: 2px solid var(--line);
+  border-bottom: 2px solid transparent;
   color: var(--soft);
   text-decoration: none;
 }
@@ -824,7 +824,14 @@ details.line + .row,
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 4px 8px;
-  min-height: 44px;
+}
+
+.goal-card > * + * {
+  margin-top: 8px;
+}
+
+.goal-card .actions {
+  margin: 0;
 }
 
 .goal-text {
@@ -837,14 +844,47 @@ details.line + .row,
 
 .goal-dday {
   flex: none;
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .goal-set {
   display: flex;
   align-items: center;
+  gap: 8px;
   min-height: 44px;
   font-weight: 600;
   text-decoration: none;
+}
+
+.goal-set-card:has(> .goal-set) {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.goal-set-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.goal-flag,
+.goal-set .chevron {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.goal-flag {
+  stroke: var(--green);
+}
+
+.goal-set .chevron {
+  stroke: var(--soft);
 }
 
 .goal-note,
@@ -914,4 +954,106 @@ details.line + .row,
 .card form .hint {
   margin-top: 4px;
   font-size: 13px;
+}
+
+/* 참여자 탭 */
+.member-row {
+  display: block;
+}
+
+.member-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.member-role {
+  margin-left: 6px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.member-pct {
+  flex: none;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.member-row .bar {
+  margin-top: 6px;
+}
+
+.leave-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.leave-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--tag-red-fg);
+  text-decoration: none;
+}
+
+.empty-card + .actions,
+.card:has(> .empty-card) .actions {
+  justify-content: center;
+}
+
+/* 할 일·달성 화면 */
+.submitted-on {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.review-actions .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 6px;
+}
+
+.review-actions .btn .icon {
+  flex: none;
+}
+
+.card-head > :first-child {
+  min-width: 0;
+}
+
+.tag-wrap {
+  flex-shrink: 0;
+}
+
+/* 카드 안 */
+.card > .field:first-child,
+.card > form:first-child > .field:first-child,
+.card > form:first-child > input[type="hidden"] + .field,
+.card > input[type="hidden"]:first-child + .field {
+  margin-top: 0;
+}
+
+.row-button .row-title {
+  color: var(--tag-red-fg);
+}
+
+.card .actions + .hint,
+.card .actions + p,
+.card form + p {
+  margin-top: 12px;
+}
+
+.card-title + .hint,
+.card-title + p {
+  margin-top: 8px;
+}
+
+details.fold.field > summary {
+  min-height: 44px;
 }

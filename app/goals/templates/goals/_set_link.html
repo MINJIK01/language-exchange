@@ -1,3 +1,7 @@
-<section class="card">
-  <a class="goal-set" href="/subjects/{{ subject['id'] }}/goal">{{ t('goals.card.set') }}</a>
+<section class="card goal-set-card">
+  <a class="goal-set" href="/subjects/{{ subject['id'] }}/goal">
+    <svg class="goal-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>
+    <span class="goal-set-text">{{ t('goals.card.set') }}</span>
+    <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  </a>
 </section>

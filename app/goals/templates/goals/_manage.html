@@ -2,7 +2,7 @@
 {% if current_goal %}
 <p>
   <strong>{{ current_goal['text'] }}</strong><br>
-  {% if current_goal['target_date'] %}<span class="hint">{{ t('goals.target_date', date=current_goal['target_date']) }}</span>{% endif %}
+  {% if current_goal['target_date'] %}<span class="hint">{{ t('goals.target_date', date=month_day(current_goal['target_date'])) }}</span>{% endif %}
   {% if current_goal['total'] %}<span class="hint">{{ t('goals.amount', total=current_goal['total'], unit=current_goal['unit']) }}</span>{% endif %}
 </p>
 {% else %}

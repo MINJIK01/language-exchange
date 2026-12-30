@@ -64,7 +64,7 @@ def test_approve_stores_reviewer_and_comment_and_shows_after_leaving(world, db, 
         ("2026-11-03T00:00:00+00:00", uid(db, "가온")),
     )
     page = third.get(f"/subjects/{sid}/tasks/{tid}").text
-    assert "가온님이" in page and "&lt;i&gt;굿&lt;/i&gt;" in page and "<i>" not in page
+    assert "<strong>가온</strong> · &lt;i&gt;굿&lt;/i&gt;" in page and "<i>" not in page
 
 
 def test_redo_requires_reason(world, db):
@@ -227,7 +227,7 @@ def test_real_submit_review_resubmit_makes_old_form_stale(world, db):
     r = reviewer.post(url(sid, tid, first, "redo"), data={"comment": "이유XYZ"})
     assert state(db, aid) == "redo"
     page = writer.get(f"/subjects/{sid}/tasks/{tid}").text
-    assert "이유XYZ" in page and "가온님이" in page
+    assert "<strong>가온</strong> · 이유XYZ" in page
     assert post_submit(writer, sid, tid, "둘째 글").status_code == 200
     assert state(db, aid) == "submitted"
     r = reviewer.post(url(sid, tid, first, "redo"), data={"comment": "또"})

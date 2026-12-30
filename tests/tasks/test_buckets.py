@@ -220,3 +220,11 @@ def test_all_submitted_past_due_is_done_without_missed_tag():
     assert submitted.bucket == mixed.bucket == DONE
     assert submitted.tag == mixed.tag
     assert submitted.tag != missed.tag
+
+
+def test_teacher_without_assignment_sees_due_tag_this_week_and_later():
+    today = describe(view(mine=None, due=WED, others=[Person("가온", "todo")]), WED)
+    later = describe(view(mine=None, due=date(2027, 1, 10), others=[Person("가온", "todo")]), WED)
+    assert today.bucket == THIS_WEEK and today.tag.key == "tasks.tag.due_today"
+    assert later.bucket == LATER and later.tag.key == "tasks.tag.due_date"
+    assert today.submitted_count == 0 and today.total == 1

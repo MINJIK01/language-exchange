@@ -6,7 +6,7 @@
 {% macro entry(s, note=true) %}
 <article class="submission">
   {% with s = s %}{% include "tasks/_submission_text.html" %}{% endwith %}
-  <small class="hint">{{ s['submitted_on'] }}</small>
+  <small class="submitted-on">{{ month_day(s['submitted_on']) }}</small>
   {% if note %}{% with s = s %}{% include "tasks/_review_note.html" %}{% endwith %}{% endif %}
 </article>
 {% endmacro %}
@@ -57,9 +57,9 @@
         <textarea class="input" name="comment" maxlength="500" rows="2">{{ w.comment }}</textarea>
       </label>
     </p>
-    <div class="actions">
-      {% if cards.can_redo %}<button class="btn btn-secondary" type="submit" formaction="{{ w.redo_url }}">{{ t('tasks.review.redo') }}</button>{% endif %}
-      <button class="btn" type="submit" formaction="{{ w.approve_url }}">{{ t(approve_key) }}</button>
+    <div class="actions review-actions">
+      {% if cards.can_redo %}<button class="btn btn-secondary" type="submit" formaction="{{ w.redo_url }}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg><span>{{ t('tasks.review.redo') }}</span></button>{% endif %}
+      <button class="btn" type="submit" formaction="{{ w.approve_url }}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>{{ t(approve_key) }}</span></button>
     </div>
   </form>
   {{ earlier(w.older) }}

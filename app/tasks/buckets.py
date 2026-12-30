@@ -155,7 +155,8 @@ def describe(task: TaskView, today: date) -> RowInfo:
     elif bucket == DONE and task.others and not any(p.status in _UNFINISHED for p in task.others):
         tag = compute_tag("submitted", task.due_date, today)
     else:
-        tag = compute_tag("todo", task.due_date, today, mine=False)
+        # Someone without an assignment of their own (a teacher) still sees the due tag.
+        tag = compute_tag("todo", task.due_date, today)
     return RowInfo(
         bucket, tag, total, submitted_count, waiting_count, missed_count, names, more, task
     )
