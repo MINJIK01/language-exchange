@@ -103,6 +103,18 @@ def test_delete_needs_confirmation_then_removes_assignments(world, db):
     assert learner.get(f"/subjects/{sid}/tasks/{tid}").status_code == 404
 
 
+def test_delete_removes_comments_too(world, db, fixed_clock):
+    _, learner, sid, tid = world
+    db.execute(
+        "INSERT INTO task_comments (task_id, user_id, body, created_at) VALUES (?, ?, '글', ?)",
+        (tid, uid(db, "나래"), fixed_clock.now().isoformat()),
+    )
+    r = learner.post(f"/subjects/{sid}/tasks/{tid}/delete", follow_redirects=False)
+    assert r.status_code == 303
+    assert db.execute("SELECT COUNT(*) AS n FROM tasks").rows[0]["n"] == 0
+    assert db.execute("SELECT COUNT(*) AS n FROM task_comments").rows[0]["n"] == 0
+
+
 def test_delete_refused_once_someone_submitted(world, db, fixed_clock):
     owner, learner, sid, tid = world
     submissions.submit(db, fixed_clock, uid(db, "나래"), sid, tid, "내 글", "")

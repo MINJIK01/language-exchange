@@ -1203,3 +1203,62 @@ form:has(input[name="repeat"]:checked) .range-part,
   outline: 3px solid var(--green);
   outline-offset: 2px;
 }
+
+/* 댓글 */
+.comment {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.comment:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.comment-name {
+  font-weight: 700;
+  min-width: 0;
+}
+
+.comment-date {
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.comment-delete {
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.comment-delete > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -12px 0;
+  cursor: pointer;
+  list-style: none;
+  color: var(--soft);
+}
+
+.comment-delete > summary::-webkit-details-marker {
+  display: none;
+}
+
+.comment-body {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.comment-delete[open] {
+  flex-basis: 100%;
+}

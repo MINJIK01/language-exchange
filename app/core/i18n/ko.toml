@@ -372,6 +372,18 @@ past = "지난 제출"
 link_open = "링크 열기"
 none = "아직 제출한 글이 없어요."
 
+[tasks.comments]
+title = "댓글"
+title_count = "댓글 {count}"
+none = "아직 댓글이 없어요."
+label = "댓글"
+button = "남기기"
+delete = "지우기"
+delete_ask = "이 댓글을 지울까요?"
+delete_button = "지우기"
+earlier = "이전 댓글 {count}개"
+error = "댓글은 1자 이상 500자 이하로 적어 주세요. 쓸 수 없는 글자가 있을 수 있어요."
+
 [tasks.review]
 note = "한마디 (다시 해 줘는 꼭 적어 주세요)"
 note_optional = "한마디 (선택)"

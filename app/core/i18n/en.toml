@@ -372,6 +372,18 @@ past = "Earlier submissions"
 link_open = "Open link"
 none = "Nothing submitted yet."
 
+[tasks.comments]
+title = "Comments"
+title_count = "Comments {count}"
+none = "No comments yet."
+label = "Comment"
+button = "Post"
+delete = "Delete"
+delete_ask = "Delete this comment?"
+delete_button = "Delete"
+earlier = "Earlier comments: {count}"
+error = "Write a comment of 1 to 500 characters. It may contain characters that are not allowed."
+
 [tasks.review]
 note = "A word (required when asking to redo)"
 note_optional = "A word (optional)"

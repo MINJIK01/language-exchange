@@ -23,4 +23,5 @@
   {% if no_other_members %}
   <p class="notice">{{ t('tasks.review.invite') }} <a href="/subjects/{{ subject['id'] }}/manage">{{ t('tasks.review.invite_link') }}</a></p>
   {% endif %}
+  {% include "tasks/_comments.html" %}
 {% endblock %}

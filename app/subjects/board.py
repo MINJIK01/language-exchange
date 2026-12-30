@@ -30,10 +30,7 @@ class Board:
     repeats: dict[int, tuple[int, ...]]
     expanded: bool = False
     has_more: bool = False
-
-    @property
-    def open_count(self) -> int:
-        return sum(len(rows) for _, rows in self.groups)
+    open_count: int = 0
 
 
 def parse_page(raw: str) -> int:
@@ -106,6 +103,7 @@ def build_board(
     last = today + timedelta(days=AHEAD_DAYS)
     groups = []
     hidden = 0
+    open_count = sum(len(grouped[b]) for b in buckets.BUCKETS if b != buckets.DONE)
     for b in buckets.BUCKETS:
         if b == buckets.DONE:
             continue
@@ -128,6 +126,7 @@ def build_board(
             repeats,
             False,
             bool(hidden) or len(done) > RECENT_DONE,
+            open_count,
         )
     page = min(page, max(1, ceil(len(done) / PAGE_SIZE)))
     start = (page - 1) * PAGE_SIZE
@@ -140,6 +139,7 @@ def build_board(
         titles,
         repeats,
         True,
+        open_count=open_count,
     )
 
 

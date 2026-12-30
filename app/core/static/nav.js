@@ -53,7 +53,10 @@
       history.go(-n);
       return;
     }
+    var here = abs(location.href);
     location.replace(target.href);
+    // 해시만 다른 주소로는 페이지를 다시 불러오지 않으므로, 새로 저장된 내용이 보이게 직접 불러온다.
+    if (here && target.hash && here.href.split("#")[0] === target.href.split("#")[0]) location.reload();
   }
 
   function plainClick(e, a) {
@@ -109,6 +112,7 @@
       return;
     }
 
+    var hash = form.getAttribute("data-nav-hash");
     var data = new URLSearchParams(new FormData(form));
     if (e.submitter && e.submitter.name) data.append(e.submitter.name, e.submitter.value);
     e.preventDefault();
@@ -123,7 +127,8 @@
     }).then(
       function (res) {
         if (res.redirected) {
-          go(res.url);
+          // fetch의 res.url에는 해시가 빠져 있어 폼의 data-nav-hash로 다시 붙인다.
+          go(hash ? res.url.split("#")[0] + "#" + hash : res.url);
           return;
         }
         return res.text().then(function (html) {

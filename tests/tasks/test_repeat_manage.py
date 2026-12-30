@@ -185,3 +185,28 @@ def test_edit_extending_ended_repeat_is_not_allowed(world, db):
     db.execute("UPDATE task_recurrences SET end_date = '2026-11-01'")
     assert edit(maker, sid, rid, end_date="2026-12-31").status_code == 404
     assert maker.get(f"/subjects/{sid}/repeats/{rid}/edit").status_code == 404
+
+
+def _comment_on(db, fixed_clock, occ_date):
+    tid = db.execute("SELECT id FROM tasks WHERE occurrence_date = ?", (occ_date,)).rows[0]["id"]
+    db.execute(
+        "INSERT INTO task_comments (task_id, user_id, body, created_at) VALUES (?, ?, '글', ?)",
+        (tid, uid(db, "나래"), fixed_clock.now().isoformat()),
+    )
+
+
+def test_commented_future_tasks_are_deleted_with_their_comments(world, db, fixed_clock):
+    _, maker, _, sid, rid = world
+    _comment_on(db, fixed_clock, "2026-11-04")
+    assert edit(maker, sid, rid, weekdays=["4"]).status_code == 303
+    assert "2026-11-04" not in titles(db)
+    assert db.execute("SELECT COUNT(*) AS n FROM task_comments").rows[0]["n"] == 0
+
+
+def test_stop_deletes_commented_future_tasks(world, db, fixed_clock):
+    _, maker, _, sid, rid = world
+    _comment_on(db, fixed_clock, "2026-11-04")
+    r = maker.post(f"/subjects/{sid}/repeats/{rid}/stop", follow_redirects=False)
+    assert r.status_code == 303
+    assert "2026-11-04" not in titles(db)
+    assert db.execute("SELECT COUNT(*) AS n FROM task_comments").rows[0]["n"] == 0
