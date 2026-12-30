@@ -53,10 +53,6 @@ new_subject = "New subject"
 nothing_today = "Nothing to do today"
 see_subjects = "See subjects"
 
-[home.section]
-today = "To do"
-review = "Waiting for you"
-
 [me]
 title = "Me"
 save = "Save"
@@ -104,10 +100,16 @@ new = "New password"
 submit = "Change password"
 wrong = "The current password is incorrect."
 
+[subjects.tag]
+waiting = "{count} waiting"
+missed_by = "{count} missed"
+now = "To do now {count}"
+review = "To review {count}"
+
 [subjects]
 title = "My subjects"
 empty = "No subjects yet"
-archived = "Archived subjects"
+archived_count = "Archived subjects {count}"
 archived_tag = "Archived"
 
 [subjects.new]
@@ -424,16 +426,12 @@ tasks = "Tasks {count}"
 members = "Members {count}"
 
 [subjects.bucket]
-now = "Do now"
+now = "To do now"
 to_review = "To review"
-missed_by_others = "Missed by"
+missed_by_others = "Missed by someone"
 this_week = "This week"
 later = "Later"
 waiting = "Waiting for review"
-
-[subjects.tag]
-waiting = "{count} waiting"
-missed_by = "{count} missed"
 
 [subjects.board]
 none = "No tasks yet"

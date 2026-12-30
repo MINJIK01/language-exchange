@@ -53,10 +53,6 @@ new_subject = "创建科目"
 nothing_today = "今天没有任务"
 see_subjects = "查看科目"
 
-[home.section]
-today = "今天的任务"
-review = "待你确认"
-
 [me]
 title = "我"
 save = "保存"
@@ -104,10 +100,16 @@ new = "新密码"
 submit = "修改密码"
 wrong = "当前密码不正确。"
 
+[subjects.tag]
+waiting = "{count}人在等"
+missed_by = "{count}人错过"
+now = "现在要做 {count}"
+review = "待确认 {count}"
+
 [subjects]
 title = "我的科目"
 empty = "还没有科目"
-archived = "已归档的科目"
+archived_count = "已归档的科目 {count}个"
 archived_tag = "已归档"
 
 [subjects.new]
@@ -425,20 +427,16 @@ members = "参与者 {count}"
 
 [subjects.bucket]
 now = "现在要做"
-to_review = "待确认"
-missed_by_others = "错过的人"
+to_review = "待你确认"
+missed_by_others = "有人错过"
 this_week = "本周"
 later = "以后"
 waiting = "等待确认"
 
-[subjects.tag]
-waiting = "{count}人在等"
-missed_by = "{count}人错过"
-
 [subjects.board]
 none = "还没有任务"
 and_more = "{names}等{count}人"
-done_count = "已完成 {count}"
+done_count = "已完成 {count}个"
 prev = "上一页"
 next = "下一页"
 

@@ -133,7 +133,6 @@ def test_screens_show_range(world, db, fixed_clock):
     t = make(db, fixed_clock, sid, None, 148)
     page = learner.get(f"/subjects/{sid}/tasks/{t['id']}").text
     assert "125~148쪽" in page
-    assert "125~148쪽" in learner.get("/tasks").text
     assert "149쪽부터" in learner.get(f"/subjects/{sid}/tasks/new").text
 
 

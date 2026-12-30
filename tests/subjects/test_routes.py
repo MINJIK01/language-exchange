@@ -27,9 +27,9 @@ def test_list_shows_name_kind_role_and_archived_apart(login_as, db, fixed_clock)
     service.archive_subject(db, fixed_clock, old["id"])
     r = c.get("/subjects")
     assert r.status_code == 200
-    assert "수학" in r.text and "선생" in r.text and "배우기" in r.text
-    assert "tag-gray" in r.text
+    assert "수학" in r.text and "배우기 · 선생" in r.text
     assert "tag-blue" not in r.text and "tag-green" not in r.text
+    assert '<details class="fold">' in r.text
     assert r.text.index("보관한 과목") < r.text.index("옛날")
     assert r.text.index("수학") < r.text.index("보관한 과목")
     assert 'href="/subjects/new"' in r.text

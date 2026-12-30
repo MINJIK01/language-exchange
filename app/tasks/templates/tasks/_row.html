@@ -1,7 +1,0 @@
-{# row: dict from app.tasks.queries with a computed `tag` #}
-<li class="list-row subject-row">
-  <a class="subject-link" href="/subjects/{{ row['subject_id'] }}/tasks/{{ row['task_id'] }}{{ link_suffix|default('') }}">
-    <span class="subject-name">{{ row['title'] }}</span>
-    <span class="subject-tags">{% if row['submitter_name'] %}{{ row['submitter_name'] }} · {% endif %}{{ row['subject_name'] }}{% if row['range_start'] %} · {% with task = row %}{% include "tasks/_range.html" %}{% endwith %}{% endif %} {% with tag = row['tag'] %}{% include "tasks/_tag.html" %}{% endwith %}</span>
-  </a>
-</li>
