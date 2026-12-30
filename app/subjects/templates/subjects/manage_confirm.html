@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t(title_key) }} - {{ t('app.name') }}{% endblock %}
+{% block back %}{% with back_url='/subjects/' ~ subject['id'], back_label=subject['name'] %}{% include "_back.html" %}{% endwith %}{% endblock %}
 {% block content %}
   <h1>{{ t(title_key) }}</h1>
   <p><strong>{{ subject['name'] }}</strong>{% if target %} · {{ target }}{% endif %}</p>

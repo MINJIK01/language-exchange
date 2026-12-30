@@ -41,6 +41,7 @@ label = "主菜单"
 today = "今天"
 me = "我"
 subjects = "科目"
+back = "返回{name}"
 
 [home]
 greeting = "{name}，你好"
@@ -90,7 +91,6 @@ title = "我的科目"
 empty = "还没有科目"
 archived = "已归档的科目"
 archived_tag = "已归档"
-back = "返回科目列表"
 
 [subjects.new]
 button = "创建科目"
@@ -137,7 +137,6 @@ submit = "修改名称"
 [subjects.manage]
 cancel = "取消"
 title = "科目管理"
-back = "返回科目"
 
 [subjects.manage.add]
 title = "添加参与者"
@@ -251,10 +250,8 @@ due = "截止日期"
 created_by = "创建者"
 assignments = "分配"
 none = "还没有分配的人。"
-back = "返回科目"
 edit = "修改"
 delete = "删除"
-back_task = "返回任务"
 
 [tasks.edit]
 title = "修改任务"
@@ -262,6 +259,7 @@ submit = "保存"
 due_locked = "截止日期已过，不能再修改截止日期。"
 
 [tasks.delete]
+cancel = "取消"
 title = "删除任务"
 ask = "要删除这个任务和分配吗？无法恢复。"
 submit = "删除"

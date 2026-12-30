@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t('tasks.all.title') }} - {{ t('app.name') }}{% endblock %}
+{% block back %}{% with back_url='/', back_label=t('nav.today') %}{% include "_back.html" %}{% endwith %}{% endblock %}
 {% block content %}
   <h1>{{ t('tasks.all.title') }}</h1>
   {% for key, rows in (('tasks.all.to_do', to_do), ('tasks.all.submitted', submitted), ('tasks.all.approved', approved)) %}

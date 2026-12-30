@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ subject['name'] }} - {{ t('app.name') }}{% endblock %}
+{% block back %}{% with back_url='/subjects', back_label=t('subjects.title') %}{% include "_back.html" %}{% endwith %}{% endblock %}
 {% block content %}
   <h1>{{ subject['name'] }}</h1>
   {% if saved %}<p class="notice" role="status">{{ t(saved_keys[saved]) }}</p>{% endif %}
@@ -37,7 +38,6 @@
     {% if access.is_creator %}
     <a class="btn" href="/subjects/{{ subject['id'] }}/manage">{{ t('subjects.manage.title') }}</a>
     {% endif %}
-    <a class="btn btn-secondary" href="/subjects">{{ t('subjects.back') }}</a>
   </div>
   {% if not access.is_archived and not access.is_creator %}
   <div class="danger-zone">

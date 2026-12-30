@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t('subjects.new.title') }} - {{ t('app.name') }}{% endblock %}
+{% block back %}{% with back_url='/subjects', back_label=t('subjects.title') %}{% include "_back.html" %}{% endwith %}{% endblock %}
 {% block content %}
   <h1>{{ t('subjects.new.title') }}</h1>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
@@ -30,5 +31,4 @@
     </p>
     <button class="btn btn-block" type="submit">{{ t('subjects.new.submit') }}</button>
   </form>
-  <div class="actions"><a class="btn btn-secondary" href="/subjects">{{ t('subjects.back') }}</a></div>
 {% endblock %}

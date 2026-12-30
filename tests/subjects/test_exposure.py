@@ -153,7 +153,9 @@ def test_no_fixed_width_that_can_overflow_a_phone():
     assert "overflow-wrap: anywhere" in re.search(r"body\s*\{[^}]*\}", css).group(0)
     for prop, value in re.findall(r"(?<![\w-])((?:min-)?width)\s*:\s*(\d+)px", css):
         assert int(value) <= 44 or prop == "max-width", (prop, value)
-    assert "white-space: nowrap" not in css and "white-space:nowrap" not in css
+    # nowrap is only allowed for the one-line, ellipsized back-link label
+    assert "white-space: nowrap" not in re.sub(r"\.back-label\s*\{[^}]*\}", "", css)
+    assert "text-overflow: ellipsis" in re.search(r"\.back-label\s*\{[^}]*\}", css).group(0)
     for tpl in (ROOT / "app").rglob("*.html"):
         assert not re.search(r'style="[^"]*width|\swidth="\d', tpl.read_text()), tpl
 

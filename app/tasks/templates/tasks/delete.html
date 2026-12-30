@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t('tasks.delete.title') }} - {{ t('app.name') }}{% endblock %}
+{% block back %}{% with back_url='/subjects/' ~ subject['id'] ~ '/tasks/' ~ task['id'], back_label=task['title'] %}{% include "_back.html" %}{% endwith %}{% endblock %}
 {% block content %}
   <h1>{{ t('tasks.delete.title') }}</h1>
   <p>{{ task['title'] }}</p>
@@ -10,10 +11,7 @@
   <p>{{ t('tasks.delete.ask') }}</p>
   <form class="actions actions-wide" method="post" action="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/delete">
     <button class="btn btn-danger" type="submit">{{ t('tasks.delete.submit') }}</button>
-    <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">{{ t('tasks.detail.back_task') }}</a>
+    <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">{{ t('tasks.delete.cancel') }}</a>
   </form>
-  {% endif %}
-  {% if blocked %}
-  <div class="actions"><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">{{ t('tasks.detail.back_task') }}</a></div>
   {% endif %}
 {% endblock %}
