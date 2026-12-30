@@ -104,7 +104,7 @@ def others_submissions(
 ) -> list[dict[str, object]]:
     """Other people's assignments that have submissions, each with its submissions newest first."""
     rows = db.execute(
-        "SELECT a.id AS assignment_id, a.status, u.name AS author,"
+        "SELECT a.id AS assignment_id, a.status, u.name AS author, a.user_id,"
         " s.id AS submission_id, s.body, s.link, s.submitted_on,"
         " r.result, r.comment, r.created_at AS reviewed_at, ru.name AS reviewer,"
         " (s.id = (SELECT MAX(id) FROM task_submissions WHERE assignment_id = a.id)) AS latest"
@@ -124,7 +124,12 @@ def others_submissions(
     for row in rows:
         group = groups.setdefault(
             int(row["assignment_id"]),  # type: ignore[arg-type]
-            {"author": row["author"], "status": row["status"], "submissions": []},
+            {
+                "author": row["author"],
+                "user_id": row["user_id"],
+                "status": row["status"],
+                "submissions": [],
+            },
         )
         item = dict(row)
         item["reviewed_at_local"] = (

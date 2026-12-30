@@ -11,6 +11,14 @@ _APP_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE_DIRS: list[Path] = sorted(_APP_DIR.glob("*/templates"))
 
 
+def subject_particle(name: str) -> str:
+    """The Korean subject particle after a name: 이 after a final consonant, 가 after a vowel."""
+    last = name.strip()[-1:]
+    if "가" <= last <= "힣":
+        return "이" if (ord(last) - ord("가")) % 28 else "가"
+    return "이(가)"
+
+
 def make_templates(dirs: list[Path]) -> Jinja2Templates:
     return Jinja2Templates(directory=dirs)
 
@@ -32,9 +40,13 @@ def render(
     def month_day(value: date) -> str:
         return t("date.month_day", month=Ref(f"date.month.m{value.month}"), day=value.day)
 
+    def with_ga(name: str) -> str:
+        """The name followed by its Korean subject particle; the bare name in other languages."""
+        return f"{name}{subject_particle(name)}" if lang == "ko" else name
+
     return request.app.state.templates.TemplateResponse(
         request,
         name,
-        {**(context or {}), "lang": lang, "t": t, "month_day": month_day},
+        {**(context or {}), "lang": lang, "t": t, "month_day": month_day, "with_ga": with_ga},
         status_code=status_code,
     )

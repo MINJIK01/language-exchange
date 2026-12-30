@@ -56,7 +56,8 @@ def test_other_participant_gets_404_and_nothing_changes(world, db):
 def test_links_only_for_creator(world):
     owner, learner, sid, tid = world
     assert f"/tasks/{tid}/edit" in learner.get(f"/subjects/{sid}/tasks/{tid}").text
-    assert f"/tasks/{tid}/delete" in learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert f"/tasks/{tid}/delete" not in learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert f"/tasks/{tid}/delete" in learner.get(f"/subjects/{sid}/tasks/{tid}/edit").text
     assert f"/tasks/{tid}/edit" not in owner.get(f"/subjects/{sid}/tasks/{tid}").text
 
 

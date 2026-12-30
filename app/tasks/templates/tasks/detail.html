@@ -1,28 +1,22 @@
 {% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
 {% block title %}{{ task['title'] }} - {{ t('app.name') }}{% endblock %}
-{% block back %}{% with back_url='/subjects/' ~ subject['id'], back_label=subject['name'] %}{% include "_back.html" %}{% endwith %}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'], subject['name'], '/subjects/' ~ subject['id'] ~ '/tasks/' ~ task['id'] ~ '/edit' if can_manage, t('tasks.detail.edit')) }}{% endblock %}
 {% block content %}
-  <h1>{{ task['title'] }}</h1>
   {% if saved %}<p class="notice" role="status">{{ t(saved_keys[saved]) }}</p>{% endif %}
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
-  {% if task['description'] %}<p class="pre-line">{{ task['description'] }}</p>{% endif %}
-  <p>{{ t('tasks.detail.due') }}: {{ task['due_date'] }}</p>
-  {% if task['range_start'] and task['range_end'] %}<p>{{ t('tasks.detail.range') }}: {% include "tasks/_range.html" %}</p>{% endif %}
-  <p>{{ t('tasks.detail.created_by') }}: {{ task['creator_name'] }}</p>
-  <h2>{{ t('tasks.detail.assignments') }}</h2>
-  <ul class="list">
-    {% for row in rows %}
-    <li class="list-row">
-      <span>{{ row['name'] }}</span>
-      {% with tag = row['tag'], late_days = row['late_days'] %}{% include "tasks/_tag.html" %}{% endwith %}
-    </li>
-    {% else %}
-    <li class="list-row">{{ t('tasks.detail.none') }}</li>
-    {% endfor %}
-  </ul>
-  {% include "tasks/_submit.html" %}
-  {% include "tasks/_others.html" %}
-  <div class="actions">
-    {% include "tasks/_manage_links.html" %}
-  </div>
+  {% call card() %}
+    <div class="card-head">
+      <h1>{{ task['title'] }}</h1>
+      {% if my_tag %}{% with tag = my_tag, late_days = my_late_days %}{% include "tasks/_tag.html" %}{% endwith %}{% endif %}
+    </div>
+    <p class="row-sub">{{ t('tasks.detail.meta', date=month_day(due), name=with_ga(task['creator_name'])) }}{% if task['range_start'] and task['range_end'] %} · {% include "tasks/_range.html" %}{% endif %}</p>
+    {% if task['description'] %}<p class="pre-line">{{ task['description'] }}</p>{% endif %}
+  {% endcall %}
+  {% set approve_key = 'tasks.review.approve' %}
+  {% include "tasks/_submission_cards.html" %}
+  {% if no_other_members %}
+  <p class="notice">{{ t('tasks.review.invite') }} <a href="/subjects/{{ subject['id'] }}/manage">{{ t('tasks.review.invite_link') }}</a></p>
+  {% endif %}
 {% endblock %}

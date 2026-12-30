@@ -1,0 +1,105 @@
+{# The cards for submitting and confirming, shared by the task screen and the achievement screen.
+   cards: app.tasks.cards.Cards; next_url: optional hidden field of the review forms;
+   approve_key: message key of the confirm button. #}
+{% from "_cards.html" import card, fold with context %}
+
+{% macro entry(s, note=true) %}
+<article class="submission">
+  {% with s = s %}{% include "tasks/_submission_text.html" %}{% endwith %}
+  <small class="hint">{{ s['submitted_on'] }}</small>
+  {% if note %}{% with s = s %}{% include "tasks/_review_note.html" %}{% endwith %}{% endif %}
+</article>
+{% endmacro %}
+
+{% macro earlier(items) %}
+{% if items %}
+{% call fold(t('tasks.submit.earlier', count=items | length)) %}
+{% for s in items %}{{ entry(s) }}{% endfor %}
+{% endcall %}
+{% endif %}
+{% endmacro %}
+
+{% macro mine_card(m) %}
+{% call card() %}
+  <h2 class="card-title">{{ t('tasks.submit.mine') }}</h2>
+  {% if m['done'] %}<p>{{ t('goals.achievement.done') }}</p>{% endif %}
+  {% if m['history'] %}{{ entry(m['history'][-1]) }}{% else %}<p class="hint">{{ t('tasks.submit.none') }}</p>{% endif %}
+  {% if m['can_submit'] %}
+  <form method="post" action="{{ m['action'] }}">
+    <p class="field">
+      <label>{{ t(m['body_key']) }}
+        <textarea class="input" name="body" rows="6" required>{{ m['body'] }}</textarea>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('tasks.submit.link') }}
+        <input class="input" type="url" name="link" value="{{ m['link'] }}" autocomplete="off">
+      </label>
+    </p>
+    <div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') if m['history'] else t(m['button_key']) }}</button></div>
+  </form>
+  {% endif %}
+  {{ earlier(m['history'][:-1] | reverse | list) }}
+{% endcall %}
+{% endmacro %}
+
+{% macro review_card(w) %}
+{% call card() %}
+  <div class="card-head">
+    <h2 class="card-title">{{ w.name }}</h2>
+    {% with tag = w.tag %}{% include "tasks/_tag.html" %}{% endwith %}
+  </div>
+  {{ entry(w.s, false) }}
+  <form method="post" action="{{ w.approve_url }}">
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+    <p class="field">
+      <label>{{ t('tasks.review.note') }}
+        <textarea class="input" name="comment" maxlength="500" rows="2">{{ w.comment }}</textarea>
+      </label>
+    </p>
+    <div class="actions">
+      <button class="btn btn-secondary" type="submit" formaction="{{ w.redo_url }}">{{ t('tasks.review.redo') }}</button>
+      <button class="btn" type="submit" formaction="{{ w.approve_url }}">{{ t(approve_key) }}</button>
+    </div>
+  </form>
+  {{ earlier(w.older) }}
+{% endcall %}
+{% endmacro %}
+
+{% macro line(p) %}
+  <span class="row-main"><span class="row-title">{{ p.name }}</span></span>
+  {% with tag = p.tag, late_days = p.late_days %}{% include "tasks/_tag.html" %}{% endwith %}
+{% endmacro %}
+
+{# a person who has submitted opens to their writing and its reviews #}
+{% macro rest_lines(people) %}
+{% for p in people %}
+{% if p.submissions %}
+<details class="line">
+  <summary class="row">{{ line(p) }}</summary>
+  {% for s in p.submissions %}{{ entry(s) }}{% endfor %}
+</details>
+{% else %}
+<div class="row">{{ line(p) }}</div>
+{% endif %}
+{% endfor %}
+{% endmacro %}
+
+{% macro rest_card() %}
+{% if cards.rest %}
+{% set title = t('tasks.list.count', total=cards.total, submitted=cards.submitted) %}
+{% call card() %}
+  {% if cards.waiting %}
+  <h2 class="card-title">{{ title }}</h2>
+  {{ rest_lines(cards.rest) }}
+  {% else %}
+  {% call fold(title) %}{{ rest_lines(cards.rest) }}{% endcall %}
+  {% endif %}
+{% endcall %}
+{% endif %}
+{% endmacro %}
+
+{% if cards.mine_first and cards.mine %}{{ mine_card(cards.mine) }}{% endif %}
+{% for w in cards.waiting %}{{ review_card(w) }}{% endfor %}
+{% if not cards.mine_first and cards.mine %}{{ mine_card(cards.mine) }}{% endif %}
+{{ rest_card() }}

@@ -1,67 +1,17 @@
 {% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
 {% block title %}{{ t('goals.achievement.title') }} - {{ t('app.name') }}{% endblock %}
-{% block back %}{% with back_url='/subjects/' ~ subject['id'], back_label=subject['name'] %}{% include "_back.html" %}{% endwith %}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'], subject['name']) }}{% endblock %}
 {% block content %}
-  <h1>{{ t('goals.achievement.title') }}</h1>
-  <p><strong>{{ subject['name'] }}</strong></p>
-  <p>{{ goal['text'] }}</p>
-  <p>{{ t('goals.achievement.summary', achieved=summary.achieved, total=summary.total) }}</p>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
-  {% if is_learner %}
-  <section>
-    <h2>{{ t('tasks.submit.title') }}</h2>
-    {% if mine == 'approved' %}<p>{{ t('goals.achievement.done') }}</p>{% endif %}
-    {% for s in history %}
-    <article class="submission">
-      {% include "tasks/_submission_text.html" %}
-      <small>{{ s['submitted_on'] }}</small>
-      {% include "tasks/_review_note.html" %}
-    </article>
-    {% else %}
-    <p>{{ t('tasks.submit.none') }}</p>
-    {% endfor %}
-    {% if can_submit %}
-    <form method="post" action="/subjects/{{ subject['id'] }}/goals/{{ goal['id'] }}/achievement">
-      <p class="field">
-        <label>{{ t('goals.achievement.body') }}
-          <textarea class="input" name="body" rows="6" required>{{ body }}</textarea>
-        </label>
-      </p>
-      <p class="field">
-        <label>{{ t('tasks.submit.link') }}
-          <input class="input" type="url" name="link" value="{{ link }}" autocomplete="off">
-        </label>
-      </p>
-      <button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') if history else t('goals.achievement.button') }}</button>
-    </form>
-    {% endif %}
-  </section>
-  {% endif %}
-  {% for group in others %}
-  <section class="submission-group">
-    <h2>{{ t('tasks.review.heading', name=group['author']) }}</h2>
-    {% for s in group['submissions'] %}
-    <article class="submission">
-      {% include "tasks/_submission_text.html" %}
-      <small class="hint">{{ s['submitted_on'] }}</small>
-      {% include "tasks/_review_note.html" %}
-      {% if can_review and not s['result'] and s['latest'] and group['status'] == 'submitted' %}
-      <div class="review-actions">
-        {% set base = '/subjects/' ~ subject['id'] ~ '/goals/' ~ goal['id'] ~ '/achievements/' ~ s['submission_id'] %}
-        <form method="post" action="{{ base }}/approve">
-          <p class="field"><label>{{ t('tasks.review.comment') }}
-            <textarea class="input" name="comment" maxlength="500" rows="2">{% if comment_for == s['submission_id'] and comment_action == 'approve' %}{{ comment }}{% endif %}</textarea></label></p>
-          <button class="btn" type="submit">{{ t('goals.achievement.approve') }}</button>
-        </form>
-        <form method="post" action="{{ base }}/redo" class="redo-form">
-          <p class="field"><label>{{ t('tasks.review.reason') }}
-            <textarea class="input" name="comment" maxlength="500" rows="2" required>{% if comment_for == s['submission_id'] and comment_action == 'redo' %}{{ comment }}{% endif %}</textarea></label></p>
-          <button class="btn btn-secondary" type="submit">{{ t('tasks.review.redo') }}</button>
-        </form>
-      </div>
-      {% endif %}
-    </article>
-    {% endfor %}
-  </section>
-  {% endfor %}
+  {% call card() %}
+    <h1>{{ t('goals.achievement.title') }}</h1>
+    <p class="row-sub">{{ subject['name'] }}</p>
+    <p>{{ goal['text'] }}</p>
+    <p class="row-sub">{{ t('goals.achievement.summary', achieved=summary.achieved, total=summary.total) }}</p>
+  {% endcall %}
+  {% set approve_key = 'goals.achievement.approve' %}
+  {% set next_url = none %}
+  {% include "tasks/_submission_cards.html" %}
 {% endblock %}

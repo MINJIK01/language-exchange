@@ -31,6 +31,7 @@ __all__ = [
     "find_goal",
     "find_submission",
     "list_submissions",
+    "learners",
     "others_submissions",
     "review",
     "submit",
@@ -228,7 +229,7 @@ def others_submissions(
 ) -> list[dict[str, object]]:
     """Other people's achievements with submissions, each with its submissions newest first."""
     rows = db.execute(
-        "SELECT a.id AS achievement_id, a.status, u.name AS author,"
+        "SELECT a.id AS achievement_id, a.status, u.name AS author, a.user_id,"
         " s.id AS submission_id, s.body, s.link, s.submitted_on,"
         " r.result, r.comment, r.created_at AS reviewed_at, ru.name AS reviewer,"
         " (s.id = (SELECT MAX(id) FROM goal_achievement_submissions"
@@ -246,7 +247,12 @@ def others_submissions(
     for row in rows:
         group = groups.setdefault(
             int(row["achievement_id"]),  # type: ignore[arg-type]
-            {"author": row["author"], "status": row["status"], "submissions": []},
+            {
+                "author": row["author"],
+                "user_id": row["user_id"],
+                "status": row["status"],
+                "submissions": [],
+            },
         )
         item = dict(row)
         item["reviewed_at_local"] = (
@@ -254,6 +260,17 @@ def others_submissions(
         )
         group["submissions"].append(item)  # type: ignore[attr-defined]
     return list(groups.values())
+
+
+def learners(db: Database, subject_id: int, goal_id: int) -> list[dict[str, Value]]:
+    """The subject's current learners with their status for the goal, in joining order."""
+    return db.execute(
+        "SELECT u.id AS user_id, u.name, COALESCE(a.status, 'todo') AS status"
+        " FROM subject_members m JOIN users u ON u.id = m.user_id"
+        " LEFT JOIN goal_achievements a ON a.user_id = m.user_id AND a.goal_id = ?"
+        " WHERE m.subject_id = ? AND m.role = 'learner' AND m.left_at IS NULL ORDER BY m.id",
+        (goal_id, subject_id),
+    ).rows
 
 
 def summary(db: Database, subject_id: int, goal_id: int | None = None) -> Summary:
