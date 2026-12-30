@@ -3,9 +3,9 @@
 <a class="pill" href="{{ href }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>{{ label }}</span></a>
 {% endmacro %}
 
-{# add_href/add_label: optional create button at the right end of the title #}
+{# count: none leaves the number out; add_href/add_label: optional create button at the right end of the title #}
 {% macro group(title, count, add_href=none, add_label=none) %}
-<h2 class="group-title{% if add_href %} has-action{% endif %}">{{ title }}<span class="count">{{ count }}</span>{% if add_href %}<span class="group-action">{{ add_button(add_href, add_label) }}</span>{% endif %}</h2>
+<h2 class="group-title{% if add_href %} has-action{% endif %}">{{ title }}{% if count is not none %}<span class="count">{{ count }}</span>{% endif %}{% if add_href %}<span class="group-action">{{ add_button(add_href, add_label) }}</span>{% endif %}</h2>
 {{ caller() }}
 {% endmacro %}
 
@@ -31,6 +31,20 @@
 {%- else -%}
 {{ row(r['href'], r['title'], r['subject'], r['tag'], stripe=stripe or none) }}
 {%- endif -%}
+{% endmacro %}
+
+{# w: app.home.week.WeekCount; 'me' on top, then 'done of total' text and a bar #}
+{% macro week_row(w) %}
+<div class="row week-row">
+  <div class="week-line">
+    <span class="row-title">{{ t('subjects.members_tab.me') if w.is_me else w.name }}</span>
+    <span class="week-count">{{ t('home.week.count', done=w.done, total=w.total) }}</span>
+  </div>
+  <div class="bar" role="img" aria-label="{{ t('home.week.count', done=w.done, total=w.total) }}">
+    <span class="bar-done" style="flex-grow: {{ w.percent }}"></span>
+    <span class="bar-rest" style="flex-grow: {{ 100 - w.percent }}"></span>
+  </div>
+</div>
 {% endmacro %}
 
 {% macro card() %}

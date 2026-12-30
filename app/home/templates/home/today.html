@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_cards.html" import group, card, task_row with context %}
+{% from "_cards.html" import group, card, task_row, week_row with context %}
 {% block body_class %}card-page{% endblock %}
 {% block content %}
   <h1>{{ t('home.greeting', name=user['name']) }}</h1>
@@ -14,13 +14,18 @@
   <div class="empty">
     {% if has_subjects %}
     <p><strong>{{ t('home.nothing_today') }}</strong></p>
-    <div class="actions"><a class="btn" href="/subjects">{{ t('home.see_subjects') }}</a></div>
+    <div class="actions actions-center"><a class="btn" href="/subjects">{{ t('home.see_subjects') }}</a></div>
     {% else %}
     <p><strong>{{ t('home.empty') }}</strong></p>
     <p>{{ t('home.empty_hint') }}</p>
-    <div class="actions"><a class="btn" href="/subjects/new">{{ t('home.new_subject') }}</a></div>
+    <div class="actions actions-center"><a class="btn" href="/subjects/new">{{ t('home.new_subject') }}</a></div>
     {% endif %}
   </div>
+  {% endif %}
+  {% if week %}
+  {% call group(t('home.week.title'), none) %}
+  {% call card() %}{% for w in week %}{{ week_row(w) }}{% endfor %}{% endcall %}
+  {% endcall %}
   {% endif %}
   <a class="link-all" href="/tasks"><span>{{ t('home.all_tasks') }}</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
 {% endblock %}

@@ -53,6 +53,10 @@ new_subject = "과목 만들기"
 nothing_today = "오늘 할 일이 없어요"
 see_subjects = "과목 보기"
 
+[home.week]
+title = "이번 주"
+count = "{total}개 중 {done}개"
+
 [me]
 display = "화면 설정"
 title = "나"

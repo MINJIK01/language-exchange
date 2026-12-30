@@ -53,6 +53,10 @@ new_subject = "创建科目"
 nothing_today = "今天没有任务"
 see_subjects = "查看科目"
 
+[home.week]
+title = "本周"
+count = "完成 {done}/{total}"
+
 [me]
 display = "显示设置"
 title = "我"
