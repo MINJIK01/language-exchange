@@ -129,5 +129,25 @@ def test_card_rules():
     assert "font-size: 16px" in rule(".row-title")
     assert "font-size: 13px" in rule(".row-sub")
     assert "white-space: nowrap" in rule(".row .tag")
-    assert "appearance: none" in rule("select")
-    assert "min-height: 44px" in rule("select")
+    assert "appearance: none" in rule("select,\nselect.input")
+    assert "min-height: 44px" in rule("select,\nselect.input")
+
+
+def test_select_input_keeps_arrow_and_right_padding():
+    body = rule("select,\nselect.input")
+    assert "appearance: none" in body
+    assert "background-image" in body
+    assert "background:" not in body
+    assert "padding: 0.5rem 2.25rem 0.5rem 0.75rem" in body
+    assert "background-color" in body  # select.input (0,1,1) out-ranks .input (0,1,0)
+    assert "background:" in rule(".input")  # select.input must out-rank this
+
+
+def test_card_page_and_fold_rules():
+    assert "font-size: 23px" in rule("body.card-page h1")
+    assert "font-weight: 600" in rule(".row-title")
+    assert "1px solid var(--line)" in rule(".row + .row")
+    assert "rotate(180deg)" in rule("details.fold[open] > summary svg")
+    assert "min-height: 38px" in rule(".pill")
+    assert "inset: -3px 0" in rule(".pill::after")
+    assert "font-weight: 700" in rule(".top-row .manage-link")

@@ -493,6 +493,18 @@ form .btn-danger {
   min-height: 44px;
 }
 
+.top-row .back-link {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.top-row .manage-link {
+  flex: none;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .card {
   background: var(--bg);
   border-radius: 14px;
@@ -509,6 +521,11 @@ form .btn-danger {
   margin: 16px 0 8px;
   font-size: 15px;
   font-weight: 700;
+}
+
+.group-title .group-action {
+  margin-left: auto;
+  align-self: center;
 }
 
 .group-title .count {
@@ -533,12 +550,21 @@ form .btn-danger {
 .row-title {
   display: block;
   font-size: 16px;
+  font-weight: 600;
 }
 
 .row-sub {
   display: block;
   font-size: 13px;
   color: var(--soft);
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.row .tag-wrap {
+  flex: none;
 }
 
 .row .tag {
@@ -549,27 +575,55 @@ form .btn-danger {
 details.fold > summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   min-height: 44px;
+  list-style: none;
   cursor: pointer;
   color: var(--soft);
 }
 
-.fab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--green);
-  color: var(--on-green);
-  border: 0;
-  padding: 0;
+details.fold > summary::-webkit-details-marker {
+  display: none;
 }
 
-.fab svg {
-  width: 22px;
-  height: 22px;
+details.fold > summary svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+details.fold[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--on-green);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.pill::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+
+.pill svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
   stroke: currentColor;
   stroke-width: 2;
   fill: none;
@@ -583,7 +637,8 @@ details.fold > summary {
   justify-content: center;
 }
 
-select {
+select,
+select.input {
   appearance: none;
   min-height: 44px;
   padding: 0.5rem 2.25rem 0.5rem 0.75rem;
@@ -600,4 +655,8 @@ select {
 
 body.card-page {
   background: var(--page);
+}
+
+body.card-page h1 {
+  font-size: 23px;
 }
