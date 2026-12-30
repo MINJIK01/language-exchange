@@ -251,6 +251,16 @@ description = "Use at most 2000 characters for the description. It may contain c
 due = "Pick a due date within one year from today."
 due_locked = "You can't change the due date of a task that is past due."
 has_submissions = "A task that someone has submitted can't be deleted."
+range = "Start and end must be numbers from 1 to the total, and the end can not be before the start. You can not enter only a start."
+range_locked = "A task that someone has submitted can't have its range changed."
+
+[tasks.range]
+show = "{start}~{end} {unit}"
+from = "From {start} {unit}"
+end = "Up to (total {total} {unit}, optional)"
+change_start = "Change start"
+start = "Start"
+start_hint = "Leave blank to use the start shown above. Only used when you fill in the end."
 
 [tasks.saved]
 created = "Task created."
@@ -258,6 +268,7 @@ submitted = "Submitted."
 edited = "Task updated."
 
 [tasks.detail]
+range = "Range"
 due = "Due date"
 created_by = "Created by"
 assignments = "Assigned to"

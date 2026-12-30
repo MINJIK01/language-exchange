@@ -1,0 +1,2 @@
+{# task: a dict with range_start, range_end and range_unit #}
+{% if task['range_start'] and task['range_end'] %}{{ t('tasks.range.show', start=task['range_start'], end=task['range_end'], unit=task['range_unit']) }}{% endif %}

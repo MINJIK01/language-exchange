@@ -76,3 +76,22 @@ def daily_amount(remaining: int, goal_date: date, today: date) -> DailyAmount:
 def next_start(end_numbers: Iterable[int]) -> int:
     """이 목표 할 일들의 가장 큰 끝 번호 + 1, 없으면 1."""
     return max(end_numbers, default=0) + 1
+
+
+def split_ranges(
+    assignments: Iterable[tuple[str, int | None, int | None]],
+) -> tuple[list[Range], list[Range]]:
+    """(상태, 시작, 끝) 목록에서 확인된 범위와 확인을 기다리는 범위를 나눕니다.
+
+    다시 해 줘(redo)나 아직 안 낸 할 일, 범위 없는 할 일은 세지 않습니다.
+    """
+    confirmed: list[Range] = []
+    pending: list[Range] = []
+    for status, start, end in assignments:
+        if start is None or end is None:
+            continue
+        if status == "approved":
+            confirmed.append((start, end))
+        elif status == "submitted":
+            pending.append((start, end))
+    return confirmed, pending
