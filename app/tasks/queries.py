@@ -9,6 +9,7 @@ from datetime import date
 
 from app.core.db import Database
 from app.tasks.buckets import Person, RowInfo, TaskView, describe
+from app.tasks.recurrence_dates import parse_weekdays
 from app.tasks.service import VISIBLE_ASSIGNMENT
 
 
@@ -20,6 +21,7 @@ class Item:
     subject_name: str
     title: str
     info: RowInfo
+    repeat_days: tuple[int, ...] = ()
 
     @property
     def task_id(self) -> int:
@@ -35,7 +37,7 @@ def load_items(db: Database, user_id: int, today: date) -> list[Item]:
     rows = db.execute(
         "SELECT t.id AS task_id, t.subject_id AS subject_id, t.title AS title,"
         " t.due_date AS due_date, s.name AS subject_name, a.user_id AS user_id,"
-        " a.status AS status, u.name AS user_name,"
+        " a.status AS status, u.name AS user_name, rc.weekdays AS weekdays,"
         " (SELECT MAX(r.created_at) FROM task_reviews r"
         " JOIN task_submissions ss ON ss.id = r.submission_id"
         " WHERE ss.assignment_id = a.id AND r.result = 'approved') AS completed_at"
@@ -45,6 +47,7 @@ def load_items(db: Database, user_id: int, today: date) -> list[Item]:
         " JOIN task_assignments a ON a.task_id = t.id AND "
         + VISIBLE_ASSIGNMENT
         + " JOIN users u ON u.id = a.user_id"
+        " LEFT JOIN task_recurrences rc ON rc.id = t.recurrence_id"
         " WHERE s.archived_at IS NULL AND t.due_date IS NOT NULL"
         " ORDER BY t.id, a.id",
         (user_id,),
@@ -74,6 +77,7 @@ def load_items(db: Database, user_id: int, today: date) -> list[Item]:
                 str(first["subject_name"]),
                 str(first["title"]),
                 describe(view, today),
+                tuple(sorted(parse_weekdays(str(first["weekdays"])))) if first["weekdays"] else (),
             )
         )
     return items

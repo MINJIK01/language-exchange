@@ -1,17 +1,20 @@
 """The task groups of the subject screen, built for one viewer."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from math import ceil
 
 from app.core.db import Database
 from app.subjects.access import SubjectAccess
 from app.tasks import buckets
 from app.tasks.buckets import Person, RowInfo, TaskView
+from app.tasks.recurrence_dates import parse_weekdays
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import Tag
 
 PAGE_SIZE = 50
+AHEAD_DAYS = 6
+RECENT_DONE = 10
 
 
 @dataclass(frozen=True)
@@ -24,6 +27,9 @@ class Board:
     page: int
     has_next: bool
     titles: dict[int, str]
+    repeats: dict[int, tuple[int, ...]]
+    expanded: bool = False
+    has_more: bool = False
 
     @property
     def open_count(self) -> int:
@@ -34,11 +40,13 @@ def parse_page(raw: str) -> int:
     return int(raw) if raw.isascii() and raw.isdigit() and 0 < int(raw) < 10**6 else 1
 
 
-def _views(db: Database, access: SubjectAccess) -> tuple[list[TaskView], dict[int, str]]:
+def _views(
+    db: Database, access: SubjectAccess
+) -> tuple[list[TaskView], dict[int, str], dict[int, tuple[int, ...]]]:
     viewer = int(access.user["id"])  # type: ignore[arg-type]
     rows = db.execute(
         "SELECT t.id AS task_id, t.title AS title, t.due_date AS due_date, a.user_id AS user_id,"
-        " a.status AS status, u.name AS name,"
+        " a.status AS status, u.name AS name, rc.weekdays AS weekdays,"
         " (SELECT MAX(r.created_at) FROM task_submissions s"
         "  JOIN task_reviews r ON r.submission_id = s.id"
         "  WHERE s.assignment_id = a.id) AS reviewed_at"
@@ -46,11 +54,17 @@ def _views(db: Database, access: SubjectAccess) -> tuple[list[TaskView], dict[in
         " LEFT JOIN task_assignments a ON a.task_id = t.id AND "
         + VISIBLE_ASSIGNMENT
         + " LEFT JOIN users u ON u.id = a.user_id"
+        " LEFT JOIN task_recurrences rc ON rc.id = t.recurrence_id"
         " WHERE t.subject_id = ? ORDER BY t.id, a.id",
         (access.subject["id"],),
     ).rows
     tasks: dict[int, dict[str, object]] = {}
     titles = {int(r["task_id"]): str(r["title"]) for r in rows}  # type: ignore[arg-type]
+    repeats = {
+        int(r["task_id"]): tuple(sorted(parse_weekdays(str(r["weekdays"]))))  # type: ignore[arg-type]
+        for r in rows
+        if r["weekdays"]
+    }
     for r in rows:
         task = tasks.setdefault(
             int(r["task_id"]),  # type: ignore[arg-type]
@@ -76,14 +90,45 @@ def _views(db: Database, access: SubjectAccess) -> tuple[list[TaskView], dict[in
         )
         for task_id, t in tasks.items()
     ]
-    return views, titles
+    return views, titles, repeats
 
 
-def build_board(db: Database, access: SubjectAccess, today: date, page: int) -> Board:
-    views, titles = _views(db, access)
+def build_board(
+    db: Database, access: SubjectAccess, today: date, page: int, more: bool = False
+) -> Board:
+    """By default open tasks due within 6 days of `today` and the 10 latest finished ones.
+
+    `more` (or a page after the first) shows everything.
+    """
+    views, titles, repeats = _views(db, access)
     grouped = buckets.group_tasks(views, today)
-    groups = [(b, grouped[b]) for b in buckets.BUCKETS if b != buckets.DONE and grouped[b]]
+    expanded = more or page > 1
+    last = today + timedelta(days=AHEAD_DAYS)
+    groups = []
+    hidden = 0
+    for b in buckets.BUCKETS:
+        if b == buckets.DONE:
+            continue
+        rows = grouped[b]
+        if not expanded:
+            shown = [r for r in rows if r.view.due_date <= last]  # type: ignore[union-attr]
+            hidden += len(rows) - len(shown)
+            rows = shown
+        if rows:
+            groups.append((b, rows))
     done = grouped[buckets.DONE]
+    if not expanded:
+        return Board(
+            groups,
+            done[:RECENT_DONE],
+            len(done),
+            1,
+            False,
+            titles,
+            repeats,
+            False,
+            bool(hidden) or len(done) > RECENT_DONE,
+        )
     page = min(page, max(1, ceil(len(done) / PAGE_SIZE)))
     start = (page - 1) * PAGE_SIZE
     return Board(
@@ -93,6 +138,8 @@ def build_board(db: Database, access: SubjectAccess, today: date, page: int) -> 
         page,
         len(done) > start + PAGE_SIZE,
         titles,
+        repeats,
+        True,
     )
 
 

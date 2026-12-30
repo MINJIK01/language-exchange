@@ -568,6 +568,21 @@ form .btn-danger {
   color: var(--soft);
 }
 
+.repeat-mark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.repeat-mark svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
 .row + .row {
   border-top: 1px solid var(--line);
 }

@@ -31,7 +31,7 @@ def row_sub(item: Item) -> tuple[str, int]:
     return ", ".join(info.waiting_names), info.waiting_more
 
 
-def to_row(item: Item, suffix: str = "") -> dict[str, Value | Tag]:
+def to_row(item: Item, suffix: str = "") -> dict[str, Value | Tag | tuple[int, ...]]:
     names, more = row_sub(item)
     return {
         "href": f"/subjects/{item.subject_id}/tasks/{item.task_id}{suffix}",
@@ -40,10 +40,13 @@ def to_row(item: Item, suffix: str = "") -> dict[str, Value | Tag]:
         "names": names,
         "more": more,
         "tag": row_tag(item.info),
+        "repeat": item.repeat_days,
     }
 
 
-def rows_of(items: list[Item], bucket: str, suffix: str = "") -> list[dict[str, Value | Tag]]:
+def rows_of(
+    items: list[Item], bucket: str, suffix: str = ""
+) -> list[dict[str, Value | Tag | tuple[int, ...]]]:
     """Rows of one group, in the order `group_tasks` sorts them."""
     group = [i for i in items if i.info.bucket == bucket]
     if bucket == buckets.DONE:

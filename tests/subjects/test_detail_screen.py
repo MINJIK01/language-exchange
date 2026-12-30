@@ -27,7 +27,7 @@ def add_done(db, sid, me, count):
 def test_members_tab_and_unknown_tab(login_as, db, fixed_clock):
     c, sid = setup(login_as, db, fixed_clock)
     members.add_member(db, fixed_clock, sid, uid(db, "나래"), "learner")
-    create_task(db, fixed_clock, uid(db, "가온"), sid, "숙제", "", date(2026, 11, 10))
+    create_task(db, fixed_clock, uid(db, "가온"), sid, "숙제", "", date(2026, 11, 8))
     r = c.get(f"/subjects/{sid}?tab=members")
     assert "나래" in r.text and '<span class="row-title">나<' in r.text and "숙제" not in r.text
     assert r.text.count('aria-current="page"') == 2  # bottom nav + tab
@@ -63,11 +63,12 @@ def test_manage_and_leave_links_by_role(login_as, db, fixed_clock):
 def test_done_paging(login_as, db, fixed_clock):
     c, sid = setup(login_as, db, fixed_clock)
     add_done(db, sid, uid(db, "가온"), 51)
-    text = c.get(f"/subjects/{sid}").text
+    assert c.get(f"/subjects/{sid}").text.count('class="row"') == 10
+    text = c.get(f"/subjects/{sid}?more=1").text
     assert text.count('class="row"') == 50
-    assert f"/subjects/{sid}?page=2" in text
+    assert f"/subjects/{sid}?more=1&page=2" in text
     second = c.get(f"/subjects/{sid}?page=2").text
-    assert second.count('class="row"') == 1 and f"/subjects/{sid}?page=1" in second
+    assert second.count('class="row"') == 1 and f"/subjects/{sid}?more=1&page=1" in second
     last = c.get(f"/subjects/{sid}?page=999").text
     assert last.count('class="row"') == 1 and "page=998" not in last
 
@@ -75,7 +76,7 @@ def test_done_paging(login_as, db, fixed_clock):
 def test_stranger_is_404_and_archived_has_no_create(login_as, db, fixed_clock):
     c, sid = setup(login_as, db, fixed_clock)
     assert login_as("다솜").get(f"/subjects/{sid}").status_code == 404
-    create_task(db, fixed_clock, uid(db, "가온"), sid, "숙제", "", date(2026, 11, 10))
+    create_task(db, fixed_clock, uid(db, "가온"), sid, "숙제", "", date(2026, 11, 8))
     service.archive_subject(db, fixed_clock, sid)
     text = c.get(f"/subjects/{sid}").text
     assert "숙제" in text and f"/subjects/{sid}/tasks/new" not in text

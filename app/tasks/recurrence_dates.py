@@ -63,3 +63,19 @@ def next_range(next_start: int, amount: int, total: int) -> tuple[int, int, bool
         return None
     end = min(next_start + amount - 1, total)
     return next_start, end, end >= total
+
+
+def amount_for(
+    remaining_numbers: int,
+    weekdays: frozenset[int] | set[int],
+    start: date,
+    end: date | None,
+    target: date,
+) -> int:
+    """Amount per repeat date from `start` to the target date, or to `end` when it is earlier.
+
+    The script in static/repeat_amount.js does the same arithmetic.
+    """
+    last = target if end is None else min(end, target)
+    dates = occurrence_dates(weekdays, start, last, start, last)
+    return per_amount(remaining_numbers, len(dates))

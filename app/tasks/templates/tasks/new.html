@@ -35,7 +35,7 @@
       </label>
       <span class="hint">{{ t('tasks.repeat.toggle_hint') }}</span>
     </p>
-    <div class="repeat-fields">
+    <div class="repeat-fields"{% if goal and goal['total'] and repeat and repeat['remaining'] is not none and repeat['target'] %} data-remaining="{{ repeat['remaining'] }}" data-target="{{ repeat['target'] }}" data-hint="{{ t('tasks.repeat.amount_hint', amount='{amount}', unit=goal['unit']) }}" data-hint-empty="{{ t('tasks.repeat.amount_hint_empty') }}"{% endif %}>
       <fieldset class="field days">
         <legend>{{ t('tasks.repeat.weekdays') }}</legend>
         <div class="day-row">
@@ -61,7 +61,8 @@
         <label>{{ t('tasks.repeat.amount', unit=goal['unit']) }}
           <input class="input" type="text" inputmode="numeric" name="per_amount" value="{{ repeat['amount'] if repeat else '' }}" maxlength="9" autocomplete="off">
         </label>
-        <span class="hint">{% if repeat and repeat['suggested'] %}{{ t('tasks.repeat.amount_hint', amount=repeat['suggested'], unit=goal['unit']) }}{% else %}{{ t('tasks.repeat.amount_hint_empty') }}{% endif %}</span>
+        <input type="hidden" name="per_amount_initial" value="{{ repeat['initial'] if repeat else '' }}">
+        <span class="hint" data-amount-hint>{% if repeat and repeat['suggested'] %}{{ t('tasks.repeat.amount_hint', amount=repeat['suggested'], unit=goal['unit']) }}{% else %}{{ t('tasks.repeat.amount_hint_empty') }}{% endif %}</span>
       </p>
       {% endif %}
     </div>
@@ -88,3 +89,4 @@
     <button class="btn btn-block" type="submit">{{ t('tasks.new.submit') }}</button>
   </form>
 {% endblock %}
+{% block scripts %}<script src="/static/repeat_amount.js" defer></script>{% endblock %}

@@ -152,6 +152,7 @@ def _detail_page(
     saved: str | None = None,
     tab: str = "tasks",
     page: str = "1",
+    more: str = "",
 ) -> HTMLResponse:
     subject_id = int(access.subject["id"])  # type: ignore[arg-type]
     if not access.is_archived:
@@ -160,7 +161,7 @@ def _detail_page(
         task_service.ensure_assignments(db, clock, int(access.user["id"]), subject_id)  # type: ignore[arg-type]
     today = local_today(clock, str(access.user["timezone"]))
     people = _people(access, db)
-    task_board = board.build_board(db, access, today, board.parse_page(page))
+    task_board = board.build_board(db, access, today, board.parse_page(page), more == "1")
     me = int(access.user["id"])  # type: ignore[arg-type]
     members_tab = tab == "members"
     card = None
@@ -312,8 +313,10 @@ def detail(
     saved: str | None = None,
     tab: str = "tasks",
     page: str = "1",
+    more: str = "",
 ) -> HTMLResponse:
-    return _detail_page(request, access, db, clock, saved if saved in SAVED else None, tab, page)
+    shown_saved = saved if saved in SAVED else None
+    return _detail_page(request, access, db, clock, shown_saved, tab, page, more)
 
 
 @router.get("/subjects/{subject_id}/manage")
