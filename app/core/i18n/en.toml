@@ -115,7 +115,7 @@ button = "New subject"
 title = "New subject"
 submit = "Create"
 role_label = "My role (for Learning)"
-role_hint = "In other kinds of subjects you start as the learner."
+role_hint = "In other kinds of subjects you start as a student."
 
 [subjects.name]
 label = "Subject name"
@@ -130,9 +130,10 @@ together = "Together"
 invalid = "That kind isn't supported."
 
 [subjects.role]
+line = "{kind} · {role}"
 teacher = "Teacher"
 supervisor = "Coach"
-learner = "Learner"
+learner = "Student"
 invalid = "That role isn't supported."
 
 [subjects.saved]
@@ -320,6 +321,9 @@ w3 = "Thu"
 w4 = "Fri"
 w5 = "Sat"
 w6 = "Sun"
+
+[date]
+month_day = "{month} {day}"
 
 [date.month]
 m1 = "Jan"

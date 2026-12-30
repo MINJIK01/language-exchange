@@ -115,7 +115,7 @@ button = "과목 만들기"
 title = "과목 만들기"
 submit = "만들기"
 role_label = "내 역할 (배우기일 때)"
-role_hint = "다른 종류의 과목에서는 배우는 사람으로 시작해요."
+role_hint = "다른 종류의 과목에서는 학생으로 시작해요."
 
 [subjects.name]
 label = "과목 이름"
@@ -130,9 +130,10 @@ together = "함께 하기"
 invalid = "지원하지 않는 종류예요."
 
 [subjects.role]
+line = "{kind} · {role}"
 teacher = "선생"
 supervisor = "감독"
-learner = "배우는 사람"
+learner = "학생"
 invalid = "지원하지 않는 역할이에요."
 
 [subjects.saved]
@@ -320,6 +321,9 @@ w3 = "목요일"
 w4 = "금요일"
 w5 = "토요일"
 w6 = "일요일"
+
+[date]
+month_day = "{month}월 {day}일"
 
 [date.month]
 m1 = "1"

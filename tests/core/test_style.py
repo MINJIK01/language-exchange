@@ -100,3 +100,54 @@ def test_long_english_text_wraps_at_360px():
 def test_css_colors_only_in_root_variables():
     outside = CSS.split("}", 1)[1]
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b", outside)
+
+
+def _luminance(hex_color: str) -> float:
+    channels = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _contrast(a: str, b: str) -> float:
+    hi, lo = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_common_card_variables_and_soft_contrast():
+    root = rule(":root")
+    for decl in ("--page: #f1f4f2", "--soft: #5b6460", "--line: #e6eae8"):
+        assert decl in root
+    assert _contrast("#5b6460", "#ffffff") >= 4.5
+    assert _contrast("#5b6460", "#f1f4f2") >= 4.5
+
+
+def test_card_rules():
+    card = rule(".card")
+    assert "border-radius: 14px" in card and "padding: 14px" in card
+    assert "margin: 0 0 12px" in card
+    assert "min-height: 54px" in rule(".row")
+    assert "font-size: 16px" in rule(".row-title")
+    assert "font-size: 13px" in rule(".row-sub")
+    assert "white-space: nowrap" in rule(".row .tag")
+    assert "appearance: none" in rule("select,\nselect.input")
+    assert "min-height: 44px" in rule("select,\nselect.input")
+
+
+def test_select_input_keeps_arrow_and_right_padding():
+    body = rule("select,\nselect.input")
+    assert "appearance: none" in body
+    assert "background-image" in body
+    assert "background:" not in body
+    assert "padding: 0.5rem 2.25rem 0.5rem 0.75rem" in body
+    assert "background-color" in body  # select.input (0,1,1) out-ranks .input (0,1,0)
+    assert "background:" in rule(".input")  # select.input must out-rank this
+
+
+def test_card_page_and_fold_rules():
+    assert "font-size: 23px" in rule("body.card-page h1")
+    assert "font-weight: 600" in rule(".row-title")
+    assert "1px solid var(--line)" in rule(".row + .row")
+    assert "rotate(180deg)" in rule("details.fold[open] > summary svg")
+    assert "min-height: 38px" in rule(".pill")
+    assert "inset: -3px 0" in rule(".pill::after")
+    assert "font-weight: 700" in rule(".top-row .manage-link")

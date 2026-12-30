@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="/static/icons/icon-180.png">
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body{% if nav %} class="has-nav"{% endif %} data-nav-error="{{ t('nav.send_failed') }}">
+<body class="{% if nav %}has-nav {% endif %}{% block body_class %}{% endblock %}" data-nav-error="{{ t('nav.send_failed') }}">
   <main>
     {% block back %}{% endblock %}
     {% block content %}{% endblock %}

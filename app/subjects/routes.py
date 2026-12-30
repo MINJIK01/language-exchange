@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -53,6 +54,17 @@ def role_label_key(kind: str, role: str) -> str:
     if role == "helper":
         return "subjects.role.supervisor" if kind == "solo" else "subjects.role.teacher"
     return "subjects.role.learner"
+
+
+def role_text(t: Callable[..., str], kind: str, role: str) -> str:
+    """'배우기 · 학생' style role display; together subjects show no role."""
+    if kind == "together":
+        return ""
+    return t(
+        "subjects.role.line",
+        kind=t(KIND_KEYS[kind]),
+        role=t(role_label_key(kind, role)),
+    )
 
 
 def _list_page(request: Request, user: dict[str, Value], db: Database) -> HTMLResponse:

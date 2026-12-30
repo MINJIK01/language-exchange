@@ -1,0 +1,37 @@
+{# Import with context so t() is available: {% from "_cards.html" import group, row with context %} #}
+{% macro add_button(href, label) %}
+<a class="pill" href="{{ href }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>{{ label }}</span></a>
+{% endmacro %}
+
+{# add_href/add_label: optional create button at the right end of the title #}
+{% macro group(title, count, add_href=none, add_label=none) %}
+<h2 class="group-title">{{ title }}<span class="count">{{ count }}</span>{% if add_href %}<span class="group-action">{{ add_button(add_href, add_label) }}</span>{% endif %}</h2>
+{{ caller() }}
+{% endmacro %}
+
+{# tag: app.tasks.tags.Tag (colored, with icon) or plain text (gray tag) #}
+{% macro row(href, title, sub=none, tag=none) %}
+<a class="row" href="{{ href }}">
+  <span class="row-main"><span class="row-title">{{ title }}</span>{% if sub %}<span class="row-sub">{{ sub }}</span>{% endif %}</span>
+  {%- if tag is string %}<span class="tag tag-gray">{{ tag }}</span>
+  {%- elif tag %}{% with tag=tag %}{% include "tasks/_tag.html" %}{% endwith %}{% endif %}
+</a>
+{% endmacro %}
+
+{% macro card() %}
+<section class="card">{{ caller() }}</section>
+{% endmacro %}
+
+{% macro fold(title) %}
+<details class="fold">
+  <summary><span>{{ title }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  {{ caller() }}
+</details>
+{% endmacro %}
+
+{% macro top_row(back_url, back_label, manage_url=none, manage_label=none) %}
+<div class="top-row">
+  {% with back_url=back_url, back_label=back_label %}{% include "_back.html" %}{% endwith %}
+  {% if manage_url %}<a class="manage-link" href="{{ manage_url }}">{{ manage_label }}</a>{% endif %}
+</div>
+{% endmacro %}

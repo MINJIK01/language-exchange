@@ -115,7 +115,7 @@ button = "创建科目"
 title = "创建科目"
 submit = "创建"
 role_label = "我的角色（学习时）"
-role_hint = "其他类型的科目从学习者开始。"
+role_hint = "其他类型的科目从学生开始。"
 
 [subjects.name]
 label = "科目名称"
@@ -130,9 +130,10 @@ together = "一起学习"
 invalid = "不支持这个类型。"
 
 [subjects.role]
+line = "{kind} · {role}"
 teacher = "老师"
 supervisor = "监督者"
-learner = "学习者"
+learner = "学生"
 invalid = "不支持这个角色。"
 
 [subjects.saved]
@@ -320,6 +321,9 @@ w3 = "周四"
 w4 = "周五"
 w5 = "周六"
 w6 = "周日"
+
+[date]
+month_day = "{month}月{day}日"
 
 [date.month]
 m1 = "1"

@@ -5,7 +5,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from app.core.i18n import LANGS, MESSAGES_DIR, Translator, load_messages, pick_language
+from app.core.i18n import LANGS, MESSAGES_DIR, Ref, Translator, load_messages, pick_language
 from app.core.templating import TEMPLATE_DIRS, make_templates, render
 from app.subjects.service import create_subject
 
@@ -208,3 +208,28 @@ def test_english_labels_follow_the_agreed_wording():
     assert en["tasks.tag.redo"] == en["tasks.review.redo"] == "Try again"
     assert en["tasks.review.by_redo"] == "{name} asked for another try on {when}."
     assert en["tasks.review.reason"] == "Why it needs another try"
+
+
+def test_role_names_are_student():
+    m = load_messages(MESSAGES_DIR)
+    assert m["ko"]["subjects.role.learner"] == "학생"
+    assert m["zh"]["subjects.role.learner"] == "学生"
+    assert m["en"]["subjects.role.learner"] == "Student"
+
+
+def test_role_text_and_month_day():
+    from datetime import date
+
+    from app.subjects.routes import role_text
+
+    tr = Translator(load_messages(MESSAGES_DIR))
+
+    def t(key, **kw):
+        return tr.t("ko", key, **kw)
+
+    assert role_text(t, "learn", "learner") == "배우기 · 학생"
+    assert role_text(t, "together", "learner") == ""
+    assert role_text(t, "together", "helper") == ""
+    assert t("date.month_day", month=Ref("date.month.m12"), day=date(2026, 12, 29).day) == (
+        "12월 29일"
+    )
