@@ -383,3 +383,13 @@ total_below_used = "The total can't go below the largest end number already used
 [goals.saved]
 edit = "Goal changed."
 new = "Switched to a new goal."
+
+[goals.achievement]
+title = "Goal achieved"
+summary = "{achieved} of {total} achieved"
+done = "Achieved!"
+body = "Tell us how you got there (1-5,000 characters)"
+button = "I did it"
+approve = "Confirm achievement"
+error_body = "Write 1 to 5,000 characters. Some characters may not be allowed."
+error_link = "Enter a single http or https address."

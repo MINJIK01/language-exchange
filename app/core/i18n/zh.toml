@@ -383,3 +383,13 @@ total_below_used = "总量不能小于已使用的最大结束编号。换成新
 [goals.saved]
 edit = "已修改目标。"
 new = "已换成新目标。"
+
+[goals.achievement]
+title = "目标达成"
+summary = "{total}人中有{achieved}人达成"
+done = "已达成!"
+body = "请写下是如何达成的(1~5,000字)"
+button = "我达成了"
+approve = "确认达成"
+error_body = "内容需为1至5,000字,可能包含不能使用的字符。"
+error_link = "链接只能填写一个 http 或 https 地址。"
