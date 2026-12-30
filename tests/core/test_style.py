@@ -80,3 +80,23 @@ def test_lang_switch_is_one_equal_row():
     assert "flex: 1 1 0" in body
     assert "min-width: 0" in body
     assert "font-weight: 700" in rule('.lang-btn[aria-pressed="true"]')
+
+
+def test_long_english_text_wraps_at_360px():
+    nav = rule(".bottom-nav a")
+    for decl in ("min-width: 0", "overflow-wrap: anywhere", "flex: 1 1 0"):
+        assert decl in nav
+    assert "flex-wrap: wrap" in rule(".list-row")
+    assert "flex-wrap: wrap" in rule(".actions")
+    assert "max-width: 100%" in rule(".btn")
+    assert "overflow-wrap: anywhere" in rule(".btn")
+    tag = rule(".tag-wrap")
+    assert "max-width: 100%" in tag
+    assert "max-width: 100%" in rule(".tag")
+    assert "min-width: 0" in rule(".tag")
+    assert "overflow-wrap: anywhere" in rule("body")
+
+
+def test_css_colors_only_in_root_variables():
+    outside = CSS.split("}", 1)[1]
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b", outside)
