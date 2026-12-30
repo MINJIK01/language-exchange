@@ -133,33 +133,6 @@ a {
   color: var(--green);
 }
 
-.lang-switch {
-  display: flex;
-  gap: 8px;
-  margin: 12px 0;
-}
-
-.lang-btn {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.3rem 0.5rem;
-  border: 1px solid var(--green);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--green);
-  font: inherit;
-  font-size: 0.9375rem;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.lang-btn[aria-pressed="true"] {
-  background: var(--green);
-  color: var(--on-green);
-  font-weight: 700;
-}
-
 .btn-block {
   display: flex;
   width: 100%;
@@ -279,12 +252,6 @@ a {
   color: var(--tag-green-fg);
   border-radius: 8px;
   padding: 0.5rem 0.75rem;
-}
-
-.logout {
-  margin-top: 1.5rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border);
 }
 
 .btn-danger {
@@ -875,4 +842,18 @@ details.line + .row,
 
 .row .bar {
   margin-top: 4px;
+}
+
+.row-button {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card form .hint {
+  margin-top: 4px;
+  font-size: 13px;
 }
