@@ -17,7 +17,7 @@ from app.subjects.access import (
     writable_subject_member,
 )
 from app.subjects.service import SubjectNotFound
-from app.tasks import cards, manage, ranges, recurrence, reviews, service, submissions
+from app.tasks import cards, comments, manage, ranges, recurrence, reviews, service, submissions
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import compute_tag, late_days
 
@@ -281,6 +281,8 @@ def _detail_page(
     comment: str = "",
     comment_for: int | None = None,
     form: tuple[str, str] = ("", ""),
+    new_comment: str = "",
+    comment_error: str | None = None,
     status: int = 200,
 ) -> HTMLResponse:
     subject_id = int(access.subject["id"])  # type: ignore[arg-type]
@@ -347,6 +349,8 @@ def _detail_page(
         }
     path = _task_path(access, task_id)
     target = _safe_next(next_url, access, task_id)
+    all_comments = comments.list_comments(db, task_id, str(access.user["timezone"]))
+    shown_comments = all_comments[-comments.SHOWN :]
     context = {
         "nav": "subjects",
         "subject": access.subject,
@@ -375,6 +379,14 @@ def _detail_page(
         "error": error,
         "no_other_members": not others,
         "next_url": target,
+        "comments": shown_comments,
+        "comments_total": len(all_comments),
+        "comments_folded": all_comments[: -comments.SHOWN],
+        "can_comment": not access.is_archived,
+        "comments_action": f"{path}/comments",
+        "new_comment": new_comment,
+        "comment_error": comment_error,
+        "comment_max": comments.BODY_MAX_LENGTH,
     }
     return render(request, "tasks/detail.html", context, status)
 
@@ -495,6 +507,59 @@ def submit(
     return _detail_page(
         request, access, db, clock, parsed, error=key, form=(body, link), status=400
     )
+
+
+def _comments_url(access: SubjectAccess, task_id: int) -> str:
+    return f"{_task_path(access, task_id)}#comments"
+
+
+@router.post("/subjects/{subject_id}/tasks/{task_id}/comments")
+def add_comment(
+    request: Request,
+    task_id: str,
+    access: Writable,
+    db: Db,
+    clock: Clk,
+    body: Annotated[str, Form()] = "",
+) -> Response:
+    parsed = parse_subject_id(task_id)
+    if parsed is None:
+        raise HTTPException(404)
+    subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    try:
+        saved = comments.add_comment(
+            db,
+            clock,
+            int(access.user["id"]),
+            subject_id,
+            parsed,
+            body,  # type: ignore[arg-type]
+        )
+    except comments.InvalidComment:
+        return _detail_page(
+            request, access, db, clock, parsed, new_comment=body,
+            comment_error="tasks.comments.error", status=400,
+        )  # fmt: skip
+    if not saved:
+        raise HTTPException(404)
+    return RedirectResponse(_comments_url(access, parsed), status_code=303)
+
+
+@router.post("/subjects/{subject_id}/tasks/{task_id}/comments/{comment_id}/delete")
+def delete_comment(task_id: str, comment_id: str, access: Writable, db: Db) -> Response:
+    parsed = parse_subject_id(task_id)
+    comment = parse_subject_id(comment_id)
+    if parsed is None or comment is None:
+        raise HTTPException(404)
+    if not comments.task_in_subject(db, int(access.subject["id"]), parsed):  # type: ignore[arg-type]
+        raise HTTPException(404)
+    found = comments.owner_of(db, comment)
+    if found is not None:
+        owner, on_task = found
+        if owner != access.user["id"] or on_task != parsed:
+            raise HTTPException(404)
+        comments.delete_comment(db, comment)
+    return RedirectResponse(_comments_url(access, parsed), status_code=303)
 
 
 def _own_task(db: Database, access: SubjectAccess, task_id: str) -> tuple[int, dict]:
