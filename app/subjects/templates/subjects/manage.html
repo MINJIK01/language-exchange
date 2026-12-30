@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t('subjects.manage.title') }} - {{ t('app.name') }}{% endblock %}
+{% block back %}{% with back_url='/subjects/' ~ subject['id'], back_label=subject['name'] %}{% include "_back.html" %}{% endwith %}{% endblock %}
 {% block content %}
   <h1>{{ t('subjects.manage.title') }}</h1>
   {% if saved_key and not error %}<p class="notice" role="status">{{ t(saved_key) }}</p>{% endif %}
@@ -100,5 +101,4 @@
     <a class="btn btn-secondary btn-danger" href="/subjects/{{ subject['id'] }}/archive">{{ t('subjects.manage.archive.submit') }}</a>
   </div>
   {% endif %}
-  <div class="actions"><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('subjects.manage.back') }}</a></div>
 {% endblock %}

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ task['title'] }} - {{ t('app.name') }}{% endblock %}
+{% block back %}{% with back_url='/subjects/' ~ subject['id'], back_label=subject['name'] %}{% include "_back.html" %}{% endwith %}{% endblock %}
 {% block content %}
   <h1>{{ task['title'] }}</h1>
   {% if saved %}<p class="notice" role="status">{{ t(saved_keys[saved]) }}</p>{% endif %}
@@ -22,6 +23,5 @@
   {% include "tasks/_others.html" %}
   <div class="actions">
     {% include "tasks/_manage_links.html" %}
-    <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('tasks.detail.back') }}</a>
   </div>
 {% endblock %}

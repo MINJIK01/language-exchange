@@ -15,6 +15,7 @@
 </head>
 <body{% if nav %} class="has-nav"{% endif %}>
   <main>
+    {% block back %}{% endblock %}
     {% block content %}{% endblock %}
   </main>
   {% if nav %}

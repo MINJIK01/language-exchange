@@ -415,3 +415,26 @@ form .btn-danger {
   padding: 0.5rem 0.75rem;
   border-left: 3px solid var(--border);
 }
+
+.back-link {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  max-width: 100%;
+  color: var(--green);
+  text-decoration: none;
+}
+
+.back-link svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.back-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

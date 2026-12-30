@@ -41,6 +41,7 @@ label = "주 메뉴"
 today = "오늘"
 me = "나"
 subjects = "과목"
+back = "{name}(으)로 돌아가기"
 
 [home]
 greeting = "{name}님, 안녕하세요"
@@ -107,7 +108,6 @@ title = "내 과목"
 empty = "아직 과목이 없어요"
 archived = "보관한 과목"
 archived_tag = "보관됨"
-back = "과목 목록으로"
 
 [subjects.new]
 button = "과목 만들기"
@@ -154,7 +154,6 @@ submit = "이름 바꾸기"
 [subjects.manage]
 cancel = "취소"
 title = "과목 관리"
-back = "과목으로 돌아가기"
 
 [subjects.manage.add]
 title = "참여자 추가"
@@ -268,10 +267,8 @@ due = "마감일"
 created_by = "만든 사람"
 assignments = "배정"
 none = "아직 배정된 사람이 없어요."
-back = "과목으로 돌아가기"
 edit = "고치기"
 delete = "지우기"
-back_task = "할 일로 돌아가기"
 
 [tasks.edit]
 title = "할 일 고치기"
@@ -279,6 +276,7 @@ submit = "저장하기"
 due_locked = "마감일이 지나서 마감일은 바꿀 수 없어요."
 
 [tasks.delete]
+cancel = "취소"
 title = "할 일 지우기"
 ask = "이 할 일과 배정을 지울까요? 되돌릴 수 없어요."
 submit = "지우기"
