@@ -1,3 +1,4 @@
+from math import ceil
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
@@ -8,6 +9,7 @@ from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
+from app.subjects.board import PAGE_SIZE, parse_page, row_tag
 from app.tasks import buckets
 from app.tasks.queries import Item, load_items
 from app.tasks.service import ensure_assignments
@@ -15,41 +17,27 @@ from app.tasks.tags import Tag
 
 router = APIRouter()
 
-DONE_LIMIT = 50
-# (bucket, title key) from top to bottom; the done group is folded below these.
-SECTIONS = (
-    (buckets.NOW, "tasks.all.now"),
-    (buckets.THIS_WEEK, "tasks.all.this_week"),
-    (buckets.LATER, "tasks.all.later"),
-    (buckets.WAITING, "tasks.all.waiting"),
-)
+# Top to bottom, the same groups as the subject screen; the done group is folded below.
+SECTIONS = tuple(b for b in buckets.BUCKETS if b != buckets.DONE)
 
 
-def row_tag(item: Item) -> Tag:
-    """The tag of a row; to-review rows say how many people wait for the viewer."""
+def row_sub(item: Item) -> tuple[str, int]:
+    """Names for the second line ('names · subject') and how many more people there are."""
     info = item.info
-    if info.bucket == buckets.TO_REVIEW:
-        return Tag("tag-blue", "check", "tasks.tag.waiting_count", {"count": info.waiting_count})
-    return info.tag
-
-
-def row_sub(item: Item) -> str:
-    """Second line: the subject name, or 'name · subject' for work waiting for review."""
-    info = item.info
-    if info.bucket != buckets.TO_REVIEW:
-        return item.subject_name
-    names = ", ".join(info.waiting_names)
-    if info.waiting_more:
-        names += f" +{info.waiting_more}"
-    return f"{names} · {item.subject_name}"
+    if info.bucket not in (buckets.TO_REVIEW, buckets.MISSED_BY_OTHERS):
+        return "", 0
+    return ", ".join(info.waiting_names), info.waiting_more
 
 
 def to_row(item: Item, suffix: str = "") -> dict[str, Value | Tag]:
+    names, more = row_sub(item)
     return {
         "href": f"/subjects/{item.subject_id}/tasks/{item.task_id}{suffix}",
         "title": item.title,
-        "sub": row_sub(item),
-        "tag": row_tag(item),
+        "subject": item.subject_name,
+        "names": names,
+        "more": more,
+        "tag": row_tag(item.info),
     }
 
 
@@ -69,15 +57,22 @@ def all_tasks(
     user: Annotated[dict[str, Value], Depends(current_user)],
     db: Annotated[Database, Depends(get_db)],
     clock: Annotated[Clock, Depends(get_clock)],
+    page: str = "1",
 ) -> HTMLResponse:
     uid = int(user["id"])  # type: ignore[arg-type]
     ensure_assignments(db, clock, uid)
     items = load_items(db, uid, local_today(clock, str(user["timezone"])))
-    sections = [(key, rows_of(items, bucket)) for bucket, key in SECTIONS]
+    sections = [(b, rows_of(items, b)) for b in SECTIONS]
+    done = rows_of(items, buckets.DONE)
+    number = min(parse_page(page), max(1, ceil(len(done) / PAGE_SIZE)))
+    start = (number - 1) * PAGE_SIZE
     context = {
         "nav": "today",
         "user": user,
-        "sections": [(key, rows) for key, rows in sections if rows],
-        "done": rows_of(items, buckets.DONE)[:DONE_LIMIT],
+        "sections": [(f"subjects.bucket.{b}", rows) for b, rows in sections if rows],
+        "done": done[start : start + PAGE_SIZE],
+        "done_total": len(done),
+        "page": number,
+        "has_next": len(done) > start + PAGE_SIZE,
     }
     return render(request, "tasks/list.html", context)

@@ -110,11 +110,36 @@ def test_all_tasks_group_order_and_folded_done(world, db):
     assert " open" not in text[done : done + 30]
 
 
-def test_all_tasks_done_shows_latest_fifty(world, db):
+def test_all_tasks_done_count_and_second_page(world, db):
     _, learner, sid = world
     for i in range(51):
         add_task(db, sid, f"끝{i:02d}", "2026-10-01", "approved")
-    assert learner.get("/tasks").text.count('class="row"') == 50
+    first = learner.get("/tasks").text
+    assert first.count('class="row"') == 50
+    assert "끝낸 일 51개" in first and '<details class="fold">' in first
+    assert "/tasks?page=2" in first
+    second = learner.get("/tasks?page=2").text
+    assert second.count('class="row"') == 1
+    assert '<details class="fold" open>' in second and "/tasks?page=1" in second
+
+
+def test_all_tasks_shows_review_and_missed_groups_to_teacher(world, db):
+    owner, _, sid = world
+    add_task(db, sid, "냈음", "2026-11-05", "submitted")
+    add_task(db, sid, "놓침", "2026-10-30", "todo")
+    text = owner.get("/tasks").text
+    titles = ["확인해 줄 것<", "놓친 사람이 있는 것<"]
+    pos = [text.index(k) for k in titles]
+    assert pos == sorted(pos)
+    assert "나래 · 수학" in text
+    assert "1명 기다림" in text and "1명 놓침" in text
+
+
+def test_card_page_on_the_four_screens(world, db):
+    owner, _, sid = world
+    add_task(db, sid, "할것", "2026-11-03")
+    for path in ("/", "/tasks", "/subjects", f"/subjects/{sid}"):
+        assert "card-page" in owner.get(path).text.split("<body", 1)[1].split(">", 1)[0]
 
 
 def test_left_subject_hidden_and_rejoin_resumes(world, db, fixed_clock):

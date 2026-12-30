@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% from "_cards.html" import group, row, card with context %}
+{% from "_cards.html" import group, row, card, task_row with context %}
+{% block body_class %}card-page{% endblock %}
 {% block content %}
   <h1>{{ t('home.greeting', name=user['name']) }}</h1>
-  {% for key, rows in (('home.section.today', to_do), ('home.section.review', to_review)) %}
+  {% for key, rows in (('subjects.bucket.now', to_do), ('subjects.bucket.to_review', to_review)) %}
   {% if rows %}
   {% call group(t(key), rows | length) %}
-  {% call card() %}{% for r in rows %}{{ row(r['href'], r['title'], r['sub'], r['tag']) }}{% endfor %}{% endcall %}
+  {% call card() %}{% for r in rows %}{{ task_row(r) }}{% endfor %}{% endcall %}
   {% endcall %}
   {% endif %}
   {% endfor %}
@@ -21,5 +22,5 @@
     {% endif %}
   </div>
   {% endif %}
-  {% call card() %}{{ row('/tasks', t('home.all_tasks')) }}{% endcall %}
+  {% call card() %}{{ row('/tasks', t('home.all_tasks'), chevron=true, soft=true) }}{% endcall %}
 {% endblock %}

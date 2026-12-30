@@ -1,22 +1,30 @@
 {% extends "base.html" %}
-{% from "_cards.html" import group, row, card, fold with context %}
+{% from "_cards.html" import group, card, fold, task_row with context %}
 {% block title %}{{ t('tasks.all.title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
 {% block back %}{% with back_url='/', back_label=t('nav.today') %}{% include "_back.html" %}{% endwith %}{% endblock %}
 {% block content %}
   <h1>{{ t('tasks.all.title') }}</h1>
   {% for key, rows in sections %}
   {% call group(t(key), rows | length) %}
-  {% call card() %}{% for r in rows %}{{ row(r['href'], r['title'], r['sub'], r['tag']) }}{% endfor %}{% endcall %}
+  {% call card() %}{% for r in rows %}{{ task_row(r) }}{% endfor %}{% endcall %}
   {% endcall %}
   {% endfor %}
-  {% if done %}
+  {% if done_total %}
   {% call card() %}
-  {% call fold(t('tasks.all.done') ~ ' ' ~ done | length) %}
-  {% for r in done %}{{ row(r['href'], r['title'], r['sub'], r['tag']) }}{% endfor %}
-  {% endcall %}
+  <details class="fold"{% if page > 1 %} open{% endif %}>
+    <summary><span>{{ t('subjects.board.done_count', count=done_total) }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    {% for r in done %}{{ task_row(r) }}{% endfor %}
+    {% if page > 1 or has_next %}
+    <div class="actions">
+      {% if page > 1 %}<a class="btn btn-secondary" href="/tasks?page={{ page - 1 }}">{{ t('subjects.board.prev') }}</a>{% endif %}
+      {% if has_next %}<a class="btn btn-secondary" href="/tasks?page={{ page + 1 }}">{{ t('subjects.board.next') }}</a>{% endif %}
+    </div>
+    {% endif %}
+  </details>
   {% endcall %}
   {% endif %}
-  {% if not sections and not done %}
+  {% if not sections and not done_total %}
   <div class="empty"><p><strong>{{ t('tasks.all.empty') }}</strong></p></div>
   {% endif %}
 {% endblock %}

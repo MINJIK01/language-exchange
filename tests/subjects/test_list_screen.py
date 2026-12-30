@@ -90,3 +90,11 @@ def test_today_has_two_groups_and_all_tasks_card_last(login_as, db, fixed_clock)
     assert text.count('class="group-title"') == 1 and "나래 · 수학" in text
     assert text.rindex("할 일 전체") > text.rindex("나래글")
     assert 'href="/tasks"' in text[text.rindex('class="card"') :]
+
+
+def test_together_subject_second_line_and_chevron(login_as, db, fixed_clock):
+    owner = login_as("가온")
+    service.create_subject(db, fixed_clock, uid(db, "가온"), "산책", "together", "helper")
+    text = owner.get("/subjects").text
+    assert '<span class="row-sub">함께 하기</span>' in text
+    assert "배우기 ·" not in text and "chevron" in text

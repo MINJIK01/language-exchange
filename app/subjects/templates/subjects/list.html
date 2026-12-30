@@ -1,13 +1,16 @@
 {% extends "base.html" %}
-{% from "_cards.html" import group, row, card, fold with context %}
+{% from "_cards.html" import row, card, fold, add_button with context %}
 {% block title %}{{ t('subjects.title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
 {% macro subject_row(s) %}
-{%- set role = none if s['kind'] == 'together' else t('subjects.role.line', kind=t(kind_keys[s['kind']]), role=t(s['role_key'])) -%}
-{{ row('/subjects/' ~ s['id'], s['name'], role, s['tag']) }}
+{%- set role = t(kind_keys[s['kind']]) if s['kind'] == 'together' else t('subjects.role.line', kind=t(kind_keys[s['kind']]), role=t(s['role_key'])) -%}
+{{ row('/subjects/' ~ s['id'], s['name'], role, s['tag'], chevron=true) }}
 {%- endmacro %}
 {% block content %}
-  <h1>{{ t('subjects.title') }}</h1>
-  <div class="actions"><a class="btn" href="/subjects/new">{{ t('subjects.new.button') }}</a></div>
+  <div class="title-row">
+    <h1>{{ t('subjects.title') }}</h1>
+    {{ add_button('/subjects/new', t('subjects.new.button')) }}
+  </div>
   {% if not active and not archived %}
   <div class="empty">
     <p><strong>{{ t('subjects.empty') }}</strong></p>
@@ -18,7 +21,7 @@
   {% endif %}
   {% if archived %}
   {% call card() %}
-  {% call fold(t('subjects.archived') ~ ' ' ~ archived | length) %}
+  {% call fold(t('subjects.archived_count', count=archived | length)) %}
   {% for s in archived %}{{ subject_row(s) }}{% endfor %}
   {% endcall %}
   {% endcall %}

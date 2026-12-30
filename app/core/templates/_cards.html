@@ -5,17 +5,28 @@
 
 {# add_href/add_label: optional create button at the right end of the title #}
 {% macro group(title, count, add_href=none, add_label=none) %}
-<h2 class="group-title">{{ title }}<span class="count">{{ count }}</span>{% if add_href %}<span class="group-action">{{ add_button(add_href, add_label) }}</span>{% endif %}</h2>
+<h2 class="group-title{% if add_href %} has-action{% endif %}">{{ title }}<span class="count">{{ count }}</span>{% if add_href %}<span class="group-action">{{ add_button(add_href, add_label) }}</span>{% endif %}</h2>
 {{ caller() }}
 {% endmacro %}
 
-{# tag: app.tasks.tags.Tag (colored, with icon) or plain text (gray tag) #}
-{% macro row(href, title, sub=none, tag=none) %}
+{# tag: app.tasks.tags.Tag (colored, with icon) or plain text (gray tag); chevron: row opens another screen; soft: quiet title #}
+{% macro row(href, title, sub=none, tag=none, chevron=false, soft=false) %}
 <a class="row" href="{{ href }}">
-  <span class="row-main"><span class="row-title">{{ title }}</span>{% if sub %}<span class="row-sub">{{ sub }}</span>{% endif %}</span>
+  <span class="row-main"><span class="row-title{% if soft %} row-soft{% endif %}">{{ title }}</span>{% if sub %}<span class="row-sub">{{ sub }}</span>{% endif %}</span>
   {%- if tag is string %}<span class="tag tag-gray">{{ tag }}</span>
   {%- elif tag %}{% with tag=tag %}{% include "tasks/_tag.html" %}{% endwith %}{% endif %}
+  {%- if chevron %}<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>{% endif %}
 </a>
+{% endmacro %}
+
+{# r: a row of app.tasks.list_routes.to_row; the second line is the subject or 'names · subject' #}
+{% macro task_row(r) %}
+{%- if r['names'] -%}
+{%- set names = t('subjects.board.and_more', names=r['names'], count=r['more']) if r['more'] else r['names'] -%}
+{{ row(r['href'], r['title'], names ~ ' · ' ~ r['subject'], r['tag']) }}
+{%- else -%}
+{{ row(r['href'], r['title'], r['subject'], r['tag']) }}
+{%- endif -%}
 {% endmacro %}
 
 {% macro card() %}

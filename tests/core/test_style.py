@@ -155,7 +155,7 @@ def test_card_page_and_fold_rules():
 
 def test_row_group_title_select_polish():
     assert "padding: 6px 0" in rule(".row")
-    assert "align-items: center" in rule(".group-title")
+    assert "align-items: flex-end" in rule(".group-title")
     assert "border: 1px solid var(--border)" in rule("select,\nselect.input")
 
 
