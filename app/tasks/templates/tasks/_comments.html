@@ -8,7 +8,7 @@
     {% if can_comment and c['user_id'] == access.user['id'] %}
     <details class="comment-delete">
       <summary>{{ t('tasks.comments.delete') }}</summary>
-      <form method="post" action="{{ comments_action }}/{{ c['id'] }}/delete">
+      <form method="post" action="{{ comments_action }}/{{ c['id'] }}/delete" data-nav-hash="comments">
         <p>{{ t('tasks.comments.delete_ask') }}</p>
         <div class="actions"><button class="btn btn-secondary" type="submit">{{ t('tasks.comments.delete_button') }}</button></div>
       </form>
@@ -29,7 +29,7 @@
   {% for c in comments %}{{ comment(c) }}{% endfor %}
   {% if not comments_total %}<p class="hint">{{ t('tasks.comments.none') }}</p>{% endif %}
   {% if can_comment %}
-  <form method="post" action="{{ comments_action }}">
+  <form method="post" action="{{ comments_action }}" data-nav-hash="comments">
     {% if comment_error %}<p class="error" id="comment-error" role="alert">{{ t(comment_error) }}</p>{% endif %}
     <p class="field">
       <label>{{ t('tasks.comments.label') }}

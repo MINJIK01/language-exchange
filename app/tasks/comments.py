@@ -19,6 +19,8 @@ def normalize_comment(raw: str) -> str:
     text = unicodedata.normalize("NFC", raw).replace("\r\n", "\n").replace("\t", " ").strip()
     if not 1 <= len(text) <= BODY_MAX_LENGTH:
         raise InvalidComment(raw)
+    if not any(not c.isspace() and unicodedata.category(c) != "Cf" for c in text):
+        raise InvalidComment(raw)
     if any(unicodedata.category(c) == "Cc" and c != "\n" for c in text):
         raise InvalidComment(raw)
     return text

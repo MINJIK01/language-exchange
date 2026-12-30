@@ -50,7 +50,7 @@ def test_comments_listed_oldest_first_with_count(world):
     assert "가온" in html and "나래" in html
 
 
-@pytest.mark.parametrize("body", ["", "   \n ", "a" * 501, "a\x01b"])
+@pytest.mark.parametrize("body", ["", "   \n ", "a" * 501, "a\x01b", "\u200b\u200b"])
 def test_invalid_comment_keeps_text(world, db, body):
     owner, _, _, sid, tid = world
     r = _post(owner, sid, tid, body)

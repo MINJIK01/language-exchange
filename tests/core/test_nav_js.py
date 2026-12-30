@@ -51,6 +51,7 @@ const win = { location, fetch: () => {}, addEventListener: (n, f) => (handlers[n
 if (cfg.entries) {
   win.navigation = { entries: () => cfg.entries.map((url) => ({ url })), currentEntry: { index: cfg.entries.length - 1 } };
 }
+win.URLSearchParams = URLSearchParams; win.FormData = function () {};
 global.window = win; global.location = location; global.URL = URL; global.URLSearchParams = URLSearchParams;
 global.FormData = function () {};
 global.history = { go: (n) => log.push(["go", n]), replaceState() {} };
@@ -68,7 +69,17 @@ if (cfg.click) {
   handlers.dclick({ target: { closest: () => a }, defaultPrevented: false, button: 0, preventDefault() {} });
 }
 if (cfg.pageshow) handlers.pageshow({ persisted: !!cfg.persisted });
-console.log(JSON.stringify({ log, store }));
+if (cfg.submit) {
+  global.fetch = () => Promise.resolve({ redirected: true, url: cfg.submit.resUrl });
+  const form = {
+    method: "post", target: "", enctype: "application/x-www-form-urlencoded", dataset: {},
+    matches: () => true, hasAttribute: () => false, querySelector: () => null,
+    querySelectorAll: () => ({ forEach() {} }),
+    getAttribute: (n) => (n === "action" ? cfg.submit.action : n === "data-nav-hash" ? cfg.submit.hash || null : null),
+  };
+  handlers.dsubmit({ target: form, defaultPrevented: false, preventDefault() {} });
+}
+setTimeout(() => console.log(JSON.stringify({ log, store })), 20);
 """
 
 
@@ -158,3 +169,20 @@ def test_saved_query_is_cleared_but_other_queries_kept():
     assert "history.replaceState" in JS
     assert 'searchParams.delete("saved")' in JS
     assert "location.search = " not in JS
+
+
+def test_form_hash_is_restored_and_hash_only_change_reloads():
+    here = "http://t/subjects/1/tasks/2"
+    r = run_nav(
+        here=here,
+        submit={"action": here + "/comments", "resUrl": here, "hash": "comments"},
+    )
+    assert r["log"] == [["replace", here + "#comments"], ["reload"]]
+
+
+def test_form_without_hash_goes_to_response_url():
+    r = run_nav(
+        here="http://t/subjects/1/tasks/2",
+        submit={"action": "http://t/x", "resUrl": "http://t/subjects/1?saved=1"},
+    )
+    assert r["log"] == [["replace", "http://t/subjects/1?saved=1"]]
