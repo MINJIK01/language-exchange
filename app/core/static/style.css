@@ -1262,3 +1262,54 @@ form:has(input[name="repeat"]:checked) .range-part,
 .comment-delete[open] {
   flex-basis: 100%;
 }
+
+.question-box {
+  margin: 0 0 12px;
+}
+
+.question-label {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+
+.question-body {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--tag-green-bg);
+  color: var(--tag-green-fg);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.btn-done {
+  gap: 6px;
+  min-height: 50px;
+  font-size: 1.0625rem;
+}
+
+.btn-done .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--green);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.card-foot .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}

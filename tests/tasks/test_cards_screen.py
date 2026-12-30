@@ -70,7 +70,7 @@ def test_card_order_follows_whether_my_card_needs_me(login_as, db, fixed_clock, 
     writer.get(f"/subjects/{sid}/tasks/{tid}")
     submit(db, aid)
     page = other.get(f"/subjects/{sid}/tasks/{tid}").text
-    mine = page.index("내가 제출한 글")
+    mine = page.index("다 했어요")
     waiting = page.index("formaction")
     assert mine < waiting
     other_aid = db.execute(

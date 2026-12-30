@@ -777,6 +777,7 @@ def _question_page(
     question: str,
     error: str | None = None,
     status: int = 200,
+    locked: bool = False,
 ) -> HTMLResponse:
     context = {
         "nav": "subjects",
@@ -784,6 +785,8 @@ def _question_page(
         "task": task,
         "question": question,
         "error": error,
+        "locked": locked,
+        "due": date.fromisoformat(str(task["due_date"])),
     }
     return render(request, "tasks/question.html", context, status)
 
@@ -809,7 +812,7 @@ def question_form(request: Request, task_id: str, access: Writable, db: Db) -> H
     _, task = _helper_task(db, access, task_id)
     if manage.has_submissions(db, int(task["id"])):
         return _question_page(
-            request, access, task, str(task["question"] or ""), "tasks.error.question_locked", 409
+            request, access, task, str(task["question"] or ""), None, 409, locked=True
         )
     return _question_page(request, access, task, str(task["question"] or ""))
 
@@ -836,7 +839,9 @@ def question_save(
     except service.InvalidQuestion:
         return _question_page(request, access, task, question, "tasks.error.question", 400)
     except manage.QuestionLocked:
-        return _question_page(request, access, task, question, "tasks.error.question_locked", 409)
+        return _question_page(
+            request, access, task, str(task["question"] or ""), None, 409, locked=True
+        )
     return RedirectResponse(
         f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=edited", status_code=303
     )

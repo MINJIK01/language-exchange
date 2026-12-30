@@ -336,9 +336,11 @@ edit = "修改"
 delete = "删除"
 
 [tasks.question]
-attach = "+ 添加问题"
-change = "+ 修改问题"
+attach = "添加问题"
+change = "修改问题"
 title = "添加问题"
+change_title = "修改问题"
+due = "截止 {date}"
 hint = "清空后保存会删除问题。已有人提交后不能再修改。"
 
 [tasks.edit]
@@ -367,6 +369,7 @@ title = "我的提交"
 body = "提交的内容"
 link = "链接（可选）"
 button = "提交"
+change_answer = "修改回答后重新提交"
 resubmit = "重新提交"
 past = "以前的提交"
 link_open = "打开链接"

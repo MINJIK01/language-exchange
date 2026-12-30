@@ -186,7 +186,8 @@ def test_question_shown_and_wraps(world, db):
     _, learner, sid, tid = world
     _ask(db, tid, "가" * 200)
     page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
-    assert "질문: " + "가" * 200 in page and "가온의 질문" in page
+    assert "가" * 200 in page and "가온의 질문" in page
+    assert "질문: " not in page
     assert "overflow-wrap: anywhere" in learner.get("/static/style.css").text
 
 
@@ -196,3 +197,31 @@ def test_waiting_resubmit_is_inside_fold(world, db):
     page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
     form = page[page.index("<details", page.index('action="/subjects')) :]
     assert "다시 제출하기" in form and ">다 했어요<" not in page
+
+
+def test_first_submit_hides_mine_title_and_has_done_button_with_note_fold(world, db):
+    _, learner, sid, tid = world
+    page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "내가 제출한 글" not in page and "아직 제출한 글이 없어요." not in page
+    form = page[page.index('<form id="submit-form"') :]
+    assert form.index("다 했어요") < form.index("글이나 링크도 남기기") < form.index("제출하기")
+    assert 'form="submit-form"' in form
+    r = learner.post(
+        f"/subjects/{sid}/tasks/{tid}/submit", data={"body": "펼친 글"}, follow_redirects=False
+    )
+    assert r.status_code == 303 and _rows(db)[0]["body"] == "펼친 글"
+
+
+def test_question_box_and_reviewer_still_sees_question(world, db):
+    owner, learner, sid, tid = world
+    _ask(db, tid, "무엇을 했나요?")
+    assert 'class="question-label"' in learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "질문: 무엇을 했나요?" in owner.get(f"/subjects/{sid}/tasks/{tid}").text
+
+
+def test_waiting_with_question_folds_resubmit(world, db):
+    _, learner, sid, tid = world
+    _ask(db, tid, "무엇을 했나요?")
+    _submit(learner, sid, tid, "답")
+    page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert '<details class="fold field">' in page and "답 고쳐서 다시 제출하기" in page
