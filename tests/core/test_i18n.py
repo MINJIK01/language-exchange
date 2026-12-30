@@ -187,14 +187,12 @@ def test_main_screens_in_english_have_no_hangul_or_han(client, login_as, db, fix
         (f"/subjects/{sid}/manage", 200),
         (f"/subjects/{sid}/tasks/new", 200),
         (f"/subjects/{sid}/tasks/{tid}", 200),
-        ("/tasks", None),
+        ("/tasks", 200),
         ("/me", 200),
         ("/no-such-page", 404),
     ]
     for path, status in paths:
         r = me.get(path)
-        if status is None:
-            continue
         assert r.status_code == status, path
         assert not FOREIGN.search(_strip_language_names(r.text)), path
     assert "Due Wed" in me.get(f"/subjects/{sid}/tasks/{tid}").text

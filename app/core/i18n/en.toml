@@ -210,7 +210,7 @@ body = "The link has ended or been turned off. Ask the person who invited you fo
 
 [tasks.tag]
 redo = "Redo"
-submitted = "Submitted"
+submitted = "In review"
 approved = "Approved"
 missed = "Missed"
 not_submitted = "Not submitted"
