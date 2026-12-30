@@ -39,6 +39,7 @@ body {
     "PingFang SC", "Microsoft YaHei", sans-serif;
   line-height: 1.5;
   overflow-wrap: anywhere;
+  overflow-x: hidden;
 }
 
 body.has-nav main {
@@ -345,6 +346,8 @@ form .btn-danger {
   border-radius: 14px;
   font-size: 0.875rem;
   max-width: 100%;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tag svg {

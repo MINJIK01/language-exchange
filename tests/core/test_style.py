@@ -164,3 +164,32 @@ def test_tabs_current_is_green():
     body = rule('.tabs a[aria-current="page"]')
     assert "color: var(--green)" in body
     assert "border-bottom-color: var(--green)" in body
+
+
+def test_tags_do_not_wrap_and_body_does_not_scroll_sideways():
+    tag_rules = re.findall(r"(?m)^\.tag\s*\{([^}]*)\}", CSS)
+    assert any("white-space: nowrap" in r and "flex-shrink: 0" in r for r in tag_rules)
+    assert "overflow-x: hidden" in rule("body")
+    assert "overflow-wrap: anywhere" in rule("body")
+    assert "max-width: 640px" in rule("main")
+
+
+def test_remaining_screens_use_card_structure():
+    names = [
+        "app/auth/templates/auth/login.html",
+        "app/auth/templates/auth/join.html",
+        "app/subjects/templates/invite/page.html",
+        "app/subjects/templates/subjects/new.html",
+        "app/subjects/templates/subjects/manage.html",
+        "app/subjects/templates/subjects/manage_confirm.html",
+        "app/goals/templates/goals/form.html",
+        "app/tasks/templates/tasks/new.html",
+        "app/tasks/templates/tasks/edit.html",
+        "app/tasks/templates/tasks/delete.html",
+        "app/core/templates/error.html",
+    ]
+    for name in names:
+        text = (ROOT / name).read_text()
+        assert "{% call card() %}" in text, name
+        assert "card-page" in text, name
+        assert '{% include "_back.html" %}' not in text, name

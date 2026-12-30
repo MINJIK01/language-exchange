@@ -1,16 +1,21 @@
 {% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
 {% block title %}{{ t('invite.title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
 {% block content %}
   <h1>{{ t('invite.title') }}</h1>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  {% call card() %}
   <p>{{ t('invite.subject') }}: <strong>{{ subject_name }}</strong></p>
   <p>{{ t('invite.role') }}: <span class="tag tag-gray">{{ t(role_key) }}</span></p>
+  {% endcall %}
+  {% call card() %}
   {% if user %}
   <form method="post" action="/invite/{{ token | urlencode }}">
     <button class="btn btn-block" type="submit">{{ t('invite.accept') }}</button>
   </form>
   {% else %}
-  <h2>{{ t('auth.join.title') }}</h2>
+  <h2 class="card-title">{{ t('auth.join.title') }}</h2>
   <form method="post" action="/invite/{{ token | urlencode }}" data-nav-skip>
     <input type="hidden" name="timezone" value="" data-timezone>
     <p class="field">
@@ -30,4 +35,5 @@
   <div class="actions"><a class="btn btn-secondary btn-block" href="/login?next={{ ('/invite/' ~ token) | urlencode }}">{{ t('invite.login') }}</a></div>
   <script src="/static/timezone.js" defer></script>
   {% endif %}
+  {% endcall %}
 {% endblock %}
