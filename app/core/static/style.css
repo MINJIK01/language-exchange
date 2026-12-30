@@ -516,16 +516,31 @@ form .btn-danger {
 
 .group-title {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 6px;
-  margin: 16px 0 8px;
+  margin: 16px 0 6px;
   font-size: 15px;
   font-weight: 700;
+  line-height: 20px;
+}
+
+.group-title.has-action {
+  margin-top: 12px;
 }
 
 .group-title .group-action {
   margin-left: auto;
-  align-self: center;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title-row h1 {
+  min-width: 0;
 }
 
 .group-title .count {
@@ -552,6 +567,20 @@ form .btn-danger {
   display: block;
   font-size: 16px;
   font-weight: 600;
+}
+
+.row-soft {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.row .chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke: var(--soft);
+  stroke-width: 2;
+  fill: none;
 }
 
 .row-sub {
@@ -660,6 +689,11 @@ body.card-page {
 
 body.card-page h1 {
   font-size: 23px;
+}
+
+.card:has(> .row, > details.fold) {
+  padding-top: 3px;
+  padding-bottom: 3px;
 }
 
 .card-head {

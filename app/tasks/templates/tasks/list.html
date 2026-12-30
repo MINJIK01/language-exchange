@@ -1,23 +1,30 @@
 {% extends "base.html" %}
+{% from "_cards.html" import group, card, fold, task_row with context %}
 {% block title %}{{ t('tasks.all.title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
 {% block back %}{% with back_url='/', back_label=t('nav.today') %}{% include "_back.html" %}{% endwith %}{% endblock %}
 {% block content %}
   <h1>{{ t('tasks.all.title') }}</h1>
-  {% for key, rows in (('tasks.all.to_do', to_do), ('tasks.all.submitted', submitted), ('tasks.all.approved', approved)) %}
-  {% if rows %}
-  <h2>{{ t(key) }}</h2>
-  <ul class="list">
-    {% for row in rows %}{% include "tasks/_row.html" %}{% endfor %}
-  </ul>
-  {% endif %}
+  {% for key, rows in sections %}
+  {% call group(t(key), rows | length) %}
+  {% call card() %}{% for r in rows %}{{ task_row(r) }}{% endfor %}{% endcall %}
+  {% endcall %}
   {% endfor %}
-  {% if not to_do and not submitted and not approved %}
-  <div class="empty"><p><strong>{{ t('tasks.all.empty') }}</strong></p></div>
+  {% if done_total %}
+  {% call card() %}
+  <details class="fold"{% if page > 1 %} open{% endif %}>
+    <summary><span>{{ t('subjects.board.done_count', count=done_total) }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    {% for r in done %}{{ task_row(r) }}{% endfor %}
+    {% if page > 1 or has_next %}
+    <div class="actions">
+      {% if page > 1 %}<a class="btn btn-secondary" href="/tasks?page={{ page - 1 }}">{{ t('subjects.board.prev') }}</a>{% endif %}
+      {% if has_next %}<a class="btn btn-secondary" href="/tasks?page={{ page + 1 }}">{{ t('subjects.board.next') }}</a>{% endif %}
+    </div>
+    {% endif %}
+  </details>
+  {% endcall %}
   {% endif %}
-  {% if page > 1 or has_next %}
-  <div class="actions">
-    {% if page > 1 %}<a class="btn btn-secondary" href="/tasks?page={{ page - 1 }}">{{ t('tasks.all.prev') }}</a>{% endif %}
-    {% if has_next %}<a class="btn btn-secondary" href="/tasks?page={{ page + 1 }}">{{ t('tasks.all.next') }}</a>{% endif %}
-  </div>
+  {% if not sections and not done_total %}
+  <div class="empty"><p><strong>{{ t('tasks.all.empty') }}</strong></p></div>
   {% endif %}
 {% endblock %}

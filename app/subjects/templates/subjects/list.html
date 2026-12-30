@@ -1,36 +1,29 @@
 {% extends "base.html" %}
+{% from "_cards.html" import row, card, fold, add_button with context %}
 {% block title %}{{ t('subjects.title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% macro subject_row(s) %}
+{%- set role = t(kind_keys[s['kind']]) if s['kind'] == 'together' else t('subjects.role.line', kind=t(kind_keys[s['kind']]), role=t(s['role_key'])) -%}
+{{ row('/subjects/' ~ s['id'], s['name'], role, s['tag'], chevron=true) }}
+{%- endmacro %}
 {% block content %}
-  <h1>{{ t('subjects.title') }}</h1>
-  <div class="actions"><a class="btn" href="/subjects/new">{{ t('subjects.new.button') }}</a></div>
+  <div class="title-row">
+    <h1>{{ t('subjects.title') }}</h1>
+    {{ add_button('/subjects/new', t('subjects.new.button')) }}
+  </div>
   {% if not active and not archived %}
   <div class="empty">
     <p><strong>{{ t('subjects.empty') }}</strong></p>
   </div>
   {% endif %}
   {% if active %}
-  <ul class="list">
-    {% for s in active %}
-    <li class="list-row subject-row">
-      <a class="subject-link" href="/subjects/{{ s['id'] }}">
-        <span class="subject-name">{{ s['name'] }}</span>
-        <span class="subject-tags"><span class="tag tag-gray">{{ t(kind_keys[s['kind']]) }}</span> <span class="tag tag-gray">{{ t(s['role_key']) }}</span></span>
-      </a>
-    </li>
-    {% endfor %}
-  </ul>
+  {% call card() %}{% for s in active %}{{ subject_row(s) }}{% endfor %}{% endcall %}
   {% endif %}
   {% if archived %}
-  <h2>{{ t('subjects.archived') }}</h2>
-  <ul class="list">
-    {% for s in archived %}
-    <li class="list-row subject-row">
-      <a class="subject-link" href="/subjects/{{ s['id'] }}">
-        <span class="subject-name">{{ s['name'] }}</span>
-        <span class="subject-tags"><span class="tag tag-gray">{{ t(kind_keys[s['kind']]) }}</span> <span class="tag tag-gray">{{ t(s['role_key']) }}</span></span>
-      </a>
-    </li>
-    {% endfor %}
-  </ul>
+  {% call card() %}
+  {% call fold(t('subjects.archived_count', count=archived | length)) %}
+  {% for s in archived %}{{ subject_row(s) }}{% endfor %}
+  {% endcall %}
+  {% endcall %}
   {% endif %}
 {% endblock %}

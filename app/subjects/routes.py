@@ -19,8 +19,9 @@ from app.subjects.access import (
     writable_subject_creator,
 )
 from app.subjects.invite_view import invite_rows
-from app.subjects.overview import list_user_subjects
+from app.subjects.overview import list_user_subjects, subject_counts
 from app.tasks import service as task_service
+from app.tasks.tags import Tag
 from app.tasks.times import local_date
 
 router = APIRouter()
@@ -67,10 +68,27 @@ def role_text(t: Callable[..., str], kind: str, role: str) -> str:
     )
 
 
-def _list_page(request: Request, user: dict[str, Value], db: Database) -> HTMLResponse:
+def _count_tag(now: int, review: int) -> Tag | None:
+    """'지금 할 것 2' first, then '확인해 줄 것 1', else no tag."""
+    if now:
+        return Tag("tag-yellow", "clock", "subjects.tag.now", {"count": now})
+    if review:
+        return Tag("tag-blue", "check", "subjects.tag.review", {"count": review})
+    return None
+
+
+def _list_page(
+    request: Request, user: dict[str, Value], db: Database, clock: Clock
+) -> HTMLResponse:
+    uid = int(user["id"])  # type: ignore[arg-type]
+    counts = subject_counts(db, uid, local_today(clock, str(user["timezone"])))
     rows = [
-        {**row, "role_key": role_label_key(str(row["kind"]), str(row["role"]))}
-        for row in list_user_subjects(db, int(user["id"]))  # type: ignore[arg-type]
+        {
+            **row,
+            "role_key": role_label_key(str(row["kind"]), str(row["role"])),
+            "tag": _count_tag(*counts.get(int(row["id"]), (0, 0))),  # type: ignore[arg-type]
+        }
+        for row in list_user_subjects(db, uid)
     ]
     context = {
         "nav": "subjects",
@@ -190,9 +208,12 @@ def _manage_page(
 
 @router.get("/subjects")
 def subject_list(
-    request: Request, user: User, db: Annotated[Database, Depends(get_db)]
+    request: Request,
+    user: User,
+    db: Annotated[Database, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
 ) -> HTMLResponse:
-    return _list_page(request, user, db)
+    return _list_page(request, user, db, clock)
 
 
 @router.get("/subjects/new")

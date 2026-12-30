@@ -1,4 +1,4 @@
-from datetime import date
+from math import ceil
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
@@ -9,27 +9,46 @@ from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
-from app.tasks import queries
+from app.subjects.board import PAGE_SIZE, parse_page, row_tag
+from app.tasks import buckets
+from app.tasks.queries import Item, load_items
 from app.tasks.service import ensure_assignments
-from app.tasks.tags import compute_tag
+from app.tasks.tags import Tag
 
 router = APIRouter()
 
+# Top to bottom, the same groups as the subject screen; the done group is folded below.
+SECTIONS = tuple(b for b in buckets.BUCKETS if b != buckets.DONE)
 
-def build_rows(rows: list[dict[str, Value]], viewer_id: int, today: date) -> list[dict[str, Value]]:
-    """Add the tag a viewer sees to each query row."""
-    return [
-        {
-            **r,
-            "tag": compute_tag(
-                str(r["status"]),
-                date.fromisoformat(str(r["due_date"])),
-                today,
-                mine=r["assignee_id"] == viewer_id,
-            ),
-        }
-        for r in rows
-    ]
+
+def row_sub(item: Item) -> tuple[str, int]:
+    """Names for the second line ('names · subject') and how many more people there are."""
+    info = item.info
+    if info.bucket not in (buckets.TO_REVIEW, buckets.MISSED_BY_OTHERS):
+        return "", 0
+    return ", ".join(info.waiting_names), info.waiting_more
+
+
+def to_row(item: Item, suffix: str = "") -> dict[str, Value | Tag]:
+    names, more = row_sub(item)
+    return {
+        "href": f"/subjects/{item.subject_id}/tasks/{item.task_id}{suffix}",
+        "title": item.title,
+        "subject": item.subject_name,
+        "names": names,
+        "more": more,
+        "tag": row_tag(item.info),
+    }
+
+
+def rows_of(items: list[Item], bucket: str, suffix: str = "") -> list[dict[str, Value | Tag]]:
+    """Rows of one group, in the order `group_tasks` sorts them."""
+    group = [i for i in items if i.info.bucket == bucket]
+    if bucket == buckets.DONE:
+        group.sort(key=lambda i: (i.info.view.completed_at, i.task_id), reverse=True)  # type: ignore[union-attr]
+    else:
+        group.sort(key=lambda i: (i.info.view.due_date, i.task_id))  # type: ignore[union-attr]
+    return [to_row(i, suffix) for i in group]
 
 
 @router.get("/tasks")
@@ -41,17 +60,19 @@ def all_tasks(
     page: str = "1",
 ) -> HTMLResponse:
     uid = int(user["id"])  # type: ignore[arg-type]
-    number = int(page) if page.isascii() and page.isdigit() and 0 < int(page) < 10**6 else 1
     ensure_assignments(db, clock, uid)
-    today = local_today(clock, str(user["timezone"]))
-    approved, has_next = queries.list_approved(db, uid, number)
+    items = load_items(db, uid, local_today(clock, str(user["timezone"])))
+    sections = [(b, rows_of(items, b)) for b in SECTIONS]
+    done = rows_of(items, buckets.DONE)
+    number = min(parse_page(page), max(1, ceil(len(done) / PAGE_SIZE)))
+    start = (number - 1) * PAGE_SIZE
     context = {
         "nav": "today",
         "user": user,
-        "to_do": build_rows(queries.list_to_do(db, uid), uid, today),
-        "submitted": build_rows(queries.list_submitted(db, uid), uid, today),
-        "approved": build_rows(approved, uid, today),
+        "sections": [(f"subjects.bucket.{b}", rows) for b, rows in sections if rows],
+        "done": done[start : start + PAGE_SIZE],
+        "done_total": len(done),
         "page": number,
-        "has_next": has_next,
+        "has_next": len(done) > start + PAGE_SIZE,
     }
     return render(request, "tasks/list.html", context)
