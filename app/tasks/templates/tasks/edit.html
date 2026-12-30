@@ -24,6 +24,21 @@
       </label>
       {% if locked %}<span class="hint">{{ t('tasks.edit.due_locked') }}</span>{% endif %}
     </p>
+    {% if question_locked %}
+    <p class="field">
+      <strong>{{ t('tasks.field.question') }}</strong><br>
+      {% if question %}<span>{{ question }}</span>{% endif %}
+      <span class="hint">{{ t('tasks.error.question_locked') }}</span>
+    </p>
+    {% else %}
+    <input type="hidden" name="question_field" value="1">
+    <p class="field">
+      <label>{{ t('tasks.field.question') }}
+        <input class="input" type="text" name="question" value="{{ question }}" maxlength="200" autocomplete="off" placeholder="{{ t('tasks.field.question_placeholder') }}">
+      </label>
+      <span class="hint">{{ t('tasks.field.question_hint') }}</span>
+    </p>
+    {% endif %}
     {% endcall %}
     {% if goal %}
     {% call card() %}

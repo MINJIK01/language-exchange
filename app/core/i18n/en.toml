@@ -246,6 +246,9 @@ submit = "Add"
 title = "Title"
 description = "Description"
 due = "Due date"
+question = "Question to answer when submitting (optional)"
+question_hint = "Leave it empty and people can submit by just tapping \"Done\"."
+question_placeholder = "e.g. Which sentence stayed with you most?"
 
 [tasks.error]
 body = "Use 1 to 5000 characters for what you submit. It may contain characters you can't use."
@@ -257,6 +260,8 @@ due_locked = "You can't change the due date of a task that is past due."
 has_submissions = "A task that someone has submitted can't be deleted."
 range = "Start and end must be numbers from 1 to the total, and the end can not be before the start. You can not enter only a start."
 range_locked = "A task that someone has submitted can't have its range changed."
+question = "Use 1 to 200 characters for the question. It may contain characters you can't use, such as invisible characters or line breaks."
+question_locked = "The question can't be changed once someone has submitted."
 
 [tasks.range]
 show = "{start}~{end} {unit}"

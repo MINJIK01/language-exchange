@@ -3,7 +3,7 @@
 import unicodedata
 from datetime import date
 
-from app.auth.service import get_user, normalize_name
+from app.auth.service import InvalidName, get_user, normalize_name, normalize_name_lenient
 from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.subjects.service import _EMOJI_PARTS, SubjectNotFound, get_subject
@@ -11,6 +11,7 @@ from app.tasks.ranges import resolve_new
 
 TITLE_MAX_LENGTH = 80
 DESCRIPTION_MAX_LENGTH = 2000
+QUESTION_MAX_LENGTH = 200
 
 # Leaving, being removed or no longer being a learner hides a person's unconfirmed
 # assignments from lists.
@@ -27,6 +28,10 @@ class InvalidDescription(ValueError):
     """The description is too long or has control characters."""
 
 
+class InvalidQuestion(ValueError):
+    """The question is too long or has characters a title may not have."""
+
+
 class InvalidDueDate(ValueError):
     """The due date is missing, before today or more than a year away."""
 
@@ -34,6 +39,16 @@ class InvalidDueDate(ValueError):
 def normalize_title(raw: str) -> str:
     """Subject-name rules, up to 80 characters; raise InvalidName."""
     return normalize_name(raw, TITLE_MAX_LENGTH, _EMOJI_PARTS)
+
+
+def normalize_question(raw: str | None) -> str | None:
+    """Title rules up to 200 characters; blank means no question (None). Raise InvalidQuestion."""
+    if not normalize_name_lenient(raw or ""):
+        return None
+    try:
+        return normalize_name(raw or "", QUESTION_MAX_LENGTH, _EMOJI_PARTS)
+    except InvalidName as error:
+        raise InvalidQuestion(raw) from error
 
 
 def normalize_description(raw: str) -> str:
@@ -69,6 +84,7 @@ def create_task(
     due_date: date | None,
     range_start: int | None = None,
     range_end: int | None = None,
+    question: str | None = None,
 ) -> dict[str, Value]:
     """Create a task and an assignment for every current learner in one batch.
 
@@ -77,6 +93,7 @@ def create_task(
     """
     clean_title = normalize_title(title)
     clean_description = normalize_description(description)
+    clean_question = normalize_question(question)
     user = get_user(db, user_id)
     if user is None:
         raise SubjectNotFound(user_id)
@@ -88,8 +105,8 @@ def create_task(
         [
             (
                 "INSERT INTO tasks (subject_id, created_by, title, description, due_date,"
-                " created_at, goal_id, range_start, range_end)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
+                " created_at, goal_id, range_start, range_end, question)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
                 (
                     subject_id,
                     user_id,
@@ -100,6 +117,7 @@ def create_task(
                     goal_id,
                     start,
                     end,
+                    clean_question,
                 ),
             ),
             (

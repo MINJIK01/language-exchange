@@ -50,6 +50,7 @@ def _new_page(
     status: int = 200,
     range_start: str = "",
     range_end: str = "",
+    question: str = "",
 ) -> HTMLResponse:
     suggestion = ranges.suggested_start(db, int(access.subject["id"]))  # type: ignore[arg-type]
     context = {
@@ -63,6 +64,7 @@ def _new_page(
         "suggested_start": suggestion[1] if suggestion else None,
         "range_start": range_start,
         "range_end": range_end,
+        "question": question,
     }
     return render(request, "tasks/new.html", context, status)
 
@@ -84,6 +86,7 @@ def create(
     due_date: Annotated[str, Form()] = "",
     range_start: Annotated[str, Form()] = "",
     range_end: Annotated[str, Form()] = "",
+    question: Annotated[str, Form()] = "",
 ) -> Response:
     try:
         due = date.fromisoformat(due_date) if due_date.isascii() else None
@@ -100,11 +103,14 @@ def create(
             due,
             ranges.parse_number(range_start),
             ranges.parse_number(range_end),
+            question,
         )
     except InvalidName:
         key = "tasks.error.title"
     except service.InvalidDescription:
         key = "tasks.error.description"
+    except service.InvalidQuestion:
+        key = "tasks.error.question"
     except service.InvalidDueDate:
         key = "tasks.error.due"
     except ranges.InvalidRange:
@@ -115,7 +121,17 @@ def create(
         url = f"/subjects/{access.subject['id']}/tasks/{task['id']}?saved=created"
         return RedirectResponse(url, status_code=303)
     return _new_page(
-        request, access, title, description, due_date, db, key, 400, range_start, range_end
+        request,
+        access,
+        title,
+        description,
+        due_date,
+        db,
+        key,
+        400,
+        range_start,
+        range_end,
+        question,
     )
 
 
@@ -374,9 +390,11 @@ def _edit_page(
     error: str | None = None,
     status: int = 200,
     range_values: tuple[str, str] | None = None,
+    question: str | None = None,
 ) -> HTMLResponse:
+    can_delete = not manage.has_submissions(db, int(task["id"]))
     goal = None
-    if task["goal_id"] is not None and not manage.has_submissions(db, int(task["id"])):
+    if task["goal_id"] is not None and can_delete:
         rows = db.execute("SELECT * FROM subject_goals WHERE id = ?", (task["goal_id"],)).rows
         goal = rows[0] if rows and rows[0]["total"] else None
     suggested = task["range_start"] or (
@@ -396,7 +414,9 @@ def _edit_page(
         "due_date": due_date,
         "locked": locked,
         "error": error,
-        "can_delete": not manage.has_submissions(db, int(task["id"])),
+        "can_delete": can_delete,
+        "question": (task["question"] or "") if question is None or not can_delete else question,
+        "question_locked": not can_delete,
     }
     return render(request, "tasks/edit.html", context, status)
 
@@ -430,6 +450,8 @@ def edit(
     range_fields: Annotated[str | None, Form()] = None,
     range_start: Annotated[str, Form()] = "",
     range_end: Annotated[str, Form()] = "",
+    question_field: Annotated[str | None, Form()] = None,
+    question: Annotated[str, Form()] = "",
 ) -> Response:
     parsed, task = _own_task(db, access, task_id)
     locked = manage.due_is_locked(task, _today(clock, access))
@@ -450,11 +472,17 @@ def edit(
             range_fields is not None,
             ranges.parse_number(range_start),
             ranges.parse_number(range_end),
+            question,
+            question_field is not None,
         )
     except InvalidName:
         key = "tasks.error.title"
     except service.InvalidDescription:
         key = "tasks.error.description"
+    except service.InvalidQuestion:
+        key = "tasks.error.question"
+    except manage.QuestionLocked:
+        key = "tasks.error.question_locked"
     except service.InvalidDueDate:
         key = "tasks.error.due"
     except manage.DueDateLocked:
@@ -471,7 +499,7 @@ def edit(
     shown_due = str(task["due_date"]) if locked else due_date
     values = (range_start, range_end)
     return _edit_page(
-        request, access, task, title, description, shown_due, locked, db, key, 400, values
+        request, access, task, title, description, shown_due, locked, db, key, 400, values, question
     )
 
 

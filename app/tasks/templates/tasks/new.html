@@ -23,6 +23,12 @@
         <input class="input" type="date" name="due_date" value="{{ due_date }}" required>
       </label>
     </p>
+    <p class="field">
+      <label>{{ t('tasks.field.question') }}
+        <input class="input" type="text" name="question" value="{{ question }}" maxlength="200" autocomplete="off" placeholder="{{ t('tasks.field.question_placeholder') }}">
+      </label>
+      <span class="hint">{{ t('tasks.field.question_hint') }}</span>
+    </p>
     {% endcall %}
     {% if goal %}
     {% call card() %}
