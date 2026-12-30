@@ -1,0 +1,130 @@
+from datetime import UTC, date, datetime
+
+from app.core.clock import FixedClock, local_today
+from app.tasks.buckets import (
+    DONE,
+    LATER,
+    MISSED_BY_OTHERS,
+    NOW,
+    THIS_WEEK,
+    TO_REVIEW,
+    WAITING,
+    Person,
+    TaskView,
+    bucket_of,
+    describe,
+    group_tasks,
+    week_end,
+)
+
+WED = date(2026, 12, 30)
+SUN = date(2027, 1, 3)
+MON = date(2027, 1, 4)
+
+
+def view(due=WED, mine="todo", others=(), can_review=False, tid=1, done=""):
+    return TaskView(tid, due, mine, tuple(others), can_review, done)
+
+
+def test_now_for_my_todo_due_today_missed_or_redo():
+    assert bucket_of(view(due=WED), WED) == NOW
+    assert bucket_of(view(due=date(2026, 12, 20)), WED) == NOW
+    assert bucket_of(view(due=MON, mine="redo"), WED) == NOW
+
+
+def test_to_review():
+    task = view(mine=None, can_review=True, others=[Person("가온", "submitted")])
+    assert bucket_of(task, WED) == TO_REVIEW
+
+
+def test_missed_by_others():
+    task = view(due=date(2026, 12, 28), mine=None, others=[Person("가온", "todo")])
+    assert bucket_of(task, WED) == MISSED_BY_OTHERS
+
+
+def test_this_week_and_later():
+    assert bucket_of(view(due=date(2026, 12, 31)), WED) == THIS_WEEK
+    assert bucket_of(view(due=date(2027, 1, 10)), WED) == LATER
+
+
+def test_waiting():
+    assert bucket_of(view(due=date(2026, 12, 31), mine="submitted"), WED) == WAITING
+
+
+def test_done():
+    assert bucket_of(view(mine="approved"), WED) == DONE
+    assert bucket_of(view(mine=None, others=[Person("가온", "approved")]), WED) == DONE
+
+
+def test_first_matching_group_wins():
+    task = view(
+        mine="redo",
+        can_review=True,
+        others=[Person("가온", "submitted"), Person("나래", "todo")],
+        due=date(2026, 12, 20),
+    )
+    assert bucket_of(task, WED) == NOW
+    task = view(
+        mine=None,
+        can_review=True,
+        due=date(2026, 12, 20),
+        others=[Person("가온", "submitted"), Person("나래", "todo")],
+    )
+    assert bucket_of(task, WED) == TO_REVIEW
+
+
+def test_sunday_is_this_week_monday_is_later():
+    assert week_end(WED) == SUN
+    assert week_end(SUN) == SUN
+    assert week_end(MON) == date(2027, 1, 10)
+    assert bucket_of(view(due=SUN), WED) == THIS_WEEK
+    assert bucket_of(view(due=MON), WED) == LATER
+
+
+def test_different_time_zones_give_different_groups():
+    clock = FixedClock(datetime(2026, 12, 30, 20, 0, tzinfo=UTC))
+    seoul = local_today(clock, "Asia/Seoul")  # Dec 31
+    la = local_today(clock, "America/Los_Angeles")  # Dec 30
+    task = view(due=date(2026, 12, 31))
+    assert bucket_of(task, seoul) == NOW
+    assert bucket_of(task, la) == THIS_WEEK
+
+
+def test_without_my_assignment_due_today_is_this_week():
+    task = view(mine=None, due=WED, others=[Person("가온", "todo")])
+    assert bucket_of(task, WED) == THIS_WEEK
+
+
+def test_together_without_review_rights_waits_in_this_week():
+    task = view(mine="todo", due=SUN, others=[Person("가온", "submitted")])
+    assert bucket_of(task, WED) == THIS_WEEK
+
+
+def test_review_row_values_two_names_and_more():
+    others = [Person("가온", "submitted"), Person("나래", "submitted"), Person("다솜", "submitted")]
+    info = describe(view(mine=None, can_review=True, others=others), WED)
+    assert info.submitted_count == 3
+    assert info.waiting_names == ("가온", "나래")
+    assert info.waiting_more == 1
+    assert info.tag.key == "tasks.tag.submitted"
+
+
+def test_missed_row_names():
+    others = [Person("가온", "todo"), Person("나래", "approved")]
+    info = describe(view(mine=None, due=date(2026, 12, 1), others=others), WED)
+    assert info.waiting_names == ("가온",)
+    assert info.waiting_more == 0
+    assert info.tag.key == "tasks.tag.missed"
+
+
+def test_sorting_due_first_and_done_latest_first():
+    tasks = [
+        view(due=date(2027, 1, 20), tid=1),
+        view(due=date(2027, 1, 10), tid=2),
+        view(mine="approved", tid=3, done="2026-12-01T00:00:00+00:00"),
+        view(mine="approved", tid=4, done="2026-12-20T00:00:00+00:00"),
+    ]
+    groups = group_tasks(tasks, WED)
+    assert [r.view.task_id for r in groups[LATER]] == [2, 1]
+    assert [r.view.task_id for r in groups[DONE]] == [4, 3]
+    assert groups[NOW] == []
