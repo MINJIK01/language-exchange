@@ -143,6 +143,7 @@ learner = "학생"
 invalid = "지원하지 않는 역할이에요."
 
 [subjects.saved]
+recurrence_created = "반복을 만들었어요."
 created = "과목을 만들었어요."
 task_deleted = "할 일을 지웠어요."
 rename = "이름을 바꿨어요."
@@ -267,6 +268,28 @@ range = "시작과 끝은 1 이상 전체 양 이하의 숫자로, 끝은 시작
 range_locked = "누군가 제출한 할 일은 범위를 바꿀 수 없어요."
 question = "질문은 1자 이상 200자 이하로 적어 주세요. 보이지 않는 글자나 줄바꿈 같은 쓸 수 없는 글자가 있을 수 있어요."
 question_locked = "누군가 제출한 할 일은 질문을 바꿀 수 없어요."
+repeat_no_weekdays = "요일을 하나 이상 골라 주세요."
+repeat_start = "시작일은 오늘이거나 그 이후여야 해요."
+repeat_end = "끝나는 날은 시작일과 같거나 그 이후여야 해요."
+repeat_amount = "한 번에 하는 양은 1 이상의 숫자여야 하고, 최종 목표에 전체 양이 있어야 해요."
+repeat_too_many = "한 과목에서 도는 반복은 20개까지예요. 멈추거나 끝난 반복은 세지 않아요."
+
+[tasks.repeat]
+toggle = "반복"
+toggle_hint = "고른 요일마다 할 일이 생겨요."
+weekdays = "요일"
+start = "시작일"
+end = "끝나는 날 (선택)"
+amount = "한 번에 ({unit}, 선택)"
+amount_hint = "목표 날짜까지 끝내려면 한 번에 {amount} {unit}이에요. 비우면 양 없이 반복해요."
+amount_hint_empty = "비우면 양 없이 반복해요."
+day0 = "월"
+day1 = "화"
+day2 = "수"
+day3 = "목"
+day4 = "금"
+day5 = "토"
+day6 = "일"
 
 [tasks.range]
 show = "{start}~{end}{unit}"

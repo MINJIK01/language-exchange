@@ -18,9 +18,9 @@
         <textarea class="input" name="description" rows="5" maxlength="2000">{{ description }}</textarea>
       </label>
     </p>
-    <p class="field">
+    <p class="field due-field">
       <label>{{ t('tasks.field.due') }}
-        <input class="input" type="date" name="due_date" value="{{ due_date }}" required>
+        <input class="input" type="date" name="due_date" value="{{ due_date }}">
       </label>
     </p>
     <p class="field">
@@ -29,6 +29,42 @@
       </label>
       <span class="hint">{{ t('tasks.field.question_hint') }}</span>
     </p>
+    <p class="field repeat-toggle">
+      <label class="check"><input type="checkbox" name="repeat" value="1" {% if repeat and repeat['on'] %}checked{% endif %}>
+        <span>{{ t('tasks.repeat.toggle') }}</span>
+      </label>
+      <span class="hint">{{ t('tasks.repeat.toggle_hint') }}</span>
+    </p>
+    <div class="repeat-fields">
+      <fieldset class="field days">
+        <legend>{{ t('tasks.repeat.weekdays') }}</legend>
+        <div class="day-row">
+          {% for i, letter, name in [(0, t('tasks.repeat.day0'), t('date.weekday.w0')), (1, t('tasks.repeat.day1'), t('date.weekday.w1')), (2, t('tasks.repeat.day2'), t('date.weekday.w2')), (3, t('tasks.repeat.day3'), t('date.weekday.w3')), (4, t('tasks.repeat.day4'), t('date.weekday.w4')), (5, t('tasks.repeat.day5'), t('date.weekday.w5')), (6, t('tasks.repeat.day6'), t('date.weekday.w6'))] %}
+          <label class="day"><input type="checkbox" name="weekdays" value="{{ i }}" {% if repeat and i in repeat['days'] %}checked{% endif %}>
+            <span aria-label="{{ name }}">{{ letter }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <p class="field">
+        <label>{{ t('tasks.repeat.start') }}
+          <input class="input" type="date" name="start_date" value="{{ repeat['start'] if repeat else '' }}">
+        </label>
+      </p>
+      <p class="field">
+        <label>{{ t('tasks.repeat.end') }}
+          <input class="input" type="date" name="end_date" value="{{ repeat['end'] if repeat else '' }}">
+        </label>
+      </p>
+      {% if goal %}
+      <p class="field">
+        <label>{{ t('tasks.repeat.amount', unit=goal['unit']) }}
+          <input class="input" type="text" inputmode="numeric" name="per_amount" value="{{ repeat['amount'] if repeat else '' }}" maxlength="9" autocomplete="off">
+        </label>
+        <span class="hint">{% if repeat and repeat['suggested'] %}{{ t('tasks.repeat.amount_hint', amount=repeat['suggested'], unit=goal['unit']) }}{% else %}{{ t('tasks.repeat.amount_hint_empty') }}{% endif %}</span>
+      </p>
+      {% endif %}
+    </div>
     {% endcall %}
     {% if goal %}
     {% call card() %}
