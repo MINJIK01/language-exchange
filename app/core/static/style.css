@@ -508,14 +508,12 @@ form .btn-danger {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-bottom: 10px;
 }
 
 .title-row h1 {
   min-width: 0;
-}
-
-.title-row {
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 
 .group-title .count {
@@ -663,8 +661,12 @@ details.fold[open] > summary svg {
   left: -14px;
   top: -1px;
   bottom: 0;
-  width: 5px;
-  background: var(--stripe, transparent);
+  width: 14px;
+  background: linear-gradient(
+    to right,
+    var(--stripe, transparent) 5px,
+    transparent 5px
+  );
 }
 
 .row-stripe:first-child::before {
