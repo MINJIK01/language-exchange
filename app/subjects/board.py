@@ -1,8 +1,8 @@
 """The task groups of the subject screen, built for one viewer."""
 
 from dataclasses import dataclass
-from math import ceil
 from datetime import date
+from math import ceil
 
 from app.core.db import Database
 from app.subjects.access import SubjectAccess

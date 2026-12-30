@@ -67,6 +67,8 @@ def test_done_paging(login_as, db, fixed_clock):
     assert f"/subjects/{sid}?page=2" in text
     second = c.get(f"/subjects/{sid}?page=2").text
     assert second.count('class="row"') == 1 and f"/subjects/{sid}?page=1" in second
+    last = c.get(f"/subjects/{sid}?page=999").text
+    assert last.count('class="row"') == 1 and "page=998" not in last
 
 
 def test_stranger_is_404_and_archived_has_no_create(login_as, db, fixed_clock):
