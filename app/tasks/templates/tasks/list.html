@@ -7,7 +7,7 @@
   <h1>{{ t('tasks.all.title') }}</h1>
   {% for key, rows in sections %}
   {% call group(t(key), rows | length) %}
-  {% call card() %}{% for r in rows %}{{ task_row(r) }}{% endfor %}{% endcall %}
+  {% call card() %}{% for r in rows %}{{ task_row(r, true) }}{% endfor %}{% endcall %}
   {% endcall %}
   {% endfor %}
   {% if done_total %}

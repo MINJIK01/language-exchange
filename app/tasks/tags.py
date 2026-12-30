@@ -22,11 +22,12 @@ def due_phrase(due_date: date, today: date) -> tuple[str, dict[str, int | Ref]]:
     days = (due_date - today).days
     if days == 0:
         return "tasks.tag.due_today", {}
-    if 0 < days <= 7:
+    if 0 < days < 7:
         return "tasks.tag.due_weekday", {"weekday": Ref(f"date.weekday.w{due_date.weekday()}")}
     return "tasks.tag.due_date", {
         "month": Ref(f"date.month.m{due_date.month}"),
         "day": due_date.day,
+        "weekday": Ref(f"date.weekday_short.w{due_date.weekday()}"),
     }
 
 

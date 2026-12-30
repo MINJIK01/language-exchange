@@ -42,6 +42,14 @@ def render(
             value = date.fromisoformat(value[:10])
         return t("date.month_day", month=Ref(f"date.month.m{value.month}"), day=value.day)
 
+    def month_day_weekday(value: date) -> str:
+        return t(
+            "date.month_day_weekday",
+            month=Ref(f"date.month.m{value.month}"),
+            day=value.day,
+            weekday=Ref(f"date.weekday_short.w{value.weekday()}"),
+        )
+
     def with_ga(name: str) -> str:
         """The name followed by its Korean subject particle; the bare name in other languages."""
         return f"{name}{subject_particle(name)}" if lang == "ko" else name
@@ -49,6 +57,13 @@ def render(
     return request.app.state.templates.TemplateResponse(
         request,
         name,
-        {**(context or {}), "lang": lang, "t": t, "month_day": month_day, "with_ga": with_ga},
+        {
+            **(context or {}),
+            "lang": lang,
+            "t": t,
+            "month_day": month_day,
+            "month_day_weekday": month_day_weekday,
+            "with_ga": with_ga,
+        },
         status_code=status_code,
     )

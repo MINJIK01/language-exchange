@@ -26,7 +26,7 @@ def world(login_as, db, fixed_clock):
 def test_first_card_has_tag_meta_and_edit_link_for_creator(world):
     writer, reviewer, _, sid, tid, _ = world
     page = reviewer.get(f"/subjects/{sid}/tasks/{tid}").text
-    assert "12월 29일까지 · 가온이 만듦" in page
+    assert "12월 29일(화)까지 · 가온이 만듦" in page
     assert f'class="manage-link" href="/subjects/{sid}/tasks/{tid}/edit"' in page
     assert "manage-link" not in writer.get(f"/subjects/{sid}/tasks/{tid}").text
     assert "/delete" not in page

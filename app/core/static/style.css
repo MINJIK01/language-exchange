@@ -11,6 +11,10 @@
   --tag-red-fg: #791f1f;
   --tag-gray-bg: #efefef;
   --tag-gray-fg: #444444;
+  --stripe-yellow: #d6993c;
+  --stripe-red: #cf5b5b;
+  --stripe-blue: #5c8fd6;
+  --stripe-gray: #c3c8c5;
   --bg: #ffffff;
   --text: #1a1a1a;
   --border: #d0d0d0;
@@ -506,10 +510,12 @@ form .btn-danger {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-bottom: 10px;
 }
 
 .title-row h1 {
   min-width: 0;
+  margin-bottom: 0;
 }
 
 .group-title .count {
@@ -602,31 +608,83 @@ details.fold[open] > summary svg {
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
   position: relative;
-  min-height: 38px;
-  padding: 0 14px;
+  min-height: 30px;
+  padding: 0 11px 0 8px;
   border-radius: 999px;
-  background: var(--green);
-  color: var(--on-green);
-  font-size: 0.9375rem;
+  background: var(--tag-green-bg);
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
   text-decoration: none;
 }
 
 .pill::after {
   content: "";
   position: absolute;
-  inset: -3px 0;
+  inset: -7px 0;
+  min-width: 44px;
 }
 
 .pill svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   stroke: currentColor;
   stroke-width: 2;
   fill: none;
 }
+
+.link-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link-all b {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.row-stripe {
+  position: relative;
+}
+
+.row-stripe::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: -1px;
+  bottom: 0;
+  width: 14px;
+  background: linear-gradient(
+    to right,
+    var(--stripe, transparent) 5px,
+    transparent 5px
+  );
+}
+
+.row-stripe:first-child::before {
+  top: -3px;
+  border-top-left-radius: 14px;
+}
+
+.row-stripe:last-child::before {
+  bottom: -3px;
+  border-bottom-left-radius: 14px;
+}
+
+.stripe-yellow { --stripe: var(--stripe-yellow); }
+.stripe-red { --stripe: var(--stripe-red); }
+.stripe-blue { --stripe: var(--stripe-blue); }
+.stripe-gray { --stripe: var(--stripe-gray); }
 
 .btn-card {
   display: flex;
