@@ -113,7 +113,9 @@ def _new_page(
 @router.get("/subjects/{subject_id}/tasks/new")
 def new_form(request: Request, access: Writable, db: Db, clock: Clk) -> HTMLResponse:
     tomorrow = _today(clock, access) + timedelta(days=1)
-    repeat = _repeat_context(db, access, False, set(), tomorrow, tomorrow.isoformat(), "", "", True)
+    repeat = _repeat_context(
+        db, access, False, set(range(7)), tomorrow, tomorrow.isoformat(), "", "", True
+    )
     return _new_page(request, access, "", "", tomorrow.isoformat(), db, repeat=repeat)
 
 

@@ -56,7 +56,7 @@
           <input class="input" type="date" name="end_date" value="{{ repeat['end'] if repeat else '' }}">
         </label>
       </p>
-      {% if goal %}
+      {% if goal and goal['total'] %}
       <p class="field">
         <label>{{ t('tasks.repeat.amount', unit=goal['unit']) }}
           <input class="input" type="text" inputmode="numeric" name="per_amount" value="{{ repeat['amount'] if repeat else '' }}" maxlength="9" autocomplete="off">
@@ -67,6 +67,7 @@
     </div>
     {% endcall %}
     {% if goal %}
+    <div class="range-part">
     {% call card() %}
     <p class="field">
       <label>{{ t('tasks.range.end', total=goal['total'], unit=goal['unit']) }}
@@ -82,6 +83,7 @@
       <span class="hint">{{ t('tasks.range.start_hint') }}</span>
     </details>
     {% endcall %}
+    </div>
     {% endif %}
     <button class="btn btn-block" type="submit">{{ t('tasks.new.submit') }}</button>
   </form>

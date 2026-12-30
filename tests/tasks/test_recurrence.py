@@ -87,6 +87,8 @@ def test_amount_prefilled_and_blank_saves_null(world, db, fixed_clock):
     page = owner.get(f"/subjects/{sid}/tasks/new").text
     # 100 pages over 2026-11-04..2026-11-10 (7 days) is 15 each
     assert 'name="per_amount" value="15"' in page
+    assert page.count('name="weekdays"') == 7 and page.count('name="weekdays" value') == 7
+    assert page.count("checked") >= 7  # every day starts chosen, matching the amount
     assert _post(owner, sid, per_amount="").status_code == 303
     assert _post(owner, sid, per_amount="12").status_code == 303
     rows = db.execute("SELECT per_amount, goal_id FROM task_recurrences ORDER BY id").rows
@@ -101,6 +103,12 @@ def test_invalid_amount(world, db, fixed_clock):
     for bad in ("0", "101", "x"):
         assert _post(owner, sid, per_amount=bad).status_code == 400
     assert _count(db) == 0
+
+
+def test_no_amount_field_without_goal_total(world, db, fixed_clock):
+    owner, _, sid = world
+    _goal(db, fixed_clock, sid, total=None)
+    assert 'name="per_amount"' not in owner.get(f"/subjects/{sid}/tasks/new").text
 
 
 def test_no_prefill_without_target_date(world, db, fixed_clock):

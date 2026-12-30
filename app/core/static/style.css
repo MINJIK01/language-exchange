@@ -1121,6 +1121,7 @@ details.fold.field > summary {
   display: block;
 }
 
+form:has(input[name="repeat"]:checked) .range-part,
 .card:has(input[name="repeat"]:checked) .due-field {
   display: none;
 }
