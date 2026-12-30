@@ -203,6 +203,12 @@ due_weekday_4 = "周五截止"
 due_weekday_5 = "周六截止"
 due_weekday_6 = "周日截止"
 
+[tasks.list]
+title = "任务"
+due = "截止日期"
+count = "{total}人中{submitted}人已提交"
+none = "还没有任务。"
+
 [tasks.new]
 title = "创建任务"
 submit = "创建"

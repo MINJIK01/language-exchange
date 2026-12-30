@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.auth.service import InvalidName
 from app.auth.session import current_user
-from app.core.clock import Clock
+from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
@@ -18,6 +18,7 @@ from app.subjects.access import (
 )
 from app.subjects.invite_view import invite_rows
 from app.subjects.overview import list_user_subjects
+from app.tasks import service as task_service
 
 router = APIRouter()
 
@@ -96,8 +97,16 @@ def _people(access: SubjectAccess, db: Database) -> list[dict[str, Value]]:
 
 
 def _detail_page(
-    request: Request, access: SubjectAccess, db: Database, saved: str | None = None
+    request: Request,
+    access: SubjectAccess,
+    db: Database,
+    clock: Clock,
+    saved: str | None = None,
 ) -> HTMLResponse:
+    subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    if access.member["role"] == "learner" and not access.is_archived:
+        task_service.ensure_assignments(db, clock, int(access.user["id"]), subject_id)  # type: ignore[arg-type]
+    today = local_today(clock, str(access.user["timezone"]))
     context = {
         "nav": "subjects",
         "kind_keys": KIND_KEYS,
@@ -106,6 +115,7 @@ def _detail_page(
         "subject": access.subject,
         "user": access.user,
         "members": _people(access, db),
+        "tasks": task_service.list_subject_tasks(db, subject_id, today),
         "my_role_key": role_label_key(str(access.subject["kind"]), str(access.member["role"])),
         "saved": saved,
     }
@@ -196,9 +206,10 @@ def detail(
     request: Request,
     access: Annotated[SubjectAccess, Depends(subject_member)],
     db: Annotated[Database, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
     saved: str | None = None,
 ) -> HTMLResponse:
-    return _detail_page(request, access, db, saved if saved in SAVED else None)
+    return _detail_page(request, access, db, clock, saved if saved in SAVED else None)
 
 
 @router.get("/subjects/{subject_id}/manage")

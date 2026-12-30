@@ -2,12 +2,28 @@
 {% block title %}{{ subject['name'] }} - {{ t('app.name') }}{% endblock %}
 {% block content %}
   <h1>{{ subject['name'] }}</h1>
+  {% if not access.is_archived %}
+  <p><a class="btn" href="/subjects/{{ subject['id'] }}/tasks/new">{{ t('tasks.new.title') }}</a></p>
+  {% endif %}
   {% if saved %}<p class="notice" role="status">{{ t(saved_keys[saved]) }}</p>{% endif %}
   <p>
     <span class="tag tag-gray">{{ t(kind_keys[subject['kind']]) }}</span>
     <span class="tag tag-gray">{{ t(my_role_key) }}</span>
     {% if access.is_archived %}<span class="tag tag-gray">{{ t('subjects.archived_tag') }}</span>{% endif %}
   </p>
+  <h2>{{ t('tasks.list.title') }}</h2>
+  <ul class="list">
+    {% for task in tasks %}
+    <li class="list-row subject-row">
+      <a class="subject-link" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">
+        <span class="subject-name">{{ task['title'] }}</span>
+        <span class="subject-tags">{% if task['due_date'] %}{{ t('tasks.list.due') }}: {{ task['due_date'] }} · {% endif %}{{ t('tasks.list.count', total=task['total'], submitted=task['submitted']) }}</span>
+      </a>
+    </li>
+    {% else %}
+    <li class="list-row">{{ t('tasks.list.none') }}</li>
+    {% endfor %}
+  </ul>
   <h2>{{ t('subjects.members.title') }}</h2>
   <ul class="list">
     {% for m in members %}
@@ -17,9 +33,6 @@
     </li>
     {% endfor %}
   </ul>
-  {% if not access.is_archived %}
-  <p><a class="btn" href="/subjects/{{ subject['id'] }}/tasks/new">{{ t('tasks.new.title') }}</a></p>
-  {% endif %}
   {% if access.is_creator %}
   <p><a class="btn" href="/subjects/{{ subject['id'] }}/manage">{{ t('subjects.manage.title') }}</a></p>
   {% endif %}
