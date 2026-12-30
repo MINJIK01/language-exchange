@@ -1,10 +1,13 @@
 {% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
 {% block title %}{{ t('goals.title') }} - {{ t('app.name') }}{% endblock %}
-{% block back %}{% with back_url='/subjects/' ~ subject['id'] ~ '/manage', back_label=t('subjects.manage.title') %}{% include "_back.html" %}{% endwith %}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'] ~ '/manage', t('subjects.manage.title')) }}{% endblock %}
 {% block content %}
   <h1>{{ t('goals.title') }}</h1>
-  <p><strong>{{ subject['name'] }}</strong></p>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  {% call card() %}
+  <p><strong>{{ subject['name'] }}</strong></p>
   <form method="post" action="/subjects/{{ subject['id'] }}/goal">
     {% if current %}
     <fieldset class="field choices">
@@ -19,4 +22,5 @@
     {% include "goals/_fields.html" %}
     <button class="btn btn-block" type="submit">{{ t('goals.submit') }}</button>
   </form>
+  {% endcall %}
 {% endblock %}

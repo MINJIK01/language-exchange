@@ -1,10 +1,13 @@
 {% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
 {% block title %}{{ t('subjects.new.title') }} - {{ t('app.name') }}{% endblock %}
-{% block back %}{% with back_url='/subjects', back_label=t('subjects.title') %}{% include "_back.html" %}{% endwith %}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects', t('subjects.title')) }}{% endblock %}
 {% block content %}
   <h1>{{ t('subjects.new.title') }}</h1>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
   <form method="post" action="/subjects/new">
+    {% call card() %}
     <p class="field">
       <label>{{ t('subjects.name.label') }}
         <input class="input" type="text" name="name" value="{{ name }}" maxlength="40" autocomplete="off" required>
@@ -29,9 +32,12 @@
       </label>
       <small class="hint">{{ t('subjects.new.role_hint') }}</small>
     </p>
-    <h2>{{ t('goals.new.title') }}</h2>
+    {% endcall %}
+    {% call card() %}
+    <h2 class="card-title">{{ t('goals.new.title') }}</h2>
     <p class="hint">{{ t('goals.new.hint') }}</p>
     {% include "goals/_fields.html" %}
+    {% endcall %}
     <button class="btn btn-block" type="submit">{{ t('subjects.new.submit') }}</button>
   </form>
 {% endblock %}
