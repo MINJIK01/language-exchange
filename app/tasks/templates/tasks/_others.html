@@ -1,1 +1,33 @@
-{# filled in by a follow-up task #}
+{# other people's submissions, each with its review and, for the latest waiting one, the review forms #}
+{% if no_other_members %}
+<p class="notice">{{ t('tasks.review.invite') }} <a href="/subjects/{{ subject['id'] }}/manage">{{ t('tasks.review.invite_link') }}</a></p>
+{% endif %}
+{% for group in others %}
+<section class="submission-group">
+  <h2>{{ t('tasks.review.heading', name=group['author']) }}</h2>
+  {% for s in group['submissions'] %}
+  <article class="submission">
+    {% include "tasks/_submission_text.html" %}
+    <small class="hint">{{ s['submitted_on'] }}</small>
+    {% include "tasks/_review_note.html" %}
+    {% if not access.is_archived and not s['result'] and s['latest'] and group['status'] == 'submitted' %}
+    <div class="review-actions">
+      {% set base = '/subjects/' ~ subject['id'] ~ '/tasks/' ~ task['id'] ~ '/submissions/' ~ s['submission_id'] %}
+      <form method="post" action="{{ base }}/approve">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <p class="field"><label>{{ t('tasks.review.comment') }}
+          <textarea class="input" name="comment" maxlength="500" rows="2">{% if comment_for == s['submission_id'] and comment_action == 'approve' %}{{ comment }}{% endif %}</textarea></label></p>
+        <button class="btn" type="submit">{{ t('tasks.review.approve') }}</button>
+      </form>
+      <form method="post" action="{{ base }}/redo" class="redo-form">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <p class="field"><label>{{ t('tasks.review.reason') }}
+          <textarea class="input" name="comment" maxlength="500" rows="2" required>{% if comment_for == s['submission_id'] and comment_action == 'redo' %}{{ comment }}{% endif %}</textarea></label></p>
+        <button class="btn btn-secondary" type="submit">{{ t('tasks.review.redo') }}</button>
+      </form>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endfor %}

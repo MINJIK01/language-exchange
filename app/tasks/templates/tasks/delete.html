@@ -8,9 +8,12 @@
   <p>{{ t('tasks.delete.blocked') }}</p>
   {% else %}
   <p>{{ t('tasks.delete.ask') }}</p>
-  <form method="post" action="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/delete">
-    <button class="btn btn-danger btn-block" type="submit">{{ t('tasks.delete.submit') }}</button>
+  <form class="actions actions-wide" method="post" action="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/delete">
+    <button class="btn btn-danger" type="submit">{{ t('tasks.delete.submit') }}</button>
+    <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">{{ t('tasks.detail.back_task') }}</a>
   </form>
   {% endif %}
-  <p><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">{{ t('tasks.detail.back_task') }}</a></p>
+  {% if blocked %}
+  <div class="actions"><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">{{ t('tasks.detail.back_task') }}</a></div>
+  {% endif %}
 {% endblock %}

@@ -24,10 +24,10 @@
       </label>
       <small class="hint">{{ t('auth.join.password_hint') }}</small>
     </p>
-    <button class="btn btn-block" type="submit">{{ t('invite.join_submit') }}</button>
+    <div class="actions"><button class="btn btn-block" type="submit">{{ t('invite.join_submit') }}</button></div>
   </form>
   <p>{{ t('invite.have_account') }}</p>
-  <p><a class="btn btn-secondary btn-block" href="/login?next={{ ('/invite/' ~ token) | urlencode }}">{{ t('invite.login') }}</a></p>
+  <div class="actions"><a class="btn btn-secondary btn-block" href="/login?next={{ ('/invite/' ~ token) | urlencode }}">{{ t('invite.login') }}</a></div>
   <script src="/static/timezone.js" defer></script>
   {% endif %}
 {% endblock %}

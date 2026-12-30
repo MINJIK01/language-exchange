@@ -20,6 +20,8 @@
   </ul>
   {% include "tasks/_submit.html" %}
   {% include "tasks/_others.html" %}
-  {% include "tasks/_manage_links.html" %}
-  <p><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('tasks.detail.back') }}</a></p>
+  <div class="actions">
+    {% include "tasks/_manage_links.html" %}
+    <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('tasks.detail.back') }}</a>
+  </div>
 {% endblock %}
