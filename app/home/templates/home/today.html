@@ -10,7 +10,7 @@
   {% if to_review %}
   <h2>{{ t('home.section.review') }}</h2>
   <ul class="list">
-    {% for row in to_review %}{% include "tasks/_row.html" %}{% endfor %}
+    {% with link_suffix = '?next=/' %}{% for row in to_review %}{% include "tasks/_row.html" %}{% endfor %}{% endwith %}
   </ul>
   {% endif %}
   {% if not to_do and not to_review %}
@@ -25,5 +25,5 @@
     {% endif %}
   </div>
   {% endif %}
-  <p><a class="btn btn-secondary" href="/tasks">{{ t('home.all_tasks') }}</a></p>
+  <div class="actions"><a class="btn btn-secondary" href="/tasks">{{ t('home.all_tasks') }}</a></div>
 {% endblock %}

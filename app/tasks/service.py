@@ -92,7 +92,7 @@ def create_task(
             ),
             (
                 "INSERT INTO task_assignments (task_id, user_id)"
-                " SELECT last_insert_rowid(), user_id FROM subject_members"
+                " SELECT (SELECT MAX(id) FROM tasks), user_id FROM subject_members"
                 " WHERE subject_id = ? AND role = 'learner' AND left_at IS NULL",
                 (subject_id,),
             ),

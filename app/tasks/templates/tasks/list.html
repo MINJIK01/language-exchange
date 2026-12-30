@@ -14,9 +14,9 @@
   <div class="empty"><p><strong>{{ t('tasks.all.empty') }}</strong></p></div>
   {% endif %}
   {% if page > 1 or has_next %}
-  <p>
+  <div class="actions">
     {% if page > 1 %}<a class="btn btn-secondary" href="/tasks?page={{ page - 1 }}">{{ t('tasks.all.prev') }}</a>{% endif %}
     {% if has_next %}<a class="btn btn-secondary" href="/tasks?page={{ page + 1 }}">{{ t('tasks.all.next') }}</a>{% endif %}
-  </p>
+  </div>
   {% endif %}
 {% endblock %}

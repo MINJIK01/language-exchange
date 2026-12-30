@@ -162,3 +162,30 @@ def test_timezones_decide_today(login_as, db, fixed_clock):
     assert "서울오늘" in text and "서울어제" in text and "뉴욕" not in text
     text = ny.get("/").text
     assert "뉴욕오늘" in text and "뉴욕내일" not in text
+
+
+def test_review_links_next_and_submitter_names(world, db, login_as, fixed_clock):
+    owner, learner, sid = world
+    login_as("다솜")
+    members.add_member(db, fixed_clock, sid, uid(db, "다솜"), "learner")
+    add_task(db, sid, "같은글", "2026-11-03", "submitted")
+    t = db.execute("SELECT id FROM tasks WHERE title = '같은글'").rows[0]["id"]
+    db.execute(
+        "INSERT INTO task_assignments (task_id, user_id, status) VALUES (?, ?, 'submitted')",
+        (t, uid(db, "다솜")),
+    )
+    add_task(db, sid, "할것", "2026-11-03")
+    text = owner.get("/").text
+    review = text.split("확인해 줄 일</h2>")[1]
+    assert review.count(f'/tasks/{t}?next=/"') == 2
+    assert "나래 · 수학" in review and "다솜 · 수학" in review
+    today = text.split("확인해 줄 일</h2>")[0]
+    assert "next=" not in today
+    assert "next=" not in learner.get("/tasks").text
+    assert "나래 · 수학" not in learner.get("/tasks").text
+
+
+def test_review_long_names_use_no_fixed_width(world, db):
+    owner, _, sid = world
+    add_task(db, sid, "가" * 80, "2026-11-03", "submitted")
+    assert "width:" not in owner.get("/").text.replace("max-width", "")

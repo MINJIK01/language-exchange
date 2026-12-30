@@ -37,7 +37,8 @@ def list_today(db: Database, user_id: int, today: date) -> list[dict[str, Value]
 def list_to_review(db: Database, user_id: int) -> list[dict[str, Value]]:
     """Submitted work by other people in my subjects, oldest due date first."""
     return db.execute(
-        f"{_SELECT} {_MY_ACTIVE} WHERE a.user_id != ? AND a.status = 'submitted'{_LIVE}"
+        f"{_SELECT}, u.name AS submitter_name {_MY_ACTIVE}"
+        f" JOIN users u ON u.id = a.user_id WHERE a.user_id != ? AND a.status = 'submitted'{_LIVE}"
         " ORDER BY t.due_date, t.id, a.id",
         (user_id, user_id),
     ).rows
