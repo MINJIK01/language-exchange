@@ -1296,27 +1296,74 @@ form:has(input[name="repeat"]:checked) .range-part,
   flex-basis: 100%;
 }
 
-/* 카드 맨 아래 가는 선 아래의 링크 줄 */
-.card-links {
-  margin: 12px 0 -14px;
-  border-top: 1px solid var(--line);
+.question-box {
+  margin: 0 0 12px;
 }
 
-.card-link-line {
+.question-label {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+
+.question-body {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--tag-green-bg);
+  color: var(--tag-green-fg);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.btn-done {
+  gap: 6px;
+  min-height: 50px;
+  font-size: 1.0625rem;
+}
+
+.btn-done .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.card-foot {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-}
-
-.card-link-line a {
-  display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 44px;
-  font-size: 15px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--green);
+  font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
 }
 
-.card-link-line a.link-danger {
+.card-foot .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.card-foot-links {
+  gap: 16px;
+}
+
+.card-foot.card-foot-next {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.card-foot-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--green);
+  text-decoration: none;
+}
+
+.card-foot-links a.link-danger {
   color: var(--tag-red-fg);
 }

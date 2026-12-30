@@ -108,3 +108,30 @@ def test_repeat_links_only_for_maker(login_as, db, fixed_clock):
     after = c.get(f"/subjects/{sid}/tasks/{rep}").text
     assert "/stop" not in after
     assert recurrence_manage  # imported for the rule checked above
+
+
+def test_question_and_repeat_links_share_footer(login_as, db, fixed_clock):
+    c, sid, me = setup(login_as, db, fixed_clock)
+    login_as("나래")
+    other = uid(db, "나래")
+    db.execute(
+        "INSERT INTO subject_members (subject_id, user_id, role, joined_at)"
+        " VALUES (?, ?, 'learner', '2026-10-01T00:00:00+00:00')",
+        (sid, other),
+    )
+    db.execute(
+        "UPDATE subject_members SET role = 'helper' WHERE subject_id = ? AND user_id = ?",
+        (sid, me),
+    )
+    rid = make_repeat(db, sid, me, fixed_clock)
+    rep = add(db, sid, other, "반복", "2026-11-04", "todo")
+    db.execute(
+        "UPDATE tasks SET recurrence_id = ?, occurrence_date = '2026-11-04' WHERE id = ?",
+        (rid, rep),
+    )
+    html = c.get(f"/subjects/{sid}/tasks/{rep}").text
+    assert f"/tasks/{rep}/question" in html
+    assert "card-links" not in html
+    assert html.index(f"/tasks/{rep}/question") < html.index(f"/repeats/{rid}/edit")
+    assert 'class="card-foot card-foot-links card-foot-next"' in html
+    assert 'class="link-danger"' in html

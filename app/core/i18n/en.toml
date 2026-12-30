@@ -339,9 +339,11 @@ edit = "Edit"
 delete = "Delete"
 
 [tasks.question]
-attach = "+ Add a question"
-change = "+ Change the question"
+attach = "Add a question"
+change = "Change the question"
 title = "Add a question"
+change_title = "Change the question"
+due = "Due {date}"
 hint = "Save it empty to remove the question. It can't be changed once someone has submitted."
 
 [tasks.edit]
@@ -371,6 +373,7 @@ title = "My submission"
 body = "What you submit"
 link = "Link (optional)"
 button = "Submit"
+change_answer = "Change my answer"
 resubmit = "Submit again"
 past = "Earlier submissions"
 link_open = "Open link"

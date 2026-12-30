@@ -4,17 +4,26 @@
 {% block body_class %}card-page{% endblock %}
 {% block back %}{{ top_row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ task['id'], task['title']) }}{% endblock %}
 {% block content %}
-  <h1>{{ t('tasks.question.title') }}</h1>
+  <h1>{{ t('tasks.question.change_title' if task['question'] else 'tasks.question.title') }}</h1>
+  {% if locked %}
+  {% call card() %}
+    <p class="row-sub">{{ task['title'] }} · {{ t('tasks.question.due', date=month_day_weekday(due)) }}</p>
+    {% if task['question'] %}<p class="question-text">{{ task['question'] }}</p>{% endif %}
+    <p class="hint">{{ t('tasks.error.question_locked') }}</p>
+  {% endcall %}
+  {% else %}
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
   <form method="post" action="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/question">
     {% call card() %}
+    <p class="row-sub">{{ task['title'] }} · {{ t('tasks.question.due', date=month_day_weekday(due)) }}</p>
     <p class="field">
       <label>{{ t('tasks.field.question') }}
         <input class="input" type="text" name="question" value="{{ question }}" maxlength="200" autocomplete="off" placeholder="{{ t('tasks.field.question_placeholder') }}">
       </label>
       <span class="hint">{{ t('tasks.question.hint') }}</span>
     </p>
-    {% endcall %}
     <div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.edit.submit') }}</button></div>
+    {% endcall %}
   </form>
+  {% endif %}
 {% endblock %}

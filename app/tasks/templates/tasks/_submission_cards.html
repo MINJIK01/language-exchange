@@ -19,29 +19,57 @@
 {% endif %}
 {% endmacro %}
 
+{% macro check_icon() %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>{% endmacro %}
+
+{% macro question_box(m) %}
+<div class="question-box">
+  <p class="question-label">{{ t('tasks.submit.question_of', name=m['asker']) }}</p>
+  <p class="question-body question-text">{{ m['question'] }}</p>
+</div>
+{% endmacro %}
+
+{% macro link_field(m, form_id=none) %}
+<p class="field">
+  <label>{{ t('tasks.submit.link') }}
+    <input class="input" type="url" name="link" value="{{ m['link'] }}" autocomplete="off"{% if form_id %} form="{{ form_id }}"{% endif %}>
+  </label>
+</p>
+{% endmacro %}
+
 {% macro mine_card(m) %}
 {% call card() %}
-  <h2 class="card-title">{{ t('tasks.submit.mine') }}</h2>
+  {% if m['history'] or not m['simple'] %}<h2 class="card-title">{{ t('tasks.submit.mine') }}</h2>{% endif %}
   {% if m['done'] %}<p>{{ t('goals.achievement.done') }}</p>{% endif %}
-  {% if m['history'] %}{{ entry(m['history'][-1]) }}{% else %}<p class="hint">{{ t('tasks.submit.none') }}</p>{% endif %}
+  {% if m['history'] %}{{ entry(m['history'][-1]) }}{% elif not m['simple'] %}<p class="hint">{{ t('tasks.submit.none') }}</p>{% endif %}
   {% if m['can_submit'] and m['simple'] %}
   {% set again = t('tasks.submit.resubmit') if m['history'] else none %}
+  {% set waiting = m['status'] == 'submitted' %}
+  {% if m['question'] %}{{ question_box(m) }}{% endif %}
+  {% if m['question'] and waiting %}
   <form method="post" action="{{ m['action'] }}">
-    {% if m['question'] %}
-    <p class="question-text"><strong>{{ t('tasks.submit.question_of', name=m['asker']) }}</strong><br>{{ m['question'] }}</p>
+    <details class="fold field"{% if m['open'] or error %} open{% endif %}>
+      <summary><span>{{ t('tasks.submit.change_answer') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <p class="field">
+        <label>{{ t('tasks.submit.answer') }}
+          <textarea class="input" name="body" rows="6" required>{{ m['body'] }}</textarea>
+        </label>
+      </p>
+      {{ link_field(m) }}
+      <div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') }}</button></div>
+    </details>
+  </form>
+  {% elif m['question'] %}
+  <form method="post" action="{{ m['action'] }}">
     <p class="field">
       <label>{{ t('tasks.submit.answer') }}
         <textarea class="input" name="body" rows="6" required>{{ m['body'] }}</textarea>
       </label>
     </p>
-    <p class="field">
-      <label>{{ t('tasks.submit.link') }}
-        <input class="input" type="url" name="link" value="{{ m['link'] }}" autocomplete="off">
-      </label>
-    </p>
+    {{ link_field(m) }}
     <div class="actions"><button class="btn btn-block" type="submit">{{ again or t('tasks.submit.button') }}</button></div>
-    {% else %}
-    {% set waiting = m['status'] == 'submitted' %}
+  </form>
+  {% elif waiting %}
+  <form method="post" action="{{ m['action'] }}">
     <details class="fold field"{% if m['open'] or error %} open{% endif %}>
       <summary><span>{{ t('tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <p class="field">
@@ -49,16 +77,25 @@
           <textarea class="input" name="body" rows="5">{{ m['body'] }}</textarea>
         </label>
       </p>
-      <p class="field">
-        <label>{{ t('tasks.submit.link') }}
-          <input class="input" type="url" name="link" value="{{ m['link'] }}" autocomplete="off">
-        </label>
-      </p>
-      {% if waiting %}<div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') }}</button></div>{% endif %}
+      {{ link_field(m) }}
+      <div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') }}</button></div>
     </details>
-    {% if not waiting %}<div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') if m['history'] else t('tasks.submit.done') }}</button></div>{% endif %}
-    {% endif %}
   </form>
+  {% else %}
+  <form id="submit-form" method="post" action="{{ m['action'] }}">
+    <div class="actions"><button class="btn btn-block btn-done" type="submit">{{ check_icon() }}<span>{{ again or t('tasks.submit.done') }}</span></button></div>
+  </form>
+  <details class="fold field"{% if m['open'] or error %} open{% endif %}>
+    <summary><span>{{ t('tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <p class="field">
+      <label>{{ t('tasks.submit.note') }}
+        <textarea class="input" name="body" rows="5" form="submit-form">{{ m['body'] }}</textarea>
+      </label>
+    </p>
+    {{ link_field(m, 'submit-form') }}
+    <div class="actions"><button class="btn btn-block" type="submit" form="submit-form">{{ t('tasks.submit.button') }}</button></div>
+  </details>
+  {% endif %}
   {% elif m['can_submit'] %}
   <form method="post" action="{{ m['action'] }}">
     <p class="field">
