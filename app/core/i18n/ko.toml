@@ -372,3 +372,13 @@ total_below_used = "전체 양은 이미 쓴 가장 큰 끝 번호보다 작게 
 [goals.saved]
 edit = "목표를 고쳤어요."
 new = "새 목표로 바꿨어요."
+
+[goals.achievement]
+title = "목표 달성"
+summary = "{total}명 가운데 {achieved}명 달성"
+done = "달성했어요!"
+body = "어떻게 달성했는지 적어 주세요 (1~5,000자)"
+button = "달성했어요"
+approve = "달성 확인"
+error_body = "글은 1자 이상 5,000자 이하로 적어 주세요. 쓸 수 없는 글자가 있을 수 있어요."
+error_link = "링크는 http 또는 https 주소 하나만 적어 주세요."
