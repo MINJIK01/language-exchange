@@ -39,7 +39,7 @@ class TooManyRecurrences(Exception):
 
 def parse_weekdays(raw: list[str]) -> frozenset[int]:
     """Form values '0'..'6' to a set; raise NoWeekdays when empty or not a weekday."""
-    days = {int(v) for v in raw if v.isascii() and v.isdigit() and 0 <= int(v) <= 6}
+    days = {int(v) for v in raw if v in {"0", "1", "2", "3", "4", "5", "6"}}
     if not days:
         raise NoWeekdays(raw)
     return frozenset(days)

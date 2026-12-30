@@ -143,6 +143,6 @@ def test_normal_task_still_works(world, db):
 
 
 def test_parse_weekdays():
-    assert recurrence.parse_weekdays(["0", "6", "6", "9", "x"]) == {0, 6}
+    assert recurrence.parse_weekdays(["0", "6", "6", "9", "x", "9" * 5000, "1" * 5000]) == {0, 6}
     with pytest.raises(recurrence.NoWeekdays):
         recurrence.parse_weekdays(["7"])
