@@ -1,47 +1,79 @@
 {% extends "base.html" %}
+{% from "_cards.html" import group, row, card, fold, top_row, add_button with context %}
 {% block title %}{{ subject['name'] }} - {{ t('app.name') }}{% endblock %}
-{% block back %}{% with back_url='/subjects', back_label=t('subjects.title') %}{% include "_back.html" %}{% endwith %}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% macro sub_line(info) -%}
+  {%- if info.waiting_names -%}
+    {%- set names = info.waiting_names | join(', ') -%}
+    {{- t('subjects.board.and_more', names=names, count=info.waiting_more) if info.waiting_more else names -}}
+  {%- else -%}
+    {{- t('tasks.list.count', total=info.total, submitted=info.submitted_count) -}}
+  {%- endif -%}
+{%- endmacro %}
+{% macro task_row(info) -%}
+  {{ row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ info.view.task_id, board.titles[info.view.task_id], sub_line(info), row_tag(info)) }}
+{%- endmacro %}
 {% block content %}
-  <h1>{{ subject['name'] }}</h1>
+  {{ top_row('/subjects', t('subjects.title'), ('/subjects/' ~ subject['id'] ~ '/manage') if access.is_creator else none, t('subjects.manage.title')) }}
+  <header class="subject-head">
+    <h1>{{ subject['name'] }}</h1>
+    {%- if subject['kind'] != 'together' or access.is_archived %}
+    <p class="head-sub">
+      {%- if subject['kind'] != 'together' %}{{ t('subjects.role.line', kind=t(kind_keys[subject['kind']]), role=t(my_role_key)) }}{% endif %}
+      {%- if access.is_archived %}{% if subject['kind'] != 'together' %} {% endif %}<span class="tag tag-gray">{{ t('subjects.archived_tag') }}</span>{% endif %}
+    </p>
+    {%- endif %}
+    <nav class="tabs" aria-label="{{ t('subjects.tab.label') }}">
+      <a href="/subjects/{{ subject['id'] }}" data-nav-up{% if tab == 'tasks' %} aria-current="page"{% endif %}>{{ t('subjects.tab.tasks', count=board.open_count) }}</a>
+      <a href="/subjects/{{ subject['id'] }}?tab=members" data-nav-up{% if tab == 'members' %} aria-current="page"{% endif %}>{{ t('subjects.tab.members', count=members | length) }}</a>
+    </nav>
+  </header>
   {% if saved %}<p class="notice" role="status">{{ t(saved_keys[saved]) }}</p>{% endif %}
-  {% if not access.is_archived %}
-  <div class="actions"><a class="btn" href="/subjects/{{ subject['id'] }}/tasks/new">{{ t('tasks.new.title') }}</a></div>
-  {% endif %}
-  <p>
-    <span class="tag tag-gray">{{ t(kind_keys[subject['kind']]) }}</span>
-    <span class="tag tag-gray">{{ t(my_role_key) }}</span>
-    {% if access.is_archived %}<span class="tag tag-gray">{{ t('subjects.archived_tag') }}</span>{% endif %}
-  </p>
-  <h2>{{ t('tasks.list.title') }}</h2>
-  <ul class="list">
-    {% for task in tasks %}
-    <li class="list-row subject-row">
-      <a class="subject-link" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">
-        <span class="subject-name">{{ task['title'] }}</span>
-        <span class="subject-tags">{% if task['due_date'] %}{{ t('tasks.list.due') }}: {{ task['due_date'] }} · {% endif %}{{ t('tasks.list.count', total=task['total'], submitted=task['submitted']) }}</span>
-      </a>
-    </li>
-    {% else %}
-    <li class="list-row">{{ t('tasks.list.none') }}</li>
-    {% endfor %}
-  </ul>
-  <h2>{{ t('subjects.members.title') }}</h2>
-  <ul class="list">
+  {% if tab == 'members' %}
+  {% call card() %}
     {% for m in members %}
-    <li class="list-row">
-      <span>{{ m['name'] }}</span>
-      <span class="tag tag-gray">{{ t(m['role_key']) }}</span>
-    </li>
+    <div class="row">
+      <span class="row-main"><span class="row-title">{{ m['name'] }}{% if m['user_id'] == user['id'] %} ({{ t('subjects.members_tab.me') }}){% endif %}</span></span>
+      {%- if subject['kind'] != 'together' %}<span class="tag tag-gray">{{ t(m['role_key']) }}</span>{% endif %}
+    </div>
     {% endfor %}
-  </ul>
-  <div class="actions">
-    {% if access.is_creator %}
-    <a class="btn" href="/subjects/{{ subject['id'] }}/manage">{{ t('subjects.manage.title') }}</a>
-    {% endif %}
-  </div>
+  {% endcall %}
   {% if not access.is_archived and not access.is_creator %}
   <div class="danger-zone">
     <a class="btn btn-secondary btn-danger" href="/subjects/{{ subject['id'] }}/leave">{{ t('subjects.manage.leave.submit') }}</a>
   </div>
+  {% endif %}
+  {% else %}
+  {% set bucket_titles = {
+    'now': t('subjects.bucket.now'), 'to_review': t('subjects.bucket.to_review'),
+    'missed_by_others': t('subjects.bucket.missed_by_others'), 'this_week': t('subjects.bucket.this_week'),
+    'later': t('subjects.bucket.later'), 'waiting': t('subjects.bucket.waiting'),
+  } %}
+  {% set new_href = '/subjects/' ~ subject['id'] ~ '/tasks/new' %}
+  {% for name, rows in board.groups %}
+  {% call group(bucket_titles[name], rows | length, add_href=(new_href if loop.first and not access.is_archived else none), add_label=t('tasks.new.title')) %}
+  {% call card() %}{% for info in rows %}{{ task_row(info) }}{% endfor %}{% endcall %}
+  {% endcall %}
+  {% endfor %}
+  {% if not board.groups %}
+  {% call card() %}
+    <p class="empty-card">{{ t('subjects.board.none') }}</p>
+    {% if not access.is_archived %}<div class="actions">{{ add_button(new_href, t('tasks.new.title')) }}</div>{% endif %}
+  {% endcall %}
+  {% endif %}
+  {% if board.done_total %}
+  {% call card() %}
+  <details class="fold"{% if board.page > 1 %} open{% endif %}>
+    <summary><span>{{ t('subjects.board.done_count', count=board.done_total) }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    {% for info in board.done %}{{ task_row(info) }}{% endfor %}
+    {% if board.page > 1 or board.has_next %}
+    <div class="actions">
+      {% if board.page > 1 %}<a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?page={{ board.page - 1 }}">{{ t('subjects.board.prev') }}</a>{% endif %}
+      {% if board.has_next %}<a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?page={{ board.page + 1 }}">{{ t('subjects.board.next') }}</a>{% endif %}
+    </div>
+    {% endif %}
+  </details>
+  {% endcall %}
+  {% endif %}
   {% endif %}
 {% endblock %}

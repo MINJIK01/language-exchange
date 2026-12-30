@@ -151,3 +151,9 @@ def test_card_page_and_fold_rules():
     assert "min-height: 38px" in rule(".pill")
     assert "inset: -3px 0" in rule(".pill::after")
     assert "font-weight: 700" in rule(".top-row .manage-link")
+
+
+def test_row_group_title_select_polish():
+    assert "padding: 6px 0" in rule(".row")
+    assert "align-items: center" in rule(".group-title")
+    assert "border: 1px solid var(--border)" in rule("select,\nselect.input")

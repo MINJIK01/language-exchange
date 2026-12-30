@@ -401,3 +401,30 @@ button = "I did it"
 approve = "Confirm achievement"
 error_body = "Write 1 to 5,000 characters. Some characters may not be allowed."
 error_link = "Enter a single http or https address."
+
+[subjects.tab]
+label = "Subject tabs"
+tasks = "Tasks {count}"
+members = "Members {count}"
+
+[subjects.bucket]
+now = "Do now"
+to_review = "To review"
+missed_by_others = "Missed by"
+this_week = "This week"
+later = "Later"
+waiting = "Waiting for review"
+
+[subjects.tag]
+waiting = "{count} waiting"
+missed_by = "{count} missed"
+
+[subjects.board]
+none = "No tasks yet"
+and_more = "{names} and {count} more"
+done_count = "Done {count}"
+prev = "Previous"
+next = "Next"
+
+[subjects.members_tab]
+me = "Me"
