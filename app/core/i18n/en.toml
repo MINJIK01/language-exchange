@@ -402,6 +402,20 @@ approve = "Confirm achievement"
 error_body = "Write 1 to 5,000 characters. Some characters may not be allowed."
 error_link = "Enter a single http or https address."
 
+[goals.card]
+dday = "D-{days}"
+overdue = "The target date has passed"
+mine = "Me {text}"
+other = "{name} {percent}%"
+more = "and {count} more"
+per_day = "{amount} {unit} a day to finish"
+per_day_percent = "{percent}% a day"
+set = "Set the final goal"
+
+[goals.bar]
+text = "{done} {unit} · {percent}%"
+label = "{done} {unit} confirmed, {pending} {unit} waiting, {percent}%"
+
 [subjects.tab]
 label = "Subject tabs"
 tasks = "Tasks {count}"

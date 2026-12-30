@@ -33,7 +33,10 @@
   {% call card() %}
     {% for m in members %}
     <div class="row">
-      <span class="row-main"><span class="row-title">{{ m['name'] }}{% if m['user_id'] == user['id'] %} ({{ t('subjects.members_tab.me') }}){% endif %}</span></span>
+      {%- set p = progress.get(m['user_id']) if goal_card else none %}
+      <span class="row-main"><span class="row-title">{{ m['name'] }}{% if m['user_id'] == user['id'] %} ({{ t('subjects.members_tab.me') }}){% endif %}</span>
+      {%- if p %}{% with unit=goal_card.unit %}{% include "goals/_bar.html" %}{% endwith %}{% endif %}</span>
+      {%- if p %}<span class="goal-mine">{{ t('goals.bar.text', done=p.done, unit=goal_card.unit, percent=p.percent) }}</span>{% endif %}
       {%- if subject['kind'] != 'together' %}<span class="tag tag-gray">{{ t(m['role_key']) }}</span>{% endif %}
     </div>
     {% endfor %}
@@ -50,6 +53,8 @@
     'later': t('subjects.bucket.later'), 'waiting': t('subjects.bucket.waiting'),
   } %}
   {% set new_href = '/subjects/' ~ subject['id'] ~ '/tasks/new' %}
+  {% if goal_card %}{% include "goals/_card.html" %}
+  {% elif access.is_creator and not access.is_archived %}{% include "goals/_set_link.html" %}{% endif %}
   {% for name, rows in board.groups %}
   {% call group(bucket_titles[name], rows | length, add_href=(new_href if loop.first and not access.is_archived else none), add_label=t('tasks.new.title')) %}
   {% call card() %}{% for info in rows %}{{ task_row(info) }}{% endfor %}{% endcall %}

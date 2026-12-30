@@ -402,6 +402,20 @@ approve = "달성 확인"
 error_body = "글은 1자 이상 5,000자 이하로 적어 주세요. 쓸 수 없는 글자가 있을 수 있어요."
 error_link = "링크는 http 또는 https 주소 하나만 적어 주세요."
 
+[goals.card]
+dday = "D-{days}"
+overdue = "목표 날짜가 지났어요"
+mine = "나 {text}"
+other = "{name} {percent}%"
+more = "외 {count}명"
+per_day = "하루 {amount}{unit}씩 하면 끝나요"
+per_day_percent = "하루 {percent}%"
+set = "최종 목표 정하기"
+
+[goals.bar]
+text = "{done}{unit} · {percent}%"
+label = "확인된 {done}{unit}, 확인 기다리는 {pending}{unit}, {percent}%"
+
 [subjects.tab]
 label = "과목 화면 탭"
 tasks = "할 일 {count}"

@@ -402,6 +402,20 @@ approve = "确认达成"
 error_body = "内容需为1至5,000字,可能包含不能使用的字符。"
 error_link = "链接只能填写一个 http 或 https 地址。"
 
+[goals.card]
+dday = "D-{days}"
+overdue = "目标日期已过"
+mine = "我 {text}"
+other = "{name} {percent}%"
+more = "等{count}人"
+per_day = "每天{amount}{unit}就能完成"
+per_day_percent = "每天 {percent}%"
+set = "设定最终目标"
+
+[goals.bar]
+text = "{done}{unit} · {percent}%"
+label = "已确认{done}{unit},等待确认{pending}{unit},{percent}%"
+
 [subjects.tab]
 label = "科目页签"
 tasks = "任务 {count}"

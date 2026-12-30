@@ -1,0 +1,8 @@
+{# p: app.goals.progress.Progress; needs t(). The segments grow in proportion to percent points. #}
+{% set waiting = ((p.pending * 100 // p.total) if p.total else 0) %}
+{% set waiting = [waiting, 100 - p.percent] | min %}
+<div class="bar" role="img" aria-label="{{ t('goals.bar.label', done=p.done, pending=p.pending, unit=unit, percent=p.percent) }}">
+  <span class="bar-done" style="flex-grow: {{ p.percent }}"></span>
+  <span class="bar-wait" style="flex-grow: {{ waiting }}"></span>
+  <span class="bar-rest" style="flex-grow: {{ 100 - p.percent - waiting }}"></span>
+</div>
