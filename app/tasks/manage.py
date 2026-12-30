@@ -93,7 +93,7 @@ def update_task(
         new_due = current if due_date == current else validate_due_date(due_date, today)
     sets = "title = ?, description = ?, due_date = ?"
     params: list[Value] = [clean_title, clean_description, new_due.isoformat()]
-    guards: list[Exception] = []
+    range_locked = False
     if change_range and (range_start, range_end) != (task["range_start"], task["range_end"]):
         if task["goal_id"] is None:
             raise InvalidRange((range_start, range_end))
@@ -105,22 +105,45 @@ def update_task(
         checked = check_range(range_start, range_end, int(total.rows[0]["total"] or 0))  # type: ignore[arg-type]
         sets += ", range_start = ?, range_end = ?"
         params += [checked[0], checked[1]] if checked else [None, None]
-        guards.append(RangeLocked(task_id))
+        range_locked = True
+    question_sets = ""
+    question_params: list[Value] = []
     if change_question and not question_is_helpers(task):
         clean_question = normalize_question(question)
         if clean_question != task["question"]:
             if has_submissions(db, task_id):
                 raise QuestionLocked(task_id)
-            sets += ", question = ?, question_by = ?"
-            params += [clean_question, user_id if clean_question else None]
-            guards.append(QuestionLocked(task_id))
-    guard = f" AND {_NO_SUBMISSIONS}" if guards else ""
-    result = db.execute(
-        f"UPDATE tasks SET {sets} WHERE id = ? AND subject_id = ? AND created_by = ?{guard}",
-        (*params, task_id, subject_id, user_id, *((task_id,) if guards else ())),
-    )
-    if guards and result.rows_affected == 0:
-        raise guards[0]
+            question_sets = ", question = ?, question_by = ?"
+            question_params = [clean_question, user_id if clean_question else None]
+    where = "WHERE id = ? AND subject_id = ? AND created_by = ?"
+    key = (task_id, subject_id, user_id)
+    if range_locked or question_sets:
+        where_locked = f"{where} AND {_NO_SUBMISSIONS}"
+        if question_sets:
+            # A helper may attach a question while this saves; that one is not overwritten.
+            result = db.execute(
+                f"UPDATE tasks SET {sets}{question_sets} {where_locked}"
+                " AND (question_by IS NULL OR question_by = created_by)",
+                (*params, *question_params, *key, task_id),
+            )
+            if result.rows_affected:
+                return
+            if not range_locked and not _helper_attached(db, task_id):
+                raise QuestionLocked(task_id)
+        result = db.execute(f"UPDATE tasks SET {sets} {where_locked}", (*params, *key, task_id))
+        if result.rows_affected == 0:
+            raise RangeLocked(task_id) if range_locked else QuestionLocked(task_id)
+        return
+    db.execute(f"UPDATE tasks SET {sets} {where}", (*params, *key))
+
+
+def _helper_attached(db: Database, task_id: int) -> bool:
+    rows = db.execute(
+        "SELECT 1 FROM tasks WHERE id = ? AND question_by IS NOT NULL"
+        " AND question_by != created_by",
+        (task_id,),
+    ).rows
+    return bool(rows)
 
 
 def question_is_helpers(task: dict[str, Value]) -> bool:

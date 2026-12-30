@@ -210,3 +210,65 @@ def test_stop_deletes_commented_future_tasks(world, db, fixed_clock):
     assert r.status_code == 303
     assert "2026-11-04" not in titles(db)
     assert db.execute("SELECT COUNT(*) AS n FROM task_comments").rows[0]["n"] == 0
+
+
+def test_stop_confirm_counts_comments_only_when_there_are_some(world, db, fixed_clock):
+    _, maker, _, sid, rid = world
+    assert "댓글" not in maker.get(f"/subjects/{sid}/repeats/{rid}/stop").text
+    _comment_on(db, fixed_clock, "2026-11-04")
+    _comment_on(db, fixed_clock, "2026-11-04")
+    _comment_on(db, fixed_clock, "2026-11-03")  # today stays, so its comment is not counted
+    assert "댓글 2개도 함께 지워져요." in maker.get(f"/subjects/{sid}/repeats/{rid}/stop").text
+
+
+def _attach(db, occ_date, by):
+    db.execute(
+        "UPDATE tasks SET question = '선생 질문', question_by = ? WHERE occurrence_date = ?",
+        (uid(db, by), occ_date),
+    )
+
+
+def test_edit_keeps_helpers_question_and_sets_makers_on_others(world, db):
+    _, maker, _, sid, rid = world
+    _attach(db, "2026-11-04", "가온")
+    assert edit(maker, sid, rid, title="쓰기", question="학생 질문").status_code == 303
+    rows = {
+        r["occurrence_date"]: r
+        for r in db.execute("SELECT * FROM tasks WHERE occurrence_date > '2026-11-03'").rows
+    }
+    assert rows["2026-11-04"]["title"] == "쓰기"
+    assert rows["2026-11-04"]["question"] == "선생 질문"
+    assert rows["2026-11-04"]["question_by"] == uid(db, "가온")
+    assert rows["2026-11-06"]["question"] == "학생 질문"
+    assert rows["2026-11-06"]["question_by"] == uid(db, "나래")
+
+
+def _set_zone(db, name, zone):
+    db.execute("UPDATE users SET timezone = ? WHERE name = ?", (zone, name))
+
+
+def test_stop_uses_the_latest_today_of_the_members(world, db):
+    # 23:00 on 11-02 in Shanghai is already 11-03 in Seoul, where the teacher lives
+    _, maker, _, sid, rid = world
+    _set_zone(db, "나래", "Asia/Shanghai")
+    r = maker.post(f"/subjects/{sid}/repeats/{rid}/stop", follow_redirects=False)
+    assert r.status_code == 303
+    days = set(titles(db))
+    assert "2026-11-03" in days  # today for the teacher
+    assert "2026-11-04" not in days and "2026-11-06" not in days
+    assert "2026-11-05" in days  # submitted
+
+
+def test_stop_confirm_count_follows_the_latest_today(world, db):
+    _, maker, _, sid, rid = world
+    _set_zone(db, "나래", "Asia/Shanghai")
+    text = maker.get(f"/subjects/{sid}/repeats/{rid}/stop").text
+    assert "아무도 제출하지 않은 2개가" in text
+
+
+def test_edit_uses_the_latest_today_of_the_members(world, db):
+    _, maker, _, sid, rid = world
+    _set_zone(db, "나래", "Asia/Shanghai")
+    assert edit(maker, sid, rid, title="쓰기").status_code == 303
+    got = titles(db)
+    assert got["2026-11-03"] == "읽기" and got["2026-11-04"] == "쓰기"

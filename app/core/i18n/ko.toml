@@ -278,6 +278,8 @@ repeat_too_many = "한 과목에서 도는 반복은 20개까지예요. 멈추�
 
 [tasks.repeat]
 label = "매주 {days}"
+label_short = "{days}"
+every_day = "매일"
 join = "·"
 edit_link = "반복 고치기"
 stop_link = "반복 멈추기"
@@ -295,6 +297,7 @@ edit_note = "바꾸면 내일 이후의 제출되지 않은 할 일에만 적용
 stop_title = "반복 멈추기"
 stop_ask = "이 반복을 멈출까요? 내일 이후에 생길 할 일 중 아무도 제출하지 않은 {count}개가 배정과 함께 지워져요. 오늘과 지난 할 일, 제출된 할 일은 그대로예요."
 stop_submit = "멈추기"
+stop_comments = "댓글 {count}개도 함께 지워져요."
 toggle = "반복"
 toggle_hint = "고른 요일마다 할 일이 생겨요."
 weekdays = "요일"
@@ -353,6 +356,7 @@ title = "할 일 지우기"
 ask = "이 할 일과 배정을 지울까요? 되돌릴 수 없어요."
 submit = "지우기"
 blocked = "누군가 제출한 할 일은 지울 수 없어요."
+comments = "댓글 {count}개도 함께 지워져요."
 
 [tasks.submit]
 done = "다 했어요"
@@ -375,8 +379,7 @@ none = "아직 제출한 글이 없어요."
 [tasks.comments]
 title = "댓글"
 title_count = "댓글 {count}"
-none = "아직 댓글이 없어요."
-label = "댓글"
+write = "댓글 쓰기"
 button = "남기기"
 delete = "지우기"
 delete_ask = "이 댓글을 지울까요?"

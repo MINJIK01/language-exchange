@@ -76,11 +76,13 @@ def test_repeat_mark_only_on_repeated_tasks(login_as, db, fixed_clock):
         (rid, rep),
     )
     text = c.get(f"/subjects/{sid}").text
-    assert text.count("매주 월·수·금") == 1
-    assert text.count('class="row-sub repeat-mark"') == 1
+    assert text.count("월·수·금") == 1
+    assert text.count('class="meta-part repeat-mark"') == 1
+    assert "매주" not in text
     assert "매주" not in c.get(f"/subjects/{sid}/tasks/{plain}").text
     assert "매주 월·수·금" in c.get(f"/subjects/{sid}/tasks/{rep}").text
-    assert "매주" in c.get("/tasks").text
+    listing = c.get("/tasks").text
+    assert "월·수·금" in listing and "매주" not in listing
 
 
 def test_repeat_links_only_for_maker(login_as, db, fixed_clock):

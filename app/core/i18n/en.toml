@@ -278,6 +278,8 @@ repeat_too_many = "A subject can have up to 20 running repeats. Stopped or ended
 
 [tasks.repeat]
 label = "Every {days}"
+label_short = "{days}"
+every_day = "Every day"
 join = ", "
 edit_link = "Edit repeat"
 stop_link = "Stop repeat"
@@ -295,6 +297,7 @@ edit_note = "Changes only apply to tasks after today that nobody has submitted. 
 stop_title = "Stop repeat"
 stop_ask = "Stop this repeat? {count} tasks after today that nobody has submitted will be deleted with their assignments. Today's, past and submitted tasks stay."
 stop_submit = "Stop"
+stop_comments = "Comments deleted with them: {count}"
 toggle = "Repeat"
 toggle_hint = "A task is made on each day you pick."
 weekdays = "Days"
@@ -353,6 +356,7 @@ title = "Delete task"
 ask = "Delete this task and its assignments? This can't be undone."
 submit = "Delete"
 blocked = "A task that someone has submitted can't be deleted."
+comments = "Comments deleted with it: {count}"
 
 [tasks.submit]
 done = "I did it"
@@ -375,8 +379,7 @@ none = "Nothing submitted yet."
 [tasks.comments]
 title = "Comments"
 title_count = "Comments {count}"
-none = "No comments yet."
-label = "Comment"
+write = "Write a comment"
 button = "Post"
 delete = "Delete"
 delete_ask = "Delete this comment?"

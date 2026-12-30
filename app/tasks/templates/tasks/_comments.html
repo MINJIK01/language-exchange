@@ -4,7 +4,6 @@
 <article class="comment">
   <div class="comment-head">
     <span class="comment-name">{{ c['name'] }}</span>
-    <small class="comment-date">{{ month_day(c['day']) }}</small>
     {% if can_comment and c['user_id'] == access.user['id'] %}
     <details class="comment-delete">
       <summary>{{ t('tasks.comments.delete') }}</summary>
@@ -14,6 +13,7 @@
       </form>
     </details>
     {% endif %}
+    <small class="comment-date">{{ month_day(c['day']) }}</small>
   </div>
   <p class="comment-body">{{ c['body'] }}</p>
 </article>
@@ -27,16 +27,13 @@
   {% endcall %}
   {% endif %}
   {% for c in comments %}{{ comment(c) }}{% endfor %}
-  {% if not comments_total %}<p class="hint">{{ t('tasks.comments.none') }}</p>{% endif %}
   {% if can_comment %}
-  <form method="post" action="{{ comments_action }}" data-nav-hash="comments">
+  <form class="comment-form" method="post" action="{{ comments_action }}" data-nav-hash="comments">
     {% if comment_error %}<p class="error" id="comment-error" role="alert">{{ t(comment_error) }}</p>{% endif %}
-    <p class="field">
-      <label>{{ t('tasks.comments.label') }}
-        <textarea class="input" name="body" rows="3"{% if comment_error %} aria-describedby="comment-error" aria-invalid="true"{% endif %}>{{ new_comment }}</textarea>
-      </label>
-    </p>
-    <div class="actions"><button class="btn btn-secondary" type="submit">{{ t('tasks.comments.button') }}</button></div>
+    <div class="comment-write">
+      <textarea class="input" name="body" rows="1" placeholder="{{ t('tasks.comments.write') }}" aria-label="{{ t('tasks.comments.write') }}"{% if comment_error %} aria-describedby="comment-error" aria-invalid="true"{% endif %}>{{ new_comment }}</textarea>
+      <button class="btn btn-secondary" type="submit">{{ t('tasks.comments.button') }}</button>
+    </div>
   </form>
   {% endif %}
 {% endcall %}

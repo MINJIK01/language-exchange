@@ -388,8 +388,18 @@ def _detail_page(
         rec = recurrence_manage.find_recurrence(db, subject_id, int(task["recurrence_id"]))  # type: ignore[arg-type]
         if rec is not None:
             repeat_days = recurrence.parse_weekdays_text(str(rec["weekdays"]))
+            if not access.is_archived:
+                try:
+                    recurrence_manage.find_stoppable(
+                        db,
+                        viewer_id,
+                        subject_id,
+                        int(rec["id"]),  # type: ignore[arg-type]
+                    )
+                    repeat_stop = True
+                except recurrence_manage.RecurrenceNotFound:
+                    pass
             if rec["created_by"] == viewer_id and not access.is_archived:
-                repeat_stop = rec["stopped_at"] is None
                 try:
                     recurrence_manage.find_editable(
                         db,
@@ -850,7 +860,8 @@ def delete_form(request: Request, task_id: str, access: Writable, db: Db) -> HTM
         "subject": access.subject,
         "task": task,
         "error": None,
-        "blocked": manage.has_submissions(db, task_id),
+        "blocked": manage.has_submissions(db, parsed),
+        "comment_count": comments.count_comments(db, parsed),
     }
     return render(request, "tasks/delete.html", context)
 

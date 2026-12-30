@@ -8,6 +8,7 @@
   {% call card() %}
   <p>{{ rec['title'] }}</p>
   <p>{{ t('tasks.repeat.stop_ask', count=count) }}</p>
+  {% if comment_count %}<p>{{ t('tasks.repeat.stop_comments', count=comment_count) }}</p>{% endif %}
   <form class="actions actions-wide" method="post" action="/subjects/{{ subject['id'] }}/repeats/{{ rec['id'] }}/stop">
     <button class="btn btn-danger" type="submit">{{ t('tasks.repeat.stop_submit') }}</button>
     <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}">{{ t('tasks.repeat.cancel') }}</a>

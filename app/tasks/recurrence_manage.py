@@ -78,15 +78,33 @@ def _today(db: Database, clock: Clock, user_id: int) -> date:
     return local_today(clock, str(rows[0]["timezone"]))
 
 
-def count_stoppable_tasks(db: Database, clock: Clock, user_id: int, recurrence_id: int) -> int:
-    """How many tasks stopping the repeat would delete."""
-    today = _today(db, clock, user_id)
-    return int(
-        db.execute(
-            f"SELECT COUNT(*) AS n FROM tasks WHERE {_UNTOUCHED}",
-            (recurrence_id, today.isoformat()),
-        ).rows[0]["n"]  # type: ignore[arg-type]
-    )
+def latest_today(db: Database, clock: Clock, user_id: int, subject_id: int) -> date:
+    """The latest of the todays of the people in the subject (and the user), by their time zones.
+
+    A task dated after that day is still in the future for everyone, so only those may change.
+    """
+    rows = db.execute(
+        "SELECT u.timezone FROM users u WHERE u.id = ? OR u.id IN"
+        " (SELECT user_id FROM subject_members WHERE subject_id = ? AND left_at IS NULL)",
+        (user_id, subject_id),
+    ).rows
+    if not rows:
+        raise RecurrenceNotFound(user_id)
+    return max(local_today(clock, str(r["timezone"])) for r in rows)
+
+
+def count_stoppable_tasks(
+    db: Database, clock: Clock, user_id: int, subject_id: int, recurrence_id: int
+) -> tuple[int, int]:
+    """How many tasks stopping the repeat would delete, and how many comments go with them."""
+    cutoff = latest_today(db, clock, user_id, subject_id).isoformat()
+    row = db.execute(
+        f"SELECT COUNT(*) AS n, (SELECT COUNT(*) FROM task_comments WHERE task_id IN"
+        f" (SELECT id FROM tasks WHERE {_UNTOUCHED})) AS comments"
+        f" FROM tasks WHERE {_UNTOUCHED}",
+        (recurrence_id, cutoff, recurrence_id, cutoff),
+    ).rows[0]
+    return int(row["n"]), int(row["comments"])  # type: ignore[arg-type]
 
 
 def _delete_statements(where: str, params: list[Value]) -> list[tuple[str, list[Value]]]:
@@ -103,12 +121,12 @@ def _delete_statements(where: str, params: list[Value]) -> list[tuple[str, list[
 def stop_recurrence(
     db: Database, clock: Clock, user_id: int, subject_id: int, recurrence_id: int
 ) -> None:
-    """Stop the repeat and delete its untouched tasks after today, in one batch.
+    """Stop the repeat and delete its untouched tasks after the latest today, in one batch.
 
     Raise RecurrenceNotFound.
     """
     find_stoppable(db, user_id, subject_id, recurrence_id)
-    today = _today(db, clock, user_id)
+    today = latest_today(db, clock, user_id, subject_id)
     db.batch(
         [
             (
@@ -136,8 +154,9 @@ def update_recurrence(
     """Change the repeat and bring its untouched tasks after today in line with it.
 
     Dates that no longer fit are deleted, new dates (up to 6 days ahead) are made, and the
-    others take the new title, description and question. Raise RecurrenceNotFound, NoWeekdays,
-    InvalidEnd, InvalidAmount, or the title/description/question errors of a task.
+    others take the new title, description and question (a question a helper attached stays).
+    Raise RecurrenceNotFound, NoWeekdays, InvalidEnd, InvalidAmount, or the title, description
+    or question errors of a task.
     """
     rec = find_editable(db, clock, user_id, subject_id, recurrence_id)
     clean_title = normalize_title(title)
@@ -152,7 +171,7 @@ def update_recurrence(
         goal = current_goal(db, subject_id)
         if goal is None or goal["total"] is None or not 1 <= amount <= int(goal["total"]):  # type: ignore[arg-type]
             raise InvalidAmount(amount)
-    today = _today(db, clock, user_id)
+    today = latest_today(db, clock, user_id, subject_id)
     iso_today = today.isoformat()
     end_text = end.isoformat() if end else None
     days_text = weekdays_text(weekdays)
@@ -196,8 +215,15 @@ def update_recurrence(
                 [recurrence_id, iso_today, end_text, end_text],
             ),
             (
-                f"UPDATE tasks SET title = ?, description = ?, question = ? WHERE {_UNTOUCHED}",
-                [clean_title, clean_description, clean_question, recurrence_id, iso_today],
+                f"UPDATE tasks SET title = ?, description = ? WHERE {_UNTOUCHED}",
+                [clean_title, clean_description, recurrence_id, iso_today],
+            ),
+            # A question a helper attached stays; the others follow the repeat and its maker.
+            (
+                "UPDATE tasks SET question = ?, question_by = CASE WHEN ? IS NULL THEN NULL"
+                f" ELSE created_by END WHERE {_UNTOUCHED}"
+                " AND (question_by IS NULL OR question_by = created_by)",
+                [clean_question, clean_question, recurrence_id, iso_today],
             ),
         ]
     )
