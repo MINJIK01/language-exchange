@@ -1,7 +1,7 @@
 import tomllib
 from pathlib import Path
 
-LANGS = ("ko", "zh")
+LANGS = ("ko", "zh", "en")
 MESSAGES_DIR = Path(__file__).parent
 
 
@@ -24,7 +24,7 @@ def load_messages(directory: Path) -> dict[str, dict[str, str]]:
 
 
 def pick_language(accept_language: str | None) -> str:
-    """Pick ko or zh from an Accept-Language header; ko when neither is asked for."""
+    """Pick from an Accept-Language header: ko when absent, en when none of ours is asked for."""
     if not accept_language:
         return "ko"
     candidates: list[tuple[float, str]] = []
@@ -41,9 +41,13 @@ def pick_language(accept_language: str | None) -> str:
         if q > 0 and primary in LANGS:
             candidates.append((q, primary))
     if not candidates:
-        return "ko"
+        return "en"
     # max() keeps the first of equal q, which is the one listed first in the header
     return max(candidates, key=lambda c: c[0])[1]
+
+
+class Ref(str):
+    """A message key passed as a parameter; Translator.t replaces it with that message."""
 
 
 class Translator:
@@ -51,4 +55,6 @@ class Translator:
         self.messages = messages
 
     def t(self, lang: str, key: str, **kwargs) -> str:
-        return self.messages[lang][key].format(**kwargs)
+        messages = self.messages[lang]
+        params = {k: messages[v] if isinstance(v, Ref) else v for k, v in kwargs.items()}
+        return messages[key].format(**params)

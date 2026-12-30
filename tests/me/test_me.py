@@ -46,7 +46,7 @@ def test_change_language(client, db, fixed_clock):
 
 def test_unsupported_language_rejected(client, db, fixed_clock):
     user = sign_in(client, db, fixed_clock)
-    r = client.post("/me/lang", data={"lang": "en"}, follow_redirects=False)
+    r = client.post("/me/lang", data={"lang": "fr"}, follow_redirects=False)
     assert r.status_code == 400
     assert row(db, user["id"])["lang"] == "ko"
 
@@ -236,3 +236,14 @@ def test_every_language_renders(client, db, fixed_clock):
     for lang in LANGS:
         sign_in(client, db, fixed_clock, name=f"가온{lang}", lang=lang)
         assert client.get("/me").status_code == 200
+
+
+def test_english_button_saves_en(client, db, fixed_clock):
+    user = sign_in(client, db, fixed_clock)
+    assert ">English</button>" in client.get("/me").text
+    r = client.post("/me/lang", data={"lang": "en"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert row(db, user["id"])["lang"] == "en"
+    page = client.get("/me").text
+    assert '<html lang="en">' in page
+    assert "Log out" in page
