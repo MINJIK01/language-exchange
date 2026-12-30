@@ -28,7 +28,7 @@ def view(due=WED, mine="todo", others=(), can_review=False, tid=1, done=""):
 
 def test_now_for_my_todo_due_today_missed_or_redo():
     assert bucket_of(view(due=WED), WED) == NOW
-    assert bucket_of(view(due=date(2026, 12, 20)), WED) == NOW
+    assert bucket_of(view(due=date(2026, 12, 23)), WED) == NOW
     assert bucket_of(view(due=MON, mine="redo"), WED) == NOW
 
 
@@ -61,13 +61,13 @@ def test_first_matching_group_wins():
         mine="redo",
         can_review=True,
         others=[Person("가온", "submitted"), Person("나래", "todo")],
-        due=date(2026, 12, 20),
+        due=date(2026, 12, 25),
     )
     assert bucket_of(task, WED) == NOW
     task = view(
         mine=None,
         can_review=True,
-        due=date(2026, 12, 20),
+        due=date(2026, 12, 25),
         others=[Person("가온", "submitted"), Person("나래", "todo")],
     )
     assert bucket_of(task, WED) == TO_REVIEW
@@ -164,3 +164,32 @@ def test_sorting_due_first_and_done_latest_first():
     assert [r.view.task_id for r in groups[LATER]] == [2, 1]
     assert [r.view.task_id for r in groups[DONE]] == [4, 3]
     assert groups[NOW] == []
+
+
+def test_my_missed_task_leaves_now_after_seven_days():
+    assert bucket_of(view(due=date(2026, 12, 23)), WED) == NOW
+    assert bucket_of(view(due=date(2026, 12, 22)), WED) == DONE
+    assert bucket_of(view(due=date(2026, 12, 22), mine="redo"), WED) == DONE
+
+
+def test_stale_unfinished_task_is_done_with_missed_tag():
+    task = view(due=date(2026, 12, 1), mine=None, others=[Person("가온", "todo")])
+    info = describe(task, WED)
+    assert info.bucket == DONE
+    assert info.tag == describe(view(due=date(2026, 12, 1), mine=None), WED).tag
+    approved = view(due=date(2026, 12, 1), mine=None, others=[Person("가온", "approved")])
+    assert describe(approved, WED).tag != info.tag
+
+
+def test_past_due_with_nothing_to_do_is_done_not_this_week():
+    task = view(due=date(2026, 12, 1), mine=None, others=[Person("가온", "submitted")])
+    assert bucket_of(task, WED) == DONE
+    task = view(due=date(2026, 12, 28), mine=None, others=[Person("가온", "submitted")])
+    assert bucket_of(task, WED) == DONE
+
+
+def test_task_without_assignments_is_done_with_missed_tag():
+    task = view(due=MON, mine=None)
+    info = describe(task, WED)
+    assert info.bucket == DONE
+    assert info.tag != describe(view(mine=None, others=[Person("가온", "approved")]), WED).tag

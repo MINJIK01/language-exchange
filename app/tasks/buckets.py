@@ -88,7 +88,8 @@ def _all_finished(task: TaskView) -> bool:
 def bucket_of(task: TaskView, today: date) -> str:
     """The first group the task fits for a viewer whose local date is `today`."""
     mine = task.mine
-    if mine == "redo" or (mine == "todo" and task.due_date <= today):
+    recent = task.due_date >= today - timedelta(days=MISSED_DAYS)
+    if recent and (mine == "redo" or (mine == "todo" and task.due_date <= today)):
         return NOW
     if task.can_review and _submitted_others(task):
         return TO_REVIEW
@@ -98,7 +99,10 @@ def bucket_of(task: TaskView, today: date) -> str:
         return DONE
     if mine == "submitted":
         return WAITING
-    if mine is None and task.due_date < today and all(p.status == "todo" for p in task.others):
+    # Past due and still open (older than the 7-day window, or nothing for the viewer
+    # to act on) goes to the done group, tagged as missed. A task with no assignments
+    # at all also ends up there.
+    if task.due_date < today:
         return DONE
     if any(p.status in _UNFINISHED or p.status == "submitted" for p in task.others) or (
         mine == "todo"
@@ -145,7 +149,7 @@ def describe(task: TaskView, today: date) -> RowInfo:
         tag = compute_tag(task.mine, task.due_date, today)
     elif bucket == TO_REVIEW:
         tag = compute_tag("submitted", task.due_date, today)
-    elif bucket == DONE:
+    elif bucket == DONE and _all_finished(task):
         tag = compute_tag("approved", task.due_date, today)
     else:
         tag = compute_tag("todo", task.due_date, today, mine=False)
