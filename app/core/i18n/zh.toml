@@ -251,6 +251,16 @@ description = "说明请不要超过2000个字符。可能含有不能使用的�
 due = "截止日期请选择从今天起一年内的日期。"
 due_locked = "截止日期已过的任务不能修改截止日期。"
 has_submissions = "已有人提交的任务不能删除。"
+range = "起点和终点须为 1 到总量之间的数字，终点不能小于起点。不能只填起点。"
+range_locked = "已有人提交的任务不能修改范围。"
+
+[tasks.range]
+show = "{start}~{end}{unit}"
+from = "从{start}{unit}开始"
+end = "到哪里（共 {total}{unit}，可选）"
+change_start = "修改起点"
+start = "起点"
+start_hint = "留空则按上面的起点。只有填写了终点才会生效。"
 
 [tasks.saved]
 created = "已创建任务。"
@@ -258,6 +268,7 @@ submitted = "已提交。"
 edited = "已修改任务。"
 
 [tasks.detail]
+range = "范围"
 due = "截止日期"
 created_by = "创建者"
 assignments = "分配"

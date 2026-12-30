@@ -7,6 +7,7 @@ from app.auth.service import get_user, normalize_name
 from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.subjects.service import _EMOJI_PARTS, SubjectNotFound, get_subject
+from app.tasks.ranges import resolve_new
 
 TITLE_MAX_LENGTH = 80
 DESCRIPTION_MAX_LENGTH = 2000
@@ -66,8 +67,14 @@ def create_task(
     title: str,
     description: str,
     due_date: date | None,
+    range_start: int | None = None,
+    range_end: int | None = None,
 ) -> dict[str, Value]:
-    """Create a task and an assignment for every current learner in one batch."""
+    """Create a task and an assignment for every current learner in one batch.
+
+    With a current goal that has a total, the range is stored too: the end is optional and
+    the start defaults to one after the furthest end used. Raise InvalidRange.
+    """
     clean_title = normalize_title(title)
     clean_description = normalize_description(description)
     user = get_user(db, user_id)
@@ -76,11 +83,13 @@ def create_task(
     due = validate_due_date(due_date, local_today(clock, str(user["timezone"])))
     if get_subject(db, subject_id) is None:
         raise SubjectNotFound(subject_id)
+    goal_id, start, end = resolve_new(db, subject_id, range_start, range_end)
     results = db.batch(
         [
             (
                 "INSERT INTO tasks (subject_id, created_by, title, description, due_date,"
-                " created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING *",
+                " created_at, goal_id, range_start, range_end)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
                 (
                     subject_id,
                     user_id,
@@ -88,6 +97,9 @@ def create_task(
                     clean_description,
                     due.isoformat(),
                     clock.now().isoformat(),
+                    goal_id,
+                    start,
+                    end,
                 ),
             ),
             (

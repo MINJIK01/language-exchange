@@ -12,13 +12,15 @@ MISSED_WINDOW_DAYS = 7
 _MY_ACTIVE = (
     "FROM task_assignments a JOIN tasks t ON t.id = a.task_id"
     " JOIN subjects s ON s.id = t.subject_id"
+    " LEFT JOIN subject_goals g ON g.id = t.goal_id"
     " JOIN subject_members me ON me.subject_id = s.id AND me.user_id = ?"
     " AND me.left_at IS NULL"
 )
 _SELECT = (
     "SELECT t.id AS task_id, t.subject_id AS subject_id, t.title AS title,"
     " t.due_date AS due_date, s.name AS subject_name, a.status AS status,"
-    " a.user_id AS assignee_id"
+    " a.user_id AS assignee_id, t.range_start AS range_start, t.range_end AS range_end,"
+    " g.unit AS range_unit"
 )
 _LIVE = f" AND s.archived_at IS NULL AND {VISIBLE_ASSIGNMENT}"
 

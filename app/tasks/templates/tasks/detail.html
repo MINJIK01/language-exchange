@@ -7,6 +7,7 @@
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
   {% if task['description'] %}<p class="pre-line">{{ task['description'] }}</p>{% endif %}
   <p>{{ t('tasks.detail.due') }}: {{ task['due_date'] }}</p>
+  {% if task['range_start'] and task['range_end'] %}<p>{{ t('tasks.detail.range') }}: {% include "tasks/_range.html" %}</p>{% endif %}
   <p>{{ t('tasks.detail.created_by') }}: {{ task['creator_name'] }}</p>
   <h2>{{ t('tasks.detail.assignments') }}</h2>
   <ul class="list">
