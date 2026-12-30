@@ -23,11 +23,15 @@ def test_todo_around_due(offset, css, key):
 
 
 def test_seven_days_is_weekday_eight_is_date():
+    six = compute_tag("todo", DUE, DUE - timedelta(days=6))
     seven = compute_tag("todo", DUE, DUE - timedelta(days=7))
-    eight = compute_tag("todo", DUE, DUE - timedelta(days=8))
-    assert (seven.css_class, seven.key) == ("tag-gray", "tasks.tag.due_weekday")
-    assert (eight.css_class, eight.key) == ("tag-gray", "tasks.tag.due_date")
-    assert eight.params == {"month": "date.month.m11", "day": 10}
+    assert (six.css_class, six.key) == ("tag-gray", "tasks.tag.due_weekday")
+    assert (seven.css_class, seven.key) == ("tag-gray", "tasks.tag.due_date")
+    assert seven.params == {
+        "month": "date.month.m11",
+        "day": 10,
+        "weekday": f"date.weekday_short.w{DUE.weekday()}",
+    }
 
 
 @pytest.mark.parametrize(
@@ -68,11 +72,11 @@ def test_late_days():
     [
         ("en", 3, "Due Fri"),
         ("en", 0, "Due today"),
-        ("en", 20, "Due Jan 15"),
+        ("en", 20, "Due Fri, Jan 15"),
         ("ko", 3, "금요일까지"),
-        ("ko", 20, "1월 15일까지"),
+        ("ko", 20, "1월 15일(금)까지"),
         ("zh", 3, "周五截止"),
-        ("zh", 20, "1月15日截止"),
+        ("zh", 20, "1月15日（周五）截止"),
     ],
 )
 def test_due_wording_per_language(lang, offset, expected):
@@ -97,3 +101,17 @@ def test_partial_renders_class_svg_and_text(client):
     assert "<svg" in html
     assert "확인됨" in html
     assert "2일 늦게 제출" in html
+
+
+def test_new_wording_keys_exist_in_every_language():
+    messages = load_messages(MESSAGES_DIR)
+    expected = {
+        "tasks.new.title": ("할 일 추가", "添加任务", "Add task"),
+        "tasks.new.submit": ("추가", "添加", "Add"),
+        "tasks.saved.created": ("할 일을 추가했어요.", "已添加任务。", "Task added."),
+        "home.all_tasks": ("할 일 전체 보기", "查看全部任务", "See all tasks"),
+        "subjects.tag.review": ("확인해 줄 것 {count}", "待你确认 {count}", "To review {count}"),
+        "goals.achievement.waiting": ("달성 확인 기다림", "达成待确认", "Achievement waiting"),
+    }
+    for key, values in expected.items():
+        assert tuple(messages[lang][key] for lang in ("ko", "zh", "en")) == values

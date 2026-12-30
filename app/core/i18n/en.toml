@@ -48,7 +48,7 @@ send_failed = "Couldn't send. Check your connection and tap again."
 greeting = "Hi, {name}"
 empty = "No subjects yet"
 empty_hint = "Create a subject and set some tasks."
-all_tasks = "All tasks"
+all_tasks = "See all tasks"
 new_subject = "New subject"
 nothing_today = "Nothing to do today"
 see_subjects = "See subjects"
@@ -218,7 +218,7 @@ approved = "Approved"
 missed = "Missed"
 not_submitted = "Not submitted"
 due_today = "Due today"
-due_date = "Due {month} {day}"
+due_date = "Due {weekday}, {month} {day}"
 due_weekday = "Due {weekday}"
 late = "Late by {days} d"
 
@@ -238,8 +238,8 @@ prev = "Previous"
 next = "Next"
 
 [tasks.new]
-title = "New task"
-submit = "Create"
+title = "Add task"
+submit = "Add"
 
 [tasks.field]
 title = "Title"
@@ -266,7 +266,7 @@ start = "Start"
 start_hint = "Leave blank to use the start shown above. Only used when you fill in the end."
 
 [tasks.saved]
-created = "Task created."
+created = "Task added."
 submitted = "Submitted."
 edited = "Task updated."
 
@@ -331,6 +331,16 @@ w6 = "Sun"
 
 [date]
 month_day = "{month} {day}"
+month_day_weekday = "{weekday}, {month} {day}"
+
+[date.weekday_short]
+w0 = "Mon"
+w1 = "Tue"
+w2 = "Wed"
+w3 = "Thu"
+w4 = "Fri"
+w5 = "Sat"
+w6 = "Sun"
 
 [date.month]
 m1 = "Jan"

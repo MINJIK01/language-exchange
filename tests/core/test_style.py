@@ -138,8 +138,8 @@ def test_card_page_and_fold_rules():
     assert "font-weight: 600" in rule(".row-title")
     assert "1px solid var(--line)" in rule(".row + .row")
     assert "rotate(180deg)" in rule("details.fold[open] > summary svg")
-    assert "min-height: 38px" in rule(".pill")
-    assert "inset: -3px 0" in rule(".pill::after")
+    assert "min-height: 30px" in rule(".pill")
+    assert "inset: -7px 0" in rule(".pill::after")
     assert "font-weight: 700" in rule(".top-row .manage-link")
 
 
