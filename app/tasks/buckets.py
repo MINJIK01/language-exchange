@@ -39,7 +39,8 @@ class TaskView:
     `mine` is the viewer's own status, or None without an assignment of their own
     (a student who joined later, a teacher). `others` are the other people's
     assignments. `can_review` is whether the viewer confirms other people's work.
-    `completed_at` orders the done group (ISO timestamp, latest first).
+    `completed_at` orders the done group (UTC ISO string, compared
+    as text, latest first; an empty string, e.g. for a stale task, sorts last).
     """
 
     task_id: int
@@ -75,7 +76,7 @@ def _submitted_others(task: TaskView) -> list[Person]:
 def _missed_others(task: TaskView, today: date) -> list[Person]:
     if not today - timedelta(days=MISSED_DAYS) <= task.due_date < today:
         return []
-    return [p for p in task.others if p.status == "todo"]
+    return [p for p in task.others if p.status in _UNFINISHED]
 
 
 def _all_finished(task: TaskView) -> bool:
@@ -89,7 +90,7 @@ def bucket_of(task: TaskView, today: date) -> str:
     """The first group the task fits for a viewer whose local date is `today`."""
     mine = task.mine
     recent = task.due_date >= today - timedelta(days=MISSED_DAYS)
-    if recent and (mine == "redo" or (mine == "todo" and task.due_date <= today)):
+    if mine == "redo" or (recent and mine == "todo" and task.due_date <= today):
         return NOW
     if task.can_review and _submitted_others(task):
         return TO_REVIEW
@@ -151,6 +152,8 @@ def describe(task: TaskView, today: date) -> RowInfo:
         tag = compute_tag("submitted", task.due_date, today)
     elif bucket == DONE and _all_finished(task):
         tag = compute_tag("approved", task.due_date, today)
+    elif bucket == DONE and task.others and not any(p.status in _UNFINISHED for p in task.others):
+        tag = compute_tag("submitted", task.due_date, today)
     else:
         tag = compute_tag("todo", task.due_date, today, mine=False)
     return RowInfo(

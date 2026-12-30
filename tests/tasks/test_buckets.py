@@ -169,7 +169,7 @@ def test_sorting_due_first_and_done_latest_first():
 def test_my_missed_task_leaves_now_after_seven_days():
     assert bucket_of(view(due=date(2026, 12, 23)), WED) == NOW
     assert bucket_of(view(due=date(2026, 12, 22)), WED) == DONE
-    assert bucket_of(view(due=date(2026, 12, 22), mine="redo"), WED) == DONE
+    assert bucket_of(view(due=date(2026, 12, 22), mine="redo"), WED) == NOW
 
 
 def test_stale_unfinished_task_is_done_with_missed_tag():
@@ -193,3 +193,30 @@ def test_task_without_assignments_is_done_with_missed_tag():
     info = describe(task, WED)
     assert info.bucket == DONE
     assert info.tag != describe(view(mine=None, others=[Person("가온", "approved")]), WED).tag
+
+
+def test_others_redo_within_window_is_missed_by_others():
+    task = view(
+        due=date(2026, 12, 28), mine=None, can_review=False, others=[Person("가온", "redo")]
+    )
+    info = describe(task, WED)
+    assert info.bucket == MISSED_BY_OTHERS
+    assert info.missed_count == 1
+
+
+def test_all_submitted_past_due_is_done_without_missed_tag():
+    submitted = describe(
+        view(due=date(2026, 12, 28), mine=None, others=[Person("가온", "submitted")]), WED
+    )
+    mixed = describe(
+        view(
+            due=date(2026, 12, 28),
+            mine=None,
+            others=[Person("가온", "submitted"), Person("나래", "approved")],
+        ),
+        WED,
+    )
+    missed = describe(view(due=date(2026, 12, 1), mine=None, others=[Person("가온", "todo")]), WED)
+    assert submitted.bucket == mixed.bucket == DONE
+    assert submitted.tag == mixed.tag
+    assert submitted.tag != missed.tag
