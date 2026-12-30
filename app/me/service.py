@@ -1,4 +1,4 @@
-"""Account settings: language, timezone and password changes."""
+"""Account settings: display (language and time zone) and password changes."""
 
 import secrets
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -21,19 +21,16 @@ class WrongPassword(Exception):
     """The current password does not match."""
 
 
-def set_language(db: Database, user_id: int, lang: str) -> None:
+def set_display(db: Database, user_id: int, lang: str, raw_timezone: str) -> None:
+    """Save language and time zone together; neither is saved if either is invalid."""
     if lang not in LANGS:
         raise InvalidLanguage(lang)
-    db.execute("UPDATE users SET lang = ? WHERE id = ?", (lang, user_id))
-
-
-def set_timezone(db: Database, user_id: int, raw: str) -> None:
-    name = raw.strip()
+    name = raw_timezone.strip()
     try:
         ZoneInfo(name)
     except (ValueError, ZoneInfoNotFoundError, OSError):
-        raise InvalidTimezone(raw) from None
-    db.execute("UPDATE users SET timezone = ? WHERE id = ?", (name, user_id))
+        raise InvalidTimezone(raw_timezone) from None
+    db.execute("UPDATE users SET lang = ?, timezone = ? WHERE id = ?", (lang, name, user_id))
 
 
 def change_password(

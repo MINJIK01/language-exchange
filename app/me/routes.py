@@ -15,7 +15,7 @@ from app.me import service, timezones
 
 router = APIRouter()
 
-SAVED = ("lang", "timezone", "password")
+SAVED = ("settings", "password")
 
 User = Annotated[dict[str, Value], Depends(current_user)]
 
@@ -42,6 +42,11 @@ def _page(
     return render(request, "me/index.html", context, status_code=status)
 
 
+def _password_error(request: Request, user: dict[str, Value], error: str) -> HTMLResponse:
+    context = {"nav": "me", "user": user, "error": error}
+    return render(request, "me/password.html", context, status_code=400)
+
+
 @router.get("/me")
 def me(
     request: Request,
@@ -52,34 +57,27 @@ def me(
     return _page(request, user, clock, saved=saved if saved in SAVED else None)
 
 
-@router.post("/me/lang")
-def change_lang(
+@router.post("/me/settings")
+def change_settings(
     request: Request,
     user: User,
     db: Annotated[Database, Depends(get_db)],
     clock: Annotated[Clock, Depends(get_clock)],
     lang: Annotated[str, Form()] = "",
-) -> Response:
-    try:
-        service.set_language(db, int(user["id"]), lang)  # type: ignore[arg-type]
-    except service.InvalidLanguage:
-        return _page(request, user, clock, "me.lang.invalid", status=400)
-    return RedirectResponse("/me?saved=lang", status_code=303)
-
-
-@router.post("/me/timezone")
-def change_timezone(
-    request: Request,
-    user: User,
-    db: Annotated[Database, Depends(get_db)],
-    clock: Annotated[Clock, Depends(get_clock)],
     timezone: Annotated[str, Form()] = "",
 ) -> Response:
     try:
-        service.set_timezone(db, int(user["id"]), timezone)  # type: ignore[arg-type]
+        service.set_display(db, int(user["id"]), lang, timezone)  # type: ignore[arg-type]
+    except service.InvalidLanguage:
+        return _page(request, user, clock, "me.lang.invalid", status=400)
     except service.InvalidTimezone:
         return _page(request, user, clock, "me.timezone.invalid", status=400)
-    return RedirectResponse("/me?saved=timezone", status_code=303)
+    return RedirectResponse("/me?saved=settings", status_code=303)
+
+
+@router.get("/me/password")
+def password_page(request: Request, user: User) -> HTMLResponse:
+    return render(request, "me/password.html", {"nav": "me", "user": user, "error": None})
 
 
 @router.post("/me/password")
@@ -95,9 +93,9 @@ def change_password(
     try:
         updated = service.change_password(db, clock, user, current_password, new_password)
     except service.WrongPassword:
-        return _page(request, user, clock, "me.password.wrong", status=400)
+        return _password_error(request, user, "me.password.wrong")
     except InvalidPassword:
-        return _page(request, user, clock, "auth.join.invalid_password", status=400)
+        return _password_error(request, user, "auth.join.invalid_password")
     response = RedirectResponse("/me?saved=password", status_code=303)
     set_session_cookie(response, request, settings, clock, updated)
     return response
