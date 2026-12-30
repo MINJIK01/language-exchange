@@ -77,5 +77,5 @@ def test_partial_renders_class_svg_and_text(client):
     )
     assert "tag-green" in html
     assert "<svg" in html
-    assert "확인함" in html
+    assert "확인됨" in html
     assert "2일 늦게 제출" in html

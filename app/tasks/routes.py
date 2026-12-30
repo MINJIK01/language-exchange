@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from functools import partial
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -16,7 +17,7 @@ from app.subjects.access import (
     writable_subject_member,
 )
 from app.subjects.service import SubjectNotFound
-from app.tasks import manage, service, submissions
+from app.tasks import manage, reviews, service, submissions
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import compute_tag, late_days
 
@@ -102,38 +103,37 @@ def create(
     return _new_page(request, access, title, description, due_date, key, 400)
 
 
-@router.get("/subjects/{subject_id}/tasks/{task_id}")
-def detail(
-    request: Request,
-    task_id: str,
-    access: Member,
-    db: Db,
-    clock: Clk,
-    saved: str | None = None,
-) -> HTMLResponse:
-    return _detail_page(request, task_id, access, db, clock, saved=saved)
+def _task_path(access: SubjectAccess, task_id: int) -> str:
+    return f"/subjects/{access.subject['id']}/tasks/{task_id}"
+
+
+def _safe_next(raw: str | None, access: SubjectAccess, task_id: int) -> str:
+    """Today or this task's screen; anything else falls back to the task screen."""
+    task_path = _task_path(access, task_id)
+    return raw if raw in ("/", task_path) else task_path
 
 
 def _detail_page(
     request: Request,
-    task_id: str,
     access: SubjectAccess,
     db: Database,
     clock: Clock,
+    task_id: int,
     saved: str | None = None,
     error: str | None = None,
+    next_url: str | None = None,
+    comment: str = "",
+    comment_for: int | None = None,
+    comment_action: str = "",
     form: tuple[str, str] = ("", ""),
     status: int = 200,
 ) -> HTMLResponse:
-    parsed = parse_subject_id(task_id)
-    if parsed is None:
-        raise HTTPException(404)
     subject_id = int(access.subject["id"])  # type: ignore[arg-type]
     viewer_id = int(access.user["id"])  # type: ignore[arg-type]
     tasks = db.execute(
         "SELECT t.*, u.name AS creator_name FROM tasks t JOIN users u ON u.id = t.created_by"
         " WHERE t.id = ? AND t.subject_id = ?",
-        (parsed, subject_id),
+        (task_id, subject_id),
     ).rows
     if not tasks:
         raise HTTPException(404)
@@ -145,7 +145,7 @@ def _detail_page(
         "SELECT a.user_id, a.status, a.first_submitted_on, u.name FROM task_assignments a"
         " JOIN tasks t ON t.id = a.task_id JOIN users u ON u.id = a.user_id"
         f" WHERE a.task_id = ? AND {VISIBLE_ASSIGNMENT} ORDER BY a.id",
-        (parsed,),
+        (task_id,),
     ).rows
     rows = []
     for a in assignments:
@@ -158,6 +158,11 @@ def _detail_page(
                 "late_days": late_days(due, date.fromisoformat(str(first))) if first else 0,
             }
         )
+    others = db.execute(
+        "SELECT COUNT(*) AS n FROM subject_members WHERE subject_id = ? AND user_id != ?"
+        " AND left_at IS NULL",
+        (subject_id, viewer_id),
+    ).rows[0]["n"]
     context = {
         "nav": "subjects",
         "subject": access.subject,
@@ -166,7 +171,7 @@ def _detail_page(
         "can_manage": task["created_by"] == viewer_id and not access.is_archived,
         "can_delete": task["created_by"] == viewer_id
         and not access.is_archived
-        and not manage.has_submissions(db, parsed),
+        and not manage.has_submissions(db, task_id),
         "rows": rows,
         "saved": saved if saved in SAVED_KEYS else None,
         "saved_keys": SAVED_KEYS,
@@ -175,13 +180,100 @@ def _detail_page(
         "link": form[1],
         "can_submit": False,
         "history": [],
+        "others": reviews.others_submissions(db, task_id, viewer_id, str(access.user["timezone"])),
+        "no_other_members": not others,
+        "next_url": _safe_next(next_url, access, task_id),
+        "comment": comment,
+        "comment_for": comment_for,
+        "comment_action": comment_action,
     }
     mine = [a for a in assignments if a["user_id"] == viewer_id]
     if mine:
-        own = submissions.find_assignment(db, parsed, subject_id, viewer_id)
+        own = submissions.find_assignment(db, task_id, subject_id, viewer_id)
         context["can_submit"] = own["status"] in submissions.SUBMITTABLE and not access.is_archived
-        context["history"] = submissions.list_submissions(db, int(own["id"]))  # type: ignore[arg-type]
+        context["history"] = submissions.list_submissions(
+            db,
+            int(own["id"]),  # type: ignore[arg-type]
+            str(access.user["timezone"]),
+        )
     return render(request, "tasks/detail.html", context, status)
+
+
+@router.get("/subjects/{subject_id}/tasks/{task_id}")
+def detail(
+    request: Request,
+    task_id: str,
+    access: Member,
+    db: Db,
+    clock: Clk,
+    saved: str | None = None,
+    next: str | None = None,
+) -> HTMLResponse:
+    parsed = parse_subject_id(task_id)
+    if parsed is None:
+        raise HTTPException(404)
+    return _detail_page(request, access, db, clock, parsed, saved, next_url=next)
+
+
+def _review(
+    request: Request,
+    action: str,
+    task_id: str,
+    submission_id: str,
+    access: SubjectAccess,
+    db: Database,
+    clock: Clock,
+    comment: str,
+    next_url: str,
+) -> Response:
+    task = parse_subject_id(task_id)
+    submission = parse_subject_id(submission_id)
+    if task is None or submission is None:
+        raise HTTPException(404)
+    subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    viewer_id = int(access.user["id"])  # type: ignore[arg-type]
+    found = reviews.find_submission(db, subject_id, task, submission)
+    if found is None or found["user_id"] == viewer_id:
+        raise HTTPException(404)
+    target = _safe_next(next_url, access, task)
+    page = partial(_detail_page, request, access, db, clock, task, next_url=target, comment=comment)
+    page_400 = partial(page, comment_for=submission, comment_action=action)
+    try:
+        reviews.review(db, clock, viewer_id, subject_id, task, submission, action, comment)
+    except reviews.InvalidComment:
+        key = "tasks.review.error_reason" if action == "redo" else "tasks.review.error_comment"
+        return page_400(error=key, status=400)
+    except reviews.Stale:
+        return page(error="tasks.review.stale", comment="", status=409)
+    return RedirectResponse(target, status_code=303)
+
+
+@router.post("/subjects/{subject_id}/tasks/{task_id}/submissions/{submission_id}/approve")
+def approve(
+    request: Request,
+    task_id: str,
+    submission_id: str,
+    access: Writable,
+    db: Db,
+    clock: Clk,
+    comment: Annotated[str, Form()] = "",
+    next: Annotated[str, Form()] = "",
+) -> Response:
+    return _review(request, "approve", task_id, submission_id, access, db, clock, comment, next)
+
+
+@router.post("/subjects/{subject_id}/tasks/{task_id}/submissions/{submission_id}/redo")
+def redo(
+    request: Request,
+    task_id: str,
+    submission_id: str,
+    access: Writable,
+    db: Db,
+    clock: Clk,
+    comment: Annotated[str, Form()] = "",
+    next: Annotated[str, Form()] = "",
+) -> Response:
+    return _review(request, "redo", task_id, submission_id, access, db, clock, comment, next)
 
 
 @router.post("/subjects/{subject_id}/tasks/{task_id}/submit")
@@ -219,7 +311,7 @@ def submit(
         url = f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=submitted"
         return RedirectResponse(url, status_code=303)
     return _detail_page(
-        request, task_id, access, db, clock, error=key, form=(body, link), status=400
+        request, access, db, clock, parsed, error=key, form=(body, link), status=400
     )
 
 
@@ -331,7 +423,7 @@ def delete_form(request: Request, task_id: str, access: Writable, db: Db) -> HTM
         "subject": access.subject,
         "task": task,
         "error": None,
-        "blocked": manage.has_submissions(db, parsed),
+        "blocked": manage.has_submissions(db, task_id),
     }
     return render(request, "tasks/delete.html", context)
 

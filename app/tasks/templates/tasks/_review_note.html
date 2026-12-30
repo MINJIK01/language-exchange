@@ -1,0 +1,7 @@
+{# who reviewed submission s and when, with the comment #}
+{% if s['result'] %}
+<div class="review">
+  <p>{% if s['result'] == 'approved' %}{{ t('tasks.review.by_approved', name=s['reviewer'], when=s['reviewed_at_local']) }}{% else %}{{ t('tasks.review.by_redo', name=s['reviewer'], when=s['reviewed_at_local']) }}{% endif %}</p>
+  {% if s['comment'] %}<p class="pre-line">{{ s['comment'] }}</p>{% endif %}
+</div>
+{% endif %}

@@ -8,6 +8,7 @@ from app.auth.service import get_user
 from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.tasks.service import VISIBLE_ASSIGNMENT
+from app.tasks.times import local_time
 
 BODY_MAX_LENGTH = 5000
 LINK_MAX_LENGTH = 2000
@@ -69,11 +70,22 @@ def find_assignment(db: Database, task_id: int, subject_id: int, user_id: int) -
     return rows[0]
 
 
-def list_submissions(db: Database, assignment_id: int) -> list[dict[str, Value]]:
-    """Every submission for the assignment, oldest first."""
-    return db.execute(
-        "SELECT * FROM task_submissions WHERE assignment_id = ? ORDER BY id", (assignment_id,)
+def list_submissions(
+    db: Database, assignment_id: int, tz_name: str = "UTC"
+) -> list[dict[str, Value]]:
+    """Every submission for the assignment, oldest first, with its review if there is one."""
+    rows = db.execute(
+        "SELECT s.*, r.result, r.comment, r.created_at AS reviewed_at, ru.name AS reviewer"
+        " FROM task_submissions s LEFT JOIN task_reviews r ON r.submission_id = s.id"
+        " LEFT JOIN users ru ON ru.id = r.reviewer_id"
+        " WHERE s.assignment_id = ? ORDER BY s.id",
+        (assignment_id,),
     ).rows
+    for row in rows:
+        row["reviewed_at_local"] = (
+            local_time(str(row["reviewed_at"]), tz_name) if row["reviewed_at"] else None
+        )
+    return rows
 
 
 def submit(
