@@ -28,7 +28,7 @@ from app.tasks.times import local_date
 
 router = APIRouter()
 
-SAVED = ("created", "task_deleted")
+SAVED = ("created", "task_deleted", "recurrence_created")
 MANAGE_SAVED = {
     "rename": "subjects.saved.rename",
     "member_added": "subjects.saved.member_added",
@@ -47,6 +47,7 @@ KIND_KEYS = {
 SAVED_KEYS = {
     "created": "subjects.saved.created",
     "task_deleted": "subjects.saved.task_deleted",
+    "recurrence_created": "subjects.saved.recurrence_created",
 }
 
 User = Annotated[dict[str, Value], Depends(current_user)]

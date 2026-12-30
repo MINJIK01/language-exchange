@@ -17,7 +17,7 @@ from app.subjects.access import (
     writable_subject_member,
 )
 from app.subjects.service import SubjectNotFound
-from app.tasks import cards, manage, ranges, reviews, service, submissions
+from app.tasks import cards, manage, ranges, recurrence, reviews, service, submissions
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import compute_tag, late_days
 
@@ -39,6 +39,45 @@ def _today(clock: Clock, access: SubjectAccess) -> date:
     return local_today(clock, str(access.user["timezone"]))
 
 
+def _parse_date(raw: str) -> date | None:
+    try:
+        return date.fromisoformat(raw) if raw.isascii() and raw else None
+    except ValueError:
+        return None
+
+
+def _repeat_context(
+    db: Database,
+    access: SubjectAccess,
+    on: bool,
+    days: set[int],
+    start: date | None,
+    start_text: str,
+    end_text: str,
+    amount: str,
+    suggest: bool,
+) -> dict:
+    """What the repeat part of the form shows; the amount is pre-filled when `suggest`."""
+    suggestion = None
+    if start is not None:
+        suggestion = recurrence.suggested_amount(
+            db,
+            int(access.subject["id"]),  # type: ignore[arg-type]
+            frozenset(days) or frozenset(range(7)),
+            start,
+        )
+    if suggest and suggestion is not None:
+        amount = str(suggestion[1])
+    return {
+        "on": on,
+        "days": days,
+        "start": start_text,
+        "end": end_text,
+        "amount": amount,
+        "suggested": suggestion[1] if suggestion else None,
+    }
+
+
 def _new_page(
     request: Request,
     access: SubjectAccess,
@@ -51,6 +90,7 @@ def _new_page(
     range_start: str = "",
     range_end: str = "",
     question: str = "",
+    repeat: dict | None = None,
 ) -> HTMLResponse:
     suggestion = ranges.suggested_start(db, int(access.subject["id"]))  # type: ignore[arg-type]
     context = {
@@ -65,6 +105,7 @@ def _new_page(
         "range_start": range_start,
         "range_end": range_end,
         "question": question,
+        "repeat": repeat,
     }
     return render(request, "tasks/new.html", context, status)
 
@@ -72,7 +113,10 @@ def _new_page(
 @router.get("/subjects/{subject_id}/tasks/new")
 def new_form(request: Request, access: Writable, db: Db, clock: Clk) -> HTMLResponse:
     tomorrow = _today(clock, access) + timedelta(days=1)
-    return _new_page(request, access, "", "", tomorrow.isoformat(), db)
+    repeat = _repeat_context(
+        db, access, False, set(range(7)), tomorrow, tomorrow.isoformat(), "", "", True
+    )
+    return _new_page(request, access, "", "", tomorrow.isoformat(), db, repeat=repeat)
 
 
 @router.post("/subjects/{subject_id}/tasks/new")
@@ -87,11 +131,18 @@ def create(
     range_start: Annotated[str, Form()] = "",
     range_end: Annotated[str, Form()] = "",
     question: Annotated[str, Form()] = "",
+    repeat: Annotated[str | None, Form()] = None,
+    weekdays: Annotated[list[str] | None, Form()] = None,
+    start_date: Annotated[str, Form()] = "",
+    end_date: Annotated[str, Form()] = "",
+    per_amount: Annotated[str, Form()] = "",
 ) -> Response:
-    try:
-        due = date.fromisoformat(due_date) if due_date.isascii() else None
-    except ValueError:
-        due = None
+    if repeat is not None:
+        return _create_repeat(
+            request, access, db, clock, title, description, question,
+            weekdays or [], start_date, end_date, per_amount,
+        )  # fmt: skip
+    due = _parse_date(due_date)
     try:
         task = service.create_task(
             db,
@@ -133,6 +184,79 @@ def create(
         range_end,
         question,
     )
+
+
+def _create_repeat(
+    request: Request,
+    access: SubjectAccess,
+    db: Database,
+    clock: Clock,
+    title: str,
+    description: str,
+    question: str,
+    weekdays: list[str],
+    start_date: str,
+    end_date: str,
+    per_amount: str,
+) -> Response:
+    try:
+        days = set(recurrence.parse_weekdays(weekdays))
+    except recurrence.NoWeekdays:
+        days = set()
+    try:
+        amount = ranges.parse_number(per_amount)
+    except ranges.InvalidRange:
+        amount = None
+        key = "tasks.error.repeat_amount"
+    else:
+        key = None
+    start, end = _parse_date(start_date), _parse_date(end_date)
+    if key is None:
+        try:
+            if end_date and end is None:
+                raise recurrence.InvalidEnd(end_date)
+            recurrence.create_recurrence(
+                db,
+                clock,
+                int(access.user["id"]),  # type: ignore[arg-type]
+                int(access.subject["id"]),  # type: ignore[arg-type]
+                title,
+                description,
+                question,
+                frozenset(days),
+                start,
+                end,
+                amount,
+            )
+        except InvalidName:
+            key = "tasks.error.title"
+        except service.InvalidDescription:
+            key = "tasks.error.description"
+        except service.InvalidQuestion:
+            key = "tasks.error.question"
+        except recurrence.NoWeekdays:
+            key = "tasks.error.repeat_no_weekdays"
+        except recurrence.InvalidStart:
+            key = "tasks.error.repeat_start"
+        except recurrence.InvalidEnd:
+            key = "tasks.error.repeat_end"
+        except recurrence.InvalidAmount:
+            key = "tasks.error.repeat_amount"
+        except recurrence.TooManyRecurrences:
+            key = "tasks.error.repeat_too_many"
+        except SubjectNotFound:
+            raise HTTPException(404) from None
+        else:
+            url = f"/subjects/{access.subject['id']}?saved=recurrence_created"
+            return RedirectResponse(url, status_code=303)
+    tomorrow = (_today(clock, access) + timedelta(days=1)).isoformat()
+    context = _repeat_context(
+        db, access, True, days, start, start_date, end_date, per_amount, False
+    )
+    return _new_page(
+        request, access, title, description, tomorrow, db, key, 400, question=question,
+        repeat=context,
+    )  # fmt: skip
 
 
 def _task_path(access: SubjectAccess, task_id: int) -> str:
