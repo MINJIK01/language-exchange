@@ -406,6 +406,22 @@ waiting = "Achievement waiting"
 error_body = "Write 1 to 5,000 characters. Some characters may not be allowed."
 error_link = "Enter a single http or https address."
 
+[goals.card]
+dday = "D-{days}"
+overdue = "The target date has passed"
+mine = "Me {text}"
+other = "{name} {percent}%"
+more = "and {count} more"
+per_day = "{amount} {unit} a day to finish"
+per_day_plain = "{amount} a day to finish"
+set = "Set the final goal"
+
+[goals.bar]
+text = "{done} {unit} · {percent}%"
+text_plain = "{done} · {percent}%"
+label = "{done} {unit} confirmed, {pending} {unit} waiting, {percent}%"
+label_plain = "{done} confirmed, {pending} waiting, {percent}%"
+
 [subjects.tab]
 label = "Subject tabs"
 tasks = "Tasks {count}"
