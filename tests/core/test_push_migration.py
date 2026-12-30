@@ -14,12 +14,13 @@ def test_four_tables_and_unique_constraints(db):
     assert {"push_devices", "push_prefs", "push_pending", "push_deadline_sent"} <= names
     dev = (
         "INSERT INTO push_devices (user_id, device_key, endpoint, p256dh, auth, created_at) "
-        "VALUES (?, 'k', 'e', 'p', 'a', ?)"
+        "VALUES (?, ?, ?, 'p', 'a', ?)"
     )
-    db.execute(dev, (uid, NOW))
+    db.execute(dev, (uid, "k", "e", NOW))
     sent = "INSERT INTO push_deadline_sent (user_id, date) VALUES (?, '2026-01-02')"
     db.execute(sent, (uid,))
-    for sql, args in ((dev, (uid, NOW)), (sent, (uid,))):
+    # device_key는 다르게, endpoint만 같게 넣어 endpoint 유일 제약만 확인한다
+    for sql, args in ((dev, (uid, "k2", "e", NOW)), (sent, (uid,))):
         with pytest.raises(Exception, match="(?i)unique|constraint"):
             db.execute(sql, args)
     db.execute("INSERT INTO push_prefs (user_id, kind, enabled) VALUES (?, 'comment', 0)", (uid,))
