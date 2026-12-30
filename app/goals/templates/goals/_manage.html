@@ -1,0 +1,25 @@
+<h2>{{ t('goals.title') }}</h2>
+{% if current_goal %}
+<p>
+  <strong>{{ current_goal['text'] }}</strong><br>
+  {% if current_goal['target_date'] %}<span class="hint">{{ t('goals.target_date', date=current_goal['target_date']) }}</span>{% endif %}
+  {% if current_goal['total'] %}<span class="hint">{{ t('goals.amount', total=current_goal['total'], unit=current_goal['unit']) }}</span>{% endif %}
+</p>
+{% else %}
+<p class="hint">{{ t('goals.none') }}</p>
+{% endif %}
+<div class="actions"><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/goal">{{ t('goals.change') }}</a></div>
+{% if past_goals %}
+<h3>{{ t('goals.past.title') }}</h3>
+<ul class="list">
+  {% for g in past_goals %}
+  <li class="list-row">
+    <span>
+      <strong>{{ g['text'] }}</strong>
+      {% if g['total'] %}<span class="hint">{{ t('goals.amount', total=g['total'], unit=g['unit']) }}</span>{% endif %}
+      <span class="hint">{{ t('goals.past.ended', date=g['ended_at'][:10]) }}</span>
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

@@ -9,6 +9,7 @@ from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
+from app.goals import service as goal_service
 from app.subjects import members, service
 from app.subjects.access import (
     SubjectAccess,
@@ -28,6 +29,8 @@ MANAGE_SAVED = {
     "member_added": "subjects.saved.member_added",
     "member_removed": "subjects.saved.member_removed",
     "invite_revoked": "subjects.saved.invite_revoked",
+    "goal_edit": "goals.saved.edit",
+    "goal_new": "goals.saved.new",
     "archived": "subjects.saved.archived",
     "unarchived": "subjects.saved.unarchived",
 }
@@ -74,8 +77,10 @@ def _new_page(
     kind: str = "learn",
     role: str = "learner",
     status: int = 200,
+    goal: dict[str, str] | None = None,
 ) -> HTMLResponse:
     context = {
+        "goal": goal or {"text": "", "date": "", "total": "", "unit": ""},
         "nav": "subjects",
         "kind_keys": KIND_KEYS,
         "saved_keys": SAVED_KEYS,
@@ -153,6 +158,8 @@ def _manage_page(
         "subject": access.subject,
         "user": access.user,
         "saved_key": MANAGE_SAVED.get(saved or ""),
+        "current_goal": goal_service.current_goal(db, subject_id),
+        "past_goals": goal_service.past_goals(db, subject_id),
         "error": error,
         "name": access.subject["name"] if name is None else name,
     }
@@ -180,10 +187,20 @@ def create(
     name: Annotated[str, Form()] = "",
     kind: Annotated[str, Form()] = "",
     role: Annotated[str, Form()] = "",
+    goal_text: Annotated[str, Form()] = "",
+    goal_date: Annotated[str, Form()] = "",
+    goal_total: Annotated[str, Form()] = "",
+    goal_unit: Annotated[str, Form()] = "",
 ) -> Response:
+    shown_goal = {"text": goal_text, "date": goal_date, "total": goal_total, "unit": goal_unit}
     shown_kind = kind if kind in service.KINDS else "learn"
     shown_role = role if role in service.ROLES else "learner"
     try:
+        goal = (
+            None
+            if goal_service.blank(goal_text, goal_date, goal_total, goal_unit)
+            else goal_service.validate_goal(goal_text, goal_date, goal_total, goal_unit)
+        )
         subject = service.create_subject(
             db,
             clock,
@@ -191,14 +208,19 @@ def create(
             name,
             kind,
             role or None,
+            goal,
         )
     except InvalidName:
-        return _new_page(request, "subjects.name.invalid", name, shown_kind, shown_role, 400)
+        key = "subjects.name.invalid"
     except service.InvalidKind:
-        return _new_page(request, "subjects.kind.invalid", name, shown_kind, shown_role, 400)
+        key = "subjects.kind.invalid"
     except service.InvalidRole:
-        return _new_page(request, "subjects.role.invalid", name, shown_kind, shown_role, 400)
-    return RedirectResponse(f"/subjects/{subject['id']}?saved=created", status_code=303)
+        key = "subjects.role.invalid"
+    except goal_service.GoalError as e:
+        key = e.key
+    else:
+        return RedirectResponse(f"/subjects/{subject['id']}?saved=created", status_code=303)
+    return _new_page(request, key, name, shown_kind, shown_role, 400, shown_goal)
 
 
 @router.get("/subjects/{subject_id}")

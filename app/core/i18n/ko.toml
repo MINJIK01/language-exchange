@@ -323,3 +323,51 @@ m9 = "9"
 m10 = "10"
 m11 = "11"
 m12 = "12"
+
+[goals]
+title = "최종 목표"
+none = "아직 정한 목표가 없어요."
+change = "목표 정하기·바꾸기"
+target_date = "날짜: {date}"
+amount = "전체 {total}{unit}"
+submit = "저장"
+
+[goals.text]
+label = "목표 (1~80자)"
+
+[goals.date]
+label = "목표 날짜 (선택)"
+
+[goals.total]
+label = "전체 양 (선택, 1~100,000)"
+
+[goals.unit]
+label = "단위 (양을 적으면 필수, 1~10자)"
+hint = "예: 쪽, 강, 단어"
+
+[goals.mode]
+label = "어떻게 바꿀까요?"
+edit = "지금 목표를 고쳐요"
+new = "새 목표로 바꿔요"
+hint = "새 목표로 바꾸면 지금 목표는 '지난 목표'로 남아요."
+
+[goals.past]
+title = "지난 목표"
+ended = "{date}에 끝남"
+
+[goals.new]
+title = "최종 목표 (선택)"
+hint = "과목을 만들 때 목표를 함께 적을 수 있어요. 나중에 관리 화면에서도 정해요."
+
+[goals.error]
+text = "목표는 1자 이상 80자 이하로 적어 주세요. 쓸 수 없는 글자가 있을 수 있어요."
+date = "날짜는 연-월-일 모양으로 올바르게 적어 주세요."
+total = "전체 양은 1 이상 100,000 이하의 숫자로 적어 주세요."
+unit = "단위는 1자 이상 10자 이하로 적어 주세요."
+unit_required = "전체 양을 적었다면 단위도 적어 주세요."
+unit_locked = "범위가 있는 할 일이 생긴 뒤에는 단위를 바꿀 수 없어요."
+total_below_used = "전체 양은 이미 쓴 가장 큰 끝 번호보다 작게 줄일 수 없어요. 새 목표로 바꾸면 처음부터 다시 정할 수 있어요."
+
+[goals.saved]
+edit = "목표를 고쳤어요."
+new = "새 목표로 바꿨어요."

@@ -28,6 +28,7 @@
     <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/unarchive">{{ t('subjects.manage.unarchive.submit') }}</a>
   </div>
   {% else %}
+{% include "goals/_manage.html" %}
 <h2>{{ t('subjects.invite.title') }}</h2>
 <form method="post" action="/subjects/{{ subject['id'] }}/invites">
   {% if subject['kind'] == 'learn' %}

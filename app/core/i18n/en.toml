@@ -323,3 +323,51 @@ m9 = "Sep"
 m10 = "Oct"
 m11 = "Nov"
 m12 = "Dec"
+
+[goals]
+title = "Final goal"
+none = "No goal set yet."
+change = "Set or change goal"
+target_date = "Date: {date}"
+amount = "Total {total} {unit}"
+submit = "Save"
+
+[goals.text]
+label = "Goal (1 to 80 characters)"
+
+[goals.date]
+label = "Target date (optional)"
+
+[goals.total]
+label = "Total amount (optional, 1 to 100,000)"
+
+[goals.unit]
+label = "Unit (required with an amount, 1 to 10 characters)"
+hint = "For example: pages, lessons, words"
+
+[goals.mode]
+label = "How should it change?"
+edit = "Fix the current goal"
+new = "Switch to a new goal"
+hint = "Switching to a new goal keeps the current one as a past goal."
+
+[goals.past]
+title = "Past goals"
+ended = "Ended {date}"
+
+[goals.new]
+title = "Final goal (optional)"
+hint = "You can add a goal when you create the subject. You can also set it later when managing the subject."
+
+[goals.error]
+text = "Use 1 to 80 characters for the goal. It may contain characters you can't use."
+date = "Enter a valid date as year-month-day."
+total = "Enter the total amount as a number from 1 to 100,000."
+unit = "Use 1 to 10 characters for the unit."
+unit_required = "If you enter a total amount, enter a unit too."
+unit_locked = "The unit can't be changed once tasks have ranges."
+total_below_used = "The total can't go below the largest end number already used. Switch to a new goal to start over."
+
+[goals.saved]
+edit = "Goal changed."
+new = "Switched to a new goal."

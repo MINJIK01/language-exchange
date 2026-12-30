@@ -1,8 +1,13 @@
 """Subjects: creating, renaming and archiving them."""
 
+from typing import TYPE_CHECKING
+
 from app.auth.service import normalize_name
 from app.core.clock import Clock
 from app.core.db import Database, Value
+
+if TYPE_CHECKING:
+    from app.goals.service import GoalInput
 
 SUBJECT_NAME_MAX_LENGTH = 40
 KINDS = ("learn", "solo", "together")
@@ -50,25 +55,32 @@ def create_subject(
     name: str,
     kind: str,
     role: str | None = None,
+    goal: "GoalInput | None" = None,
 ) -> dict[str, Value]:
-    """Create a subject and its creator's member row together; return the subject."""
+    """Create a subject, its creator's member row and optionally a goal; return the subject."""
     stored_role = creator_role(kind, role)
     clean = normalize_subject_name(name)
     now = clock.now().isoformat()
-    results = db.batch(
-        [
-            (
-                "INSERT INTO subjects (created_by, name, kind, created_at)"
-                " VALUES (?, ?, ?, ?) RETURNING *",
-                (user_id, clean, kind, now),
-            ),
-            (
-                "INSERT INTO subject_members (subject_id, user_id, role, joined_at)"
-                " VALUES (last_insert_rowid(), ?, ?, ?)",
-                (user_id, stored_role, now),
-            ),
-        ]
-    )
+    statements = [
+        (
+            "INSERT INTO subjects (created_by, name, kind, created_at)"
+            " VALUES (?, ?, ?, ?) RETURNING *",
+            (user_id, clean, kind, now),
+        ),
+        (
+            "INSERT INTO subject_members (subject_id, user_id, role, joined_at)"
+            " VALUES (last_insert_rowid(), ?, ?, ?)",
+            (user_id, stored_role, now),
+        ),
+    ]
+    if goal is not None:
+        from app.goals.service import insert_statement
+
+        # last_insert_rowid() is the member row here, which knows the new subject's id.
+        subject_ref = "(SELECT subject_id FROM subject_members WHERE id = last_insert_rowid())"
+        sql, params = insert_statement(clock, user_id, goal, 0)
+        statements.append((sql.replace("VALUES (?", f"VALUES ({subject_ref}", 1), params[1:]))
+    results = db.batch(statements)
     return results[0].rows[0]
 
 
