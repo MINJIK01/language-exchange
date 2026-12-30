@@ -144,6 +144,8 @@ invalid = "不支持这个角色。"
 
 [subjects.saved]
 recurrence_created = "已创建重复。"
+recurrence_edited = "已修改重复。"
+recurrence_stopped = "已停止重复。"
 created = "已创建科目。"
 task_deleted = "已删除任务。"
 rename = "已修改名称。"
@@ -275,6 +277,13 @@ repeat_amount = "每次的数量必须是 1 以上的数字，且最终目标需
 repeat_too_many = "一个科目最多有 20 个进行中的重复。已停止或已结束的不计算在内。"
 
 [tasks.repeat]
+edit_title = "修改重复"
+edit_submit = "保存"
+cancel = "取消"
+edit_note = "修改只会应用到明天之后尚无人提交的任务。"
+stop_title = "停止重复"
+stop_ask = "要停止这个重复吗？明天之后还没有人提交的 {count} 个任务会连同分配一起删除。今天和过去的任务以及已提交的任务不受影响。"
+stop_submit = "停止"
 toggle = "重复"
 toggle_hint = "所选的星期每天都会生成任务。"
 weekdays = "星期"

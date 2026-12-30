@@ -144,6 +144,8 @@ invalid = "지원하지 않는 역할이에요."
 
 [subjects.saved]
 recurrence_created = "반복을 만들었어요."
+recurrence_edited = "반복을 고쳤어요."
+recurrence_stopped = "반복을 멈췄어요."
 created = "과목을 만들었어요."
 task_deleted = "할 일을 지웠어요."
 rename = "이름을 바꿨어요."
@@ -275,6 +277,13 @@ repeat_amount = "한 번에 하는 양은 1 이상의 숫자여야 하고, 최�
 repeat_too_many = "한 과목에서 도는 반복은 20개까지예요. 멈추거나 끝난 반복은 세지 않아요."
 
 [tasks.repeat]
+edit_title = "반복 고치기"
+edit_submit = "저장"
+cancel = "취소"
+edit_note = "바꾸면 내일 이후의 제출되지 않은 할 일에만 적용돼요."
+stop_title = "반복 멈추기"
+stop_ask = "이 반복을 멈출까요? 내일 이후에 생길 할 일 중 아무도 제출하지 않은 {count}개가 배정과 함께 지워져요. 오늘과 지난 할 일, 제출된 할 일은 그대로예요."
+stop_submit = "멈추기"
 toggle = "반복"
 toggle_hint = "고른 요일마다 할 일이 생겨요."
 weekdays = "요일"

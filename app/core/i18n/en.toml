@@ -144,6 +144,8 @@ invalid = "That role isn't supported."
 
 [subjects.saved]
 recurrence_created = "Repeat created."
+recurrence_edited = "Repeat updated."
+recurrence_stopped = "Repeat stopped."
 created = "Subject created."
 task_deleted = "Task deleted."
 rename = "Name changed."
@@ -275,6 +277,13 @@ repeat_amount = "The amount each time must be a number from 1, and the goal need
 repeat_too_many = "A subject can have up to 20 running repeats. Stopped or ended ones don't count."
 
 [tasks.repeat]
+edit_title = "Edit repeat"
+edit_submit = "Save"
+cancel = "Cancel"
+edit_note = "Changes only apply to tasks after today that nobody has submitted."
+stop_title = "Stop repeat"
+stop_ask = "Stop this repeat? {count} tasks after today that nobody has submitted will be deleted with their assignments. Today's, past and submitted tasks stay."
+stop_submit = "Stop"
 toggle = "Repeat"
 toggle_hint = "A task is made on each day you pick."
 weekdays = "Days"

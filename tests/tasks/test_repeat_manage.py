@@ -1,0 +1,162 @@
+import pytest
+
+from app.subjects import members, service
+from app.tasks import recurrence
+
+
+def uid(db, name):
+    return db.execute("SELECT id FROM users WHERE name = ?", (name,)).rows[0]["id"]
+
+
+@pytest.fixture
+def world(login_as, db, fixed_clock):
+    teacher = login_as("가온")
+    maker = login_as("나래")
+    stranger = login_as("마루")
+    sid = service.create_subject(db, fixed_clock, uid(db, "가온"), "수학", "learn", "helper")["id"]
+    members.add_member(db, fixed_clock, sid, uid(db, "나래"), "learner")
+    rid = db.execute(
+        "INSERT INTO task_recurrences (subject_id, created_by, title, weekdays, start_date,"
+        " created_at) VALUES (?, ?, '읽기', '0,1,2,3,4,5,6', '2026-11-01', ?) RETURNING id",
+        (sid, uid(db, "나래"), fixed_clock.now().isoformat()),
+    ).rows[0]["id"]
+    # today is 2026-11-03 for the default time zone
+    for day in ("2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06"):
+        tid = db.execute(
+            "INSERT INTO tasks (subject_id, created_by, title, description, due_date,"
+            " created_at, recurrence_id, occurrence_date) VALUES (?, ?, '읽기', '', ?, ?, ?, ?)"
+            " RETURNING id",
+            (sid, uid(db, "나래"), day, fixed_clock.now().isoformat(), rid, day),
+        ).rows[0]["id"]
+        db.execute(
+            "INSERT INTO task_assignments (task_id, user_id) VALUES (?, ?)", (tid, uid(db, "나래"))
+        )
+        db.execute(
+            "INSERT INTO recurrence_occurrences (recurrence_id, occ_date, task_id)"
+            " VALUES (?, ?, ?)",
+            (rid, day, tid),
+        )
+    # a submission on 11-05
+    aid = db.execute(
+        "SELECT a.id FROM task_assignments a JOIN tasks t ON t.id = a.task_id"
+        " WHERE t.occurrence_date = '2026-11-05'"
+    ).rows[0]["id"]
+    db.execute(
+        "INSERT INTO task_submissions (assignment_id, body, submitted_on, created_at)"
+        " VALUES (?, 'x', '2026-11-03', ?)",
+        (aid, fixed_clock.now().isoformat()),
+    )
+    return teacher, maker, stranger, sid, rid
+
+
+def titles(db):
+    return {
+        r["occurrence_date"]: r["title"]
+        for r in db.execute("SELECT occurrence_date, title FROM tasks").rows
+    }
+
+
+def edit(client, sid, rid, **kw):
+    data = {"title": "쓰기", "weekdays": ["0", "1", "2", "3", "4", "5", "6"]}
+    data.update(kw)
+    return client.post(f"/subjects/{sid}/repeats/{rid}/edit", data=data, follow_redirects=False)
+
+
+def test_edit_changes_only_future_untouched(world, db):
+    _, maker, _, sid, rid = world
+    r = edit(maker, sid, rid, description="설명")
+    assert r.status_code == 303 and r.headers["location"].endswith("saved=recurrence_edited")
+    got = titles(db)
+    assert got["2026-11-04"] == "쓰기"
+    assert got["2026-11-02"] == got["2026-11-03"] == got["2026-11-05"] == "읽기"
+    assert db.execute("SELECT title FROM task_recurrences").rows[0]["title"] == "쓰기"
+
+
+def test_edit_weekdays_deletes_and_creates(world, db):
+    _, maker, _, sid, rid = world
+    # 11-04 is Wednesday (2), 11-06 Friday (4); keep only Friday
+    assert edit(maker, sid, rid, weekdays=["4"]).status_code == 303
+    days = set(titles(db))
+    assert "2026-11-04" not in days
+    assert {"2026-11-02", "2026-11-03", "2026-11-05", "2026-11-06"} <= days
+    assert (
+        db.execute(
+            "SELECT COUNT(*) AS n FROM recurrence_occurrences WHERE occ_date = '2026-11-04'"
+        ).rows[0]["n"]
+        == 0
+    )
+    # now add Thursday 11-05 (submitted, exists) and Saturday 11-07, new
+    assert edit(maker, sid, rid, weekdays=["4", "5"]).status_code == 303
+    assert "2026-11-07" in titles(db)
+    assert (
+        db.execute(
+            "SELECT COUNT(*) AS n FROM task_assignments a JOIN tasks t ON t.id = a.task_id"
+            " WHERE t.occurrence_date = '2026-11-07'"
+        ).rows[0]["n"]
+        == 1
+    )
+
+
+def test_edit_end_date_deletes_later_dates(world, db):
+    _, maker, _, sid, rid = world
+    assert edit(maker, sid, rid, end_date="2026-11-04").status_code == 303
+    days = set(titles(db))
+    assert "2026-11-06" not in days and "2026-11-04" in days and "2026-11-05" in days
+
+
+def test_edit_errors_under_title(world, db):
+    _, maker, _, sid, rid = world
+    r = edit(maker, sid, rid, title="  ")
+    assert r.status_code == 400 and 'role="alert"' in r.text
+    assert edit(maker, sid, rid, weekdays=[]).status_code == 400
+    assert edit(maker, sid, rid, end_date="2026-10-01").status_code == 400
+    assert edit(maker, sid, rid, per_amount="5").status_code == 400
+    assert titles(db)["2026-11-04"] == "읽기"
+
+
+def test_subject_creator_cannot_edit_but_can_stop(world, db):
+    teacher, _, _, sid, rid = world
+    assert teacher.get(f"/subjects/{sid}/repeats/{rid}/edit").status_code == 404
+    assert edit(teacher, sid, rid).status_code == 404
+    assert teacher.get(f"/subjects/{sid}/repeats/{rid}/stop").status_code == 200
+    r = teacher.post(f"/subjects/{sid}/repeats/{rid}/stop", follow_redirects=False)
+    assert r.status_code == 303
+
+
+def test_others_and_missing_get_404(world):
+    _, maker, stranger, sid, rid = world
+    for path in ("edit", "stop"):
+        assert stranger.get(f"/subjects/{sid}/repeats/{rid}/{path}").status_code == 404
+        assert maker.get(f"/subjects/{sid}/repeats/999/{path}").status_code == 404
+        assert maker.get(f"/subjects/{sid}/repeats/abc/{path}").status_code == 404
+    assert stranger.post(f"/subjects/{sid}/repeats/{rid}/stop").status_code == 404
+    assert edit(stranger, sid, rid).status_code == 404
+
+
+def test_stop_confirm_counts_and_stop_deletes(world, db):
+    _, maker, _, sid, rid = world
+    page = maker.get(f"/subjects/{sid}/repeats/{rid}/stop")
+    assert "2개" in page.text
+    # 11-04 and 11-06 qualify; 11-05 is submitted
+    assert db.execute("SELECT COUNT(*) AS n FROM tasks").rows[0]["n"] == 5
+    r = maker.post(f"/subjects/{sid}/repeats/{rid}/stop", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].endswith("saved=recurrence_stopped")
+    assert set(titles(db)) == {"2026-11-02", "2026-11-03", "2026-11-05"}
+    assert db.execute("SELECT COUNT(*) AS n FROM task_assignments").rows[0]["n"] == 3
+    assert db.execute("SELECT stopped_at FROM task_recurrences").rows[0]["stopped_at"]
+    assert maker.get(f"/subjects/{sid}/repeats/{rid}/stop").status_code == 404
+
+
+def test_repeat_survives_creator_leaving(world, db, fixed_clock):
+    _, _, _, sid, rid = world
+    members.leave_subject(db, fixed_clock, sid, uid(db, "나래"))
+    members.add_member(db, fixed_clock, sid, uid(db, "마루"), "learner")
+    user = db.execute("SELECT * FROM users WHERE name = '마루'").rows[0]
+    db.execute("DELETE FROM recurrence_occurrences WHERE occ_date = '2026-11-04'")
+    db.execute(
+        "DELETE FROM task_assignments WHERE task_id IN"
+        " (SELECT id FROM tasks WHERE occurrence_date = '2026-11-04')"
+    )
+    db.execute("DELETE FROM tasks WHERE occurrence_date = '2026-11-04'")
+    recurrence.materialize(db, fixed_clock, user, [sid])
+    assert "2026-11-04" in titles(db)
