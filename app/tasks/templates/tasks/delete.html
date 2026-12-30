@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ t('tasks.delete.title') }} - {{ t('app.name') }}{% endblock %}
+{% block content %}
+  <h1>{{ t('tasks.delete.title') }}</h1>
+  <p>{{ task['title'] }}</p>
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  {% if blocked %}
+  <p>{{ t('tasks.delete.blocked') }}</p>
+  {% else %}
+  <p>{{ t('tasks.delete.ask') }}</p>
+  <form method="post" action="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/delete">
+    <button class="btn btn-danger btn-block" type="submit">{{ t('tasks.delete.submit') }}</button>
+  </form>
+  {% endif %}
+  <p><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">{{ t('tasks.detail.back_task') }}</a></p>
+{% endblock %}

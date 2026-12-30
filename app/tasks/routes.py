@@ -16,7 +16,7 @@ from app.subjects.access import (
     writable_subject_member,
 )
 from app.subjects.service import SubjectNotFound
-from app.tasks import service, submissions
+from app.tasks import manage, service, submissions
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import compute_tag, late_days
 
@@ -27,7 +27,11 @@ Clk = Annotated[Clock, Depends(get_clock)]
 Writable = Annotated[SubjectAccess, Depends(writable_subject_member)]
 Member = Annotated[SubjectAccess, Depends(subject_member)]
 
-SAVED_KEYS = {"created": "tasks.saved.created", "submitted": "tasks.saved.submitted"}
+SAVED_KEYS = {
+    "created": "tasks.saved.created",
+    "submitted": "tasks.saved.submitted",
+    "edited": "tasks.saved.edited",
+}
 
 
 def _today(clock: Clock, access: SubjectAccess) -> date:
@@ -159,6 +163,10 @@ def _detail_page(
         "subject": access.subject,
         "access": access,
         "task": task,
+        "can_manage": task["created_by"] == viewer_id and not access.is_archived,
+        "can_delete": task["created_by"] == viewer_id
+        and not access.is_archived
+        and not manage.has_submissions(db, parsed),
         "rows": rows,
         "saved": saved if saved in SAVED_KEYS else None,
         "saved_keys": SAVED_KEYS,
@@ -213,3 +221,140 @@ def submit(
     return _detail_page(
         request, task_id, access, db, clock, error=key, form=(body, link), status=400
     )
+
+
+def _own_task(db: Database, access: SubjectAccess, task_id: str) -> tuple[int, dict]:
+    parsed = parse_subject_id(task_id)
+    if parsed is None:
+        raise HTTPException(404)
+    try:
+        task = manage.find_own_task(
+            db,
+            int(access.user["id"]),  # type: ignore[arg-type]
+            int(access.subject["id"]),  # type: ignore[arg-type]
+            parsed,
+        )
+    except manage.TaskNotFound:
+        raise HTTPException(404) from None
+    return parsed, task
+
+
+def _edit_page(
+    request: Request,
+    access: SubjectAccess,
+    task: dict,
+    title: str,
+    description: str,
+    due_date: str,
+    locked: bool,
+    error: str | None = None,
+    status: int = 200,
+) -> HTMLResponse:
+    context = {
+        "nav": "subjects",
+        "subject": access.subject,
+        "task": task,
+        "title": title,
+        "description": description,
+        "due_date": due_date,
+        "locked": locked,
+        "error": error,
+    }
+    return render(request, "tasks/edit.html", context, status)
+
+
+@router.get("/subjects/{subject_id}/tasks/{task_id}/edit")
+def edit_form(request: Request, task_id: str, access: Writable, db: Db, clock: Clk) -> HTMLResponse:
+    _, task = _own_task(db, access, task_id)
+    locked = manage.due_is_locked(task, _today(clock, access))
+    return _edit_page(
+        request,
+        access,
+        task,
+        str(task["title"]),
+        str(task["description"]),
+        str(task["due_date"]),
+        locked,
+    )
+
+
+@router.post("/subjects/{subject_id}/tasks/{task_id}/edit")
+def edit(
+    request: Request,
+    task_id: str,
+    access: Writable,
+    db: Db,
+    clock: Clk,
+    title: Annotated[str, Form()] = "",
+    description: Annotated[str, Form()] = "",
+    due_date: Annotated[str, Form()] = "",
+) -> Response:
+    parsed, task = _own_task(db, access, task_id)
+    locked = manage.due_is_locked(task, _today(clock, access))
+    try:
+        due = date.fromisoformat(due_date) if due_date.isascii() and due_date else None
+    except ValueError:
+        due = None
+    try:
+        manage.update_task(
+            db,
+            clock,
+            int(access.user["id"]),  # type: ignore[arg-type]
+            int(access.subject["id"]),  # type: ignore[arg-type]
+            parsed,
+            title,
+            description,
+            due,
+        )
+    except InvalidName:
+        key = "tasks.error.title"
+    except service.InvalidDescription:
+        key = "tasks.error.description"
+    except service.InvalidDueDate:
+        key = "tasks.error.due"
+    except manage.DueDateLocked:
+        key = "tasks.error.due_locked"
+    except manage.TaskNotFound:
+        raise HTTPException(404) from None
+    else:
+        url = f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=edited"
+        return RedirectResponse(url, status_code=303)
+    shown_due = str(task["due_date"]) if locked else due_date
+    return _edit_page(request, access, task, title, description, shown_due, locked, key, 400)
+
+
+@router.get("/subjects/{subject_id}/tasks/{task_id}/delete")
+def delete_form(request: Request, task_id: str, access: Writable, db: Db) -> HTMLResponse:
+    parsed, task = _own_task(db, access, task_id)
+    context = {
+        "nav": "subjects",
+        "subject": access.subject,
+        "task": task,
+        "error": None,
+        "blocked": manage.has_submissions(db, parsed),
+    }
+    return render(request, "tasks/delete.html", context)
+
+
+@router.post("/subjects/{subject_id}/tasks/{task_id}/delete")
+def delete(request: Request, task_id: str, access: Writable, db: Db) -> Response:
+    parsed, task = _own_task(db, access, task_id)
+    try:
+        manage.delete_task(
+            db,
+            int(access.user["id"]),  # type: ignore[arg-type]
+            int(access.subject["id"]),  # type: ignore[arg-type]
+            parsed,
+        )
+    except manage.TaskNotFound:
+        raise HTTPException(404) from None
+    except manage.HasSubmissions:
+        context = {
+            "nav": "subjects",
+            "subject": access.subject,
+            "task": task,
+            "error": "tasks.error.has_submissions",
+            "blocked": True,
+        }
+        return render(request, "tasks/delete.html", context, 409)
+    return RedirectResponse(f"/subjects/{access.subject['id']}?saved=task_deleted", status_code=303)

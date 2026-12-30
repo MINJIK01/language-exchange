@@ -22,7 +22,7 @@ from app.tasks import service as task_service
 
 router = APIRouter()
 
-SAVED = ("created",)
+SAVED = ("created", "task_deleted")
 MANAGE_SAVED = {
     "rename": "subjects.saved.rename",
     "member_added": "subjects.saved.member_added",
@@ -36,7 +36,10 @@ KIND_KEYS = {
     "solo": "subjects.kind.solo",
     "together": "subjects.kind.together",
 }
-SAVED_KEYS = {"created": "subjects.saved.created"}
+SAVED_KEYS = {
+    "created": "subjects.saved.created",
+    "task_deleted": "subjects.saved.task_deleted",
+}
 
 User = Annotated[dict[str, Value], Depends(current_user)]
 
