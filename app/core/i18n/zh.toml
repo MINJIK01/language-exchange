@@ -247,10 +247,11 @@ title = "标题"
 description = "说明"
 due = "截止日期"
 question = "提交时要回答的问题（可选）"
-question_hint = "留空的话，只点“都做完了”也能提交。"
+question_hint = "留空的话，只点“我完成了”也能提交。"
 question_placeholder = "例：印象最深的句子是什么？"
 
 [tasks.error]
+answer = "请填写问题的答案。"
 body = "提交的内容请填写1到5000个字符。可能含有不能使用的字符。"
 link = "链接只能填一个以http或https开头的地址。"
 title = "标题请填写1到80个字符。可能含有看不见的字符或换行等不能使用的字符。"
@@ -277,6 +278,7 @@ submitted = "已提交。"
 edited = "已修改任务。"
 
 [tasks.detail]
+question = "问题：{question}"
 meta = "{date}截止 · {name}创建"
 range = "范围"
 due = "截止日期"
@@ -299,6 +301,12 @@ submit = "删除"
 blocked = "已有人提交的任务不能删除。"
 
 [tasks.submit]
+done = "我完成了"
+marked_done = "已标记为完成"
+add_note = "也写点什么或附上链接"
+note = "要留的话（可选）"
+question_of = "{name}的问题"
+answer = "回答"
 mine = "我提交的内容"
 earlier = "之前的提交 {count} 次"
 title = "我的提交"

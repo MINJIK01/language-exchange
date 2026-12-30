@@ -19,6 +19,10 @@ class InvalidBody(ValueError):
     """The text is empty, too long or has control characters."""
 
 
+class AnswerRequired(InvalidBody):
+    """The task has a question and the answer is empty."""
+
+
 class InvalidLink(ValueError):
     """The link is not one http or https address."""
 
@@ -39,6 +43,13 @@ def normalize_body(raw: str) -> str:
     if any(unicodedata.category(c) == "Cc" and c != "\n" for c in text):
         raise InvalidBody(raw)
     return text
+
+
+def normalize_optional_body(raw: str) -> str:
+    """Like normalize_body, but blank stays an empty string."""
+    if not unicodedata.normalize("NFC", raw).strip():
+        return ""
+    return normalize_body(raw)
 
 
 def normalize_link(raw: str) -> str | None:
@@ -101,7 +112,13 @@ def submit(
     assignment = find_assignment(db, task_id, subject_id, user_id)
     if assignment["status"] not in SUBMITTABLE:
         raise NotSubmittable(task_id)
-    clean_body = normalize_body(body)
+    question = db.execute("SELECT question FROM tasks WHERE id = ?", (task_id,)).rows[0]["question"]
+    if question:
+        if not body.strip():
+            raise AnswerRequired(body)
+        clean_body = normalize_body(body)
+    else:
+        clean_body = normalize_optional_body(body)
     clean_link = normalize_link(link)
     user = get_user(db, user_id)
     if user is None:

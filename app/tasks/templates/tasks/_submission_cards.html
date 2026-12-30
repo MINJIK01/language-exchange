@@ -24,7 +24,42 @@
   <h2 class="card-title">{{ t('tasks.submit.mine') }}</h2>
   {% if m['done'] %}<p>{{ t('goals.achievement.done') }}</p>{% endif %}
   {% if m['history'] %}{{ entry(m['history'][-1]) }}{% else %}<p class="hint">{{ t('tasks.submit.none') }}</p>{% endif %}
-  {% if m['can_submit'] %}
+  {% if m['can_submit'] and m['simple'] %}
+  {% set again = t('tasks.submit.resubmit') if m['history'] else none %}
+  <form method="post" action="{{ m['action'] }}">
+    {% if m['question'] %}
+    <p class="question-text"><strong>{{ t('tasks.submit.question_of', name=m['asker']) }}</strong><br>{{ m['question'] }}</p>
+    <p class="field">
+      <label>{{ t('tasks.submit.answer') }}
+        <textarea class="input" name="body" rows="6" required>{{ m['body'] }}</textarea>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('tasks.submit.link') }}
+        <input class="input" type="url" name="link" value="{{ m['link'] }}" autocomplete="off">
+      </label>
+    </p>
+    <div class="actions"><button class="btn btn-block" type="submit">{{ again or t('tasks.submit.button') }}</button></div>
+    {% else %}
+    {% set waiting = m['status'] == 'submitted' %}
+    <details class="fold field"{% if m['open'] or error %} open{% endif %}>
+      <summary><span>{{ t('tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <p class="field">
+        <label>{{ t('tasks.submit.note') }}
+          <textarea class="input" name="body" rows="5">{{ m['body'] }}</textarea>
+        </label>
+      </p>
+      <p class="field">
+        <label>{{ t('tasks.submit.link') }}
+          <input class="input" type="url" name="link" value="{{ m['link'] }}" autocomplete="off">
+        </label>
+      </p>
+      {% if waiting %}<div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') }}</button></div>{% endif %}
+    </details>
+    {% if not waiting %}<div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') if m['history'] else t('tasks.submit.done') }}</button></div>{% endif %}
+    {% endif %}
+  </form>
+  {% elif m['can_submit'] %}
   <form method="post" action="{{ m['action'] }}">
     <p class="field">
       <label>{{ t(m['body_key']) }}

@@ -12,6 +12,7 @@
       {% if my_tag %}{% with tag = my_tag, late_days = my_late_days %}{% include "tasks/_tag.html" %}{% endwith %}{% endif %}
     </div>
     <p class="row-sub">{{ t('tasks.detail.meta', date=month_day_weekday(due), name=with_ga(task['creator_name'])) }}{% if task['range_start'] and task['range_end'] %} · {% include "tasks/_range.html" %}{% endif %}</p>
+    {% if task['question'] %}<p class="question-text">{{ t('tasks.detail.question', question=task['question']) }}</p>{% endif %}
     {% if task['description'] %}<p class="pre-line">{{ task['description'] }}</p>{% endif %}
   {% endcall %}
   {% set approve_key = 'tasks.review.approve' %}

@@ -648,9 +648,10 @@ details.fold[open] > summary svg {
   text-decoration: none;
 }
 
-.link-all b {
-  font-size: 16px;
-  font-weight: 600;
+.link-all svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .row-stripe {
@@ -961,6 +962,16 @@ details.line + .row,
   display: block;
 }
 
+.member-row:not(:has(.bar)) {
+  display: flex;
+  align-items: center;
+}
+
+.member-row:not(:has(.bar)) .member-line {
+  flex: 1 1 0;
+  align-items: center;
+}
+
 .member-line {
   display: flex;
   align-items: baseline;
@@ -1056,4 +1067,26 @@ details.line + .row,
 
 details.fold.field > summary {
   min-height: 44px;
+}
+
+.question-text {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-line;
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.done-mark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.done-mark .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }

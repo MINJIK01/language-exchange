@@ -81,7 +81,6 @@ def test_bad_task_id_404(world):
     "body,link",
     [
         ("가" * 5001, ""),
-        ("", ""),
         ("a\x00b", ""),
         ("글", "ftp://example.com/x"),
         ("글", "javascript:alert(1)"),
@@ -128,3 +127,72 @@ def test_archived_subject_409(world, db, fixed_clock):
     _, learner, sid, tid = world
     service.archive_subject(db, fixed_clock, sid)
     assert _submit(learner, sid, tid).status_code == 409
+
+
+def _ask(db, tid, question):
+    db.execute("UPDATE tasks SET question = ? WHERE id = ?", (question, tid))
+
+
+def _rows(db):
+    return db.execute("SELECT body, link FROM task_submissions").rows
+
+
+def test_empty_submission_without_question(world, db):
+    _, learner, sid, tid = world
+    assert _submit(learner, sid, tid, "  ", "").status_code == 303
+    assert [dict(r) for r in _rows(db)] == [{"body": "", "link": None}]
+    page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "다 했다고 표시했어요" in page and "soft" in page
+
+
+def test_body_only_and_link_only(world, db):
+    _, learner, sid, tid = world
+    _submit(learner, sid, tid, "글만", "")
+    _submit(learner, sid, tid, "", "https://example.com/a")
+    assert [(r["body"], r["link"]) for r in _rows(db)] == [
+        ("글만", None),
+        ("", "https://example.com/a"),
+    ]
+
+
+def test_bad_link_keeps_body_and_opens_fold(world, db):
+    _, learner, sid, tid = world
+    r = _submit(learner, sid, tid, "남길 글", "ftp://x")
+    assert r.status_code == 400 and "남길 글" in r.text
+    assert '<details class="fold field" open>' in r.text
+    assert _rows(db) == []
+
+
+@pytest.mark.parametrize("body", ["", "   \n"])
+def test_question_requires_answer(world, db, body):
+    _, learner, sid, tid = world
+    _ask(db, tid, "가장 좋았던 문장은?")
+    r = _submit(learner, sid, tid, body, "https://example.com/k")
+    assert r.status_code == 400
+    assert "질문에 답을 적어 주세요." in r.text and "https://example.com/k" in r.text
+    assert _rows(db) == []
+
+
+def test_question_added_after_form_opened(world, db):
+    _, learner, sid, tid = world
+    assert "다 했어요" in learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    _ask(db, tid, "무엇을 했나요?")
+    assert _submit(learner, sid, tid, "").status_code == 400
+    assert _rows(db) == []
+    assert _submit(learner, sid, tid, "답").status_code == 303
+
+
+def test_question_shown_and_wraps(world, db):
+    _, learner, sid, tid = world
+    _ask(db, tid, "가" * 200)
+    page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "질문: " + "가" * 200 in page and "가온의 질문" in page
+    assert "overflow-wrap: anywhere" in learner.get("/static/style.css").text
+
+
+def test_waiting_resubmit_is_inside_fold(world, db):
+    _, learner, sid, tid = world
+    _submit(learner, sid, tid, "", "")
+    page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    form = page[page.index("<details", page.index('action="/subjects')) :]
+    assert "다시 제출하기" in form and ">다 했어요<" not in page
