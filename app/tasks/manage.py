@@ -6,7 +6,12 @@ from app.auth.service import get_user
 from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.tasks.ranges import InvalidRange, RangeLocked, check_range, next_start
-from app.tasks.service import normalize_description, normalize_title, validate_due_date
+from app.tasks.service import (
+    normalize_description,
+    normalize_question,
+    normalize_title,
+    validate_due_date,
+)
 
 
 class TaskNotFound(LookupError):
@@ -15,6 +20,10 @@ class TaskNotFound(LookupError):
 
 class DueDateLocked(Exception):
     """The due date has passed for the creator, so it can no longer change."""
+
+
+class QuestionLocked(Exception):
+    """Somebody already submitted work, so the question stays."""
 
 
 class HasSubmissions(Exception):
@@ -59,6 +68,8 @@ def update_task(
     change_range: bool = False,
     range_start: int | None = None,
     range_end: int | None = None,
+    question: str | None = None,
+    change_question: bool = False,
 ) -> None:
     """Change title and description; the due date only while it has not passed.
 
@@ -66,6 +77,8 @@ def update_task(
     Once the due date has passed, due_date must be None or the current date.
     With change_range, the range (both blank clears it) is checked against the task's own
     goal total; raise InvalidRange, or RangeLocked when it differs and someone submitted.
+    With change_question, the question (blank clears it) is replaced; raise InvalidQuestion, or
+    QuestionLocked when it differs and someone submitted.
     """
     task = find_own_task(db, user_id, subject_id, task_id)
     clean_title = normalize_title(title)
@@ -80,7 +93,7 @@ def update_task(
         new_due = current if due_date == current else validate_due_date(due_date, today)
     sets = "title = ?, description = ?, due_date = ?"
     params: list[Value] = [clean_title, clean_description, new_due.isoformat()]
-    guard = ""
+    guards: list[Exception] = []
     if change_range and (range_start, range_end) != (task["range_start"], task["range_end"]):
         if task["goal_id"] is None:
             raise InvalidRange((range_start, range_end))
@@ -92,13 +105,22 @@ def update_task(
         checked = check_range(range_start, range_end, int(total.rows[0]["total"] or 0))  # type: ignore[arg-type]
         sets += ", range_start = ?, range_end = ?"
         params += [checked[0], checked[1]] if checked else [None, None]
-        guard = f" AND {_NO_SUBMISSIONS}"
+        guards.append(RangeLocked(task_id))
+    if change_question:
+        clean_question = normalize_question(question)
+        if clean_question != task["question"]:
+            if has_submissions(db, task_id):
+                raise QuestionLocked(task_id)
+            sets += ", question = ?"
+            params.append(clean_question)
+            guards.append(QuestionLocked(task_id))
+    guard = f" AND {_NO_SUBMISSIONS}" if guards else ""
     result = db.execute(
         f"UPDATE tasks SET {sets} WHERE id = ? AND subject_id = ? AND created_by = ?{guard}",
-        (*params, task_id, subject_id, user_id, *((task_id,) if guard else ())),
+        (*params, task_id, subject_id, user_id, *((task_id,) if guards else ())),
     )
-    if guard and result.rows_affected == 0:
-        raise RangeLocked(task_id)
+    if guards and result.rows_affected == 0:
+        raise guards[0]
 
 
 def has_submissions(db: Database, task_id: int) -> bool:

@@ -138,3 +138,87 @@ def test_bad_or_foreign_task_ids_404(world, db, fixed_clock, login_as, bad, acti
     assert learner.get(f"/subjects/{sid}/tasks/{bad}/{action}").status_code == 404
     assert learner.post(f"/subjects/{sid}/tasks/{bad}/{action}").status_code == 404
     assert _task(db, tid)
+
+
+def _create(client, sid, **kw):
+    data = {"title": "질문 숙제", "due_date": "2026-11-12", **kw}
+    return client.post(f"/subjects/{sid}/tasks/new", data=data, follow_redirects=False)
+
+
+def test_migration_adds_nullable_question(world, db):
+    _, _, _, tid = world
+    assert _task(db, tid)["question"] is None
+
+
+def test_create_with_and_without_question(world, db):
+    _, learner, sid, _ = world
+    assert _create(learner, sid, question="  가장 기억에 남는 문장은?  ").status_code == 303
+    assert _create(learner, sid, question="   ").status_code == 303
+    assert _create(learner, sid).status_code == 303
+    rows = db.execute("SELECT question FROM tasks ORDER BY id DESC LIMIT 3").rows
+    assert [r["question"] for r in rows] == [None, None, "가장 기억에 남는 문장은?"]
+
+
+def test_question_length_limit(world, db):
+    _, learner, sid, _ = world
+    assert _create(learner, sid, question="가" * 200).status_code == 303
+    assert _create(learner, sid, question="가" * 201).status_code == 400
+
+
+def test_question_set_change_clear_before_submission(world, db):
+    _, learner, sid, tid = world
+    assert (
+        _edit(learner, sid, tid, question="무엇을 배웠나요?", question_field="1").status_code == 303
+    )
+    assert _task(db, tid)["question"] == "무엇을 배웠나요?"
+    assert _edit(learner, sid, tid, question="어땠나요?", question_field="1").status_code == 303
+    assert _task(db, tid)["question"] == "어땠나요?"
+    assert _edit(learner, sid, tid, question="", question_field="1").status_code == 303
+    assert _task(db, tid)["question"] is None
+    assert _edit(learner, sid, tid, question="가" * 201, question_field="1").status_code == 400
+
+
+def _submit(db, fixed_clock, sid, tid, uid_):
+    submissions.submit(db, fixed_clock, uid_, sid, tid, "했어요", "")
+
+
+def test_question_locked_after_submission(world, db, fixed_clock):
+    _, learner, sid, tid = world
+    _edit(learner, sid, tid, question="무엇을 배웠나요?", question_field="1")
+    db.execute("UPDATE tasks SET question = '처음' WHERE id = ?", (tid,))
+    _submit(db, fixed_clock, sid, tid, uid(db, "나래"))
+    assert _edit(learner, sid, tid, question="바뀜", question_field="1").status_code == 400
+    assert _task(db, tid)["question"] == "처음"
+    page = learner.get(f"/subjects/{sid}/tasks/{tid}/edit").text
+    assert 'name="question"' not in page
+    assert "처음" in page
+
+
+def test_question_update_guard_blocks_racing_submission(world, db, fixed_clock, monkeypatch):
+    from app.tasks import manage
+
+    _, _, sid, tid = world
+    original = manage.has_submissions
+    monkeypatch.setattr(manage, "has_submissions", lambda *a: False)
+    _submit(db, fixed_clock, sid, tid, uid(db, "나래"))
+    with pytest.raises(manage.QuestionLocked):
+        manage.update_task(
+            db,
+            fixed_clock,
+            uid(db, "나래"),
+            sid,
+            tid,
+            "숙제",
+            "",
+            date(2026, 11, 10),
+            question="끼어듦",
+            change_question=True,
+        )
+    assert original(db, tid)
+    assert _task(db, tid)["question"] is None
+
+
+def test_other_user_cannot_edit_question(world, db):
+    owner, _, sid, tid = world
+    assert _edit(owner, sid, tid, question="남의 질문").status_code == 404
+    assert _task(db, tid)["question"] is None
