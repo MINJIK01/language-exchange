@@ -3,7 +3,7 @@
 {% block content %}
   <h1>{{ t('auth.join.title') }}</h1>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
-  <form method="post" action="/join/{{ code | urlencode }}">
+  <form method="post" action="/join/{{ code | urlencode }}" data-nav-skip>
     <input type="hidden" name="timezone" value="" data-timezone>
     <p class="field">
       <label>{{ t('auth.login.name') }}

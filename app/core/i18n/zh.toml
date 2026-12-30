@@ -42,6 +42,7 @@ today = "今天"
 me = "我"
 subjects = "科目"
 back = "返回{name}"
+send_failed = "发送失败。请检查网络后重试。"
 
 [home]
 greeting = "{name}，你好"
