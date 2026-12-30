@@ -25,7 +25,7 @@ def test_list_order_and_counts(login_as, db, fixed_clock):
     c, sid = setup(login_as, db, fixed_clock)
     me = uid(db, "가온")
     members.add_member(db, fixed_clock, sid, uid(db, "나래"), "learner")
-    for title, due in (("먼", date(2026, 12, 1)), ("가까운", date(2026, 11, 4))):
+    for title, due in (("멀리있는", date(2026, 12, 1)), ("가까운", date(2026, 11, 4))):
         create_task(db, fixed_clock, me, sid, title, "", due)
     db.execute(
         "INSERT INTO tasks (subject_id, created_by, title, due_date, created_at)"
@@ -34,9 +34,9 @@ def test_list_order_and_counts(login_as, db, fixed_clock):
     )
     db.execute("UPDATE task_assignments SET status = 'approved' WHERE task_id = 2")
     text = c.get(f"/subjects/{sid}").text
-    assert text.index("가까운") < text.index("먼") < text.index("지난")
-    assert "1명 중 0명 제출" in text and "1명 중 1명 제출" in text
-    assert text.index("할 일 만들기") < text.index("가까운") < text.index("참여자")
+    assert text.index("멀리있는") < text.index("끝낸 일 2") < text.index("가까운")
+    assert "1명 중 0명 제출" in text and "지난" in text
+    assert text.index("할 일 만들기") < text.index("가까운")
 
 
 def test_no_learners_opens(login_as, db, fixed_clock):
@@ -100,4 +100,5 @@ def test_rejoin_keeps_submitted_status_and_count(login_as, db, fixed_clock):
     members.add_member(db, fixed_clock, sid, nae, "learner")
     rows = db.execute("SELECT status FROM task_assignments WHERE user_id = ?", (nae,)).rows
     assert [r["status"] for r in rows] == ["submitted"]
-    assert "1명 중 1명 제출" in c.get(f"/subjects/{sid}").text
+    text = c.get(f"/subjects/{sid}").text
+    assert "1명 기다림" in text and "나래" in text

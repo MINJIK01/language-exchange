@@ -77,7 +77,7 @@ def test_detail_lists_members_with_kind_roles(login_as, db, fixed_clock):
     auth.create_user(db, fixed_clock, "나래", "password1")
     s = make(db, fixed_clock, uid(db, "가온"), "혼공", "solo")
     members.add_member(db, fixed_clock, s["id"], uid(db, "나래"), "helper")
-    r = c.get(f"/subjects/{s['id']}")
+    r = c.get(f"/subjects/{s['id']}?tab=members")
     assert r.status_code == 200
     assert "나래" in r.text and "감독" in r.text and "학생" in r.text
     assert f'action="/subjects/{s["id"]}/rename"' not in r.text
@@ -114,7 +114,7 @@ def test_manage_page_hidden_from_non_creator_and_strangers(login_as, db, fixed_c
     s = make(db, fixed_clock, uid(db, "나래"))
     members.add_member(db, fixed_clock, s["id"], uid(db, "가온"), "learner")
     assert c.get(f"/subjects/{s['id']}/manage").status_code == 404
-    assert c.get(f"/subjects/{s['id']}").text.count(f"/subjects/{s['id']}/leave") == 1
+    assert c.get(f"/subjects/{s['id']}?tab=members").text.count(f"/subjects/{s['id']}/leave") == 1
     members.leave_subject(db, fixed_clock, s["id"], uid(db, "가온"))
     assert c.get(f"/subjects/{s['id']}/manage").status_code == 404
     assert c.get("/subjects/999/manage").status_code == 404

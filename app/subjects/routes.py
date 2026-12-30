@@ -11,7 +11,7 @@ from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
 from app.goals import service as goal_service
-from app.subjects import members, service
+from app.subjects import board, members, service
 from app.subjects.access import (
     SubjectAccess,
     subject_creator,
@@ -138,11 +138,15 @@ def _detail_page(
     db: Database,
     clock: Clock,
     saved: str | None = None,
+    tab: str = "tasks",
+    page: str = "1",
 ) -> HTMLResponse:
     subject_id = int(access.subject["id"])  # type: ignore[arg-type]
     if access.member["role"] == "learner" and not access.is_archived:
         task_service.ensure_assignments(db, clock, int(access.user["id"]), subject_id)  # type: ignore[arg-type]
     today = local_today(clock, str(access.user["timezone"]))
+    people = _people(access, db)
+    task_board = board.build_board(db, access, today, board.parse_page(page))
     context = {
         "nav": "subjects",
         "kind_keys": KIND_KEYS,
@@ -150,8 +154,10 @@ def _detail_page(
         "access": access,
         "subject": access.subject,
         "user": access.user,
-        "members": _people(access, db),
-        "tasks": task_service.list_subject_tasks(db, subject_id, today),
+        "members": people,
+        "tab": "members" if tab == "members" else "tasks",
+        "board": task_board,
+        "row_tag": board.row_tag,
         "my_role_key": role_label_key(str(access.subject["kind"]), str(access.member["role"])),
         "saved": saved,
     }
@@ -267,8 +273,10 @@ def detail(
     db: Annotated[Database, Depends(get_db)],
     clock: Annotated[Clock, Depends(get_clock)],
     saved: str | None = None,
+    tab: str = "tasks",
+    page: str = "1",
 ) -> HTMLResponse:
-    return _detail_page(request, access, db, clock, saved if saved in SAVED else None)
+    return _detail_page(request, access, db, clock, saved if saved in SAVED else None, tab, page)
 
 
 @router.get("/subjects/{subject_id}/manage")

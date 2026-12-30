@@ -411,3 +411,30 @@ button = "我达成了"
 approve = "确认达成"
 error_body = "内容需为1至5,000字,可能包含不能使用的字符。"
 error_link = "链接只能填写一个 http 或 https 地址。"
+
+[subjects.tab]
+label = "科目页签"
+tasks = "任务 {count}"
+members = "参与者 {count}"
+
+[subjects.bucket]
+now = "现在要做"
+to_review = "待确认"
+missed_by_others = "错过的人"
+this_week = "本周"
+later = "以后"
+waiting = "等待确认"
+
+[subjects.tag]
+waiting = "{count}人在等"
+missed_by = "{count}人错过"
+
+[subjects.board]
+none = "还没有任务"
+and_more = "{names}等{count}人"
+done_count = "已完成 {count}"
+prev = "上一页"
+next = "下一页"
+
+[subjects.members_tab]
+me = "我"
