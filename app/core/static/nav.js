@@ -9,16 +9,29 @@
     }
   }
 
-  function previousUrl() {
-    var nav = window.navigation;
-    if (!nav || !nav.entries || nav.currentEntry == null) return null;
-    var entries = nav.entries();
-    var i = nav.currentEntry.index;
-    return i > 0 && entries[i - 1] ? entries[i - 1].url : null;
+  // saved·next를 뺀 나머지(origin, pathname, 다른 쿼리)가 같으면 같은 화면이다.
+  function key(u) {
+    var q = new URLSearchParams(u.search);
+    q.delete("saved");
+    q.delete("next");
+    var rest = q.toString();
+    return u.origin + u.pathname + (rest ? "?" + rest : "");
   }
 
   function same(a, b) {
-    return a && b && a.origin === b.origin && a.pathname + a.search === b.pathname + b.search;
+    return !!(a && b && key(a) === key(b));
+  }
+
+  // 앞 기록에서 가까운 쪽부터 같은 화면을 찾아 현재 기록과의 거리를 돌려준다. 없으면 0.
+  function stepsBack(target) {
+    var nav = window.navigation;
+    if (!nav || !nav.entries || nav.currentEntry == null) return 0;
+    var entries = nav.entries();
+    var i = nav.currentEntry.index;
+    for (var j = i - 1; j >= 0; j--) {
+      if (entries[j] && entries[j].url && same(abs(entries[j].url), target)) return i - j;
+    }
+    return 0;
   }
 
   function isUp(url) {
@@ -28,16 +41,17 @@
     return p !== "" && location.pathname.indexOf(p + "/") === 0;
   }
 
-  // 위 화면이면 기록을 한 칸 되돌리고, 아니면 현재 기록을 바꿔 쌓이지 않게 한다.
-  function go(url, up) {
+  // 가려는 화면이 앞 기록에 있으면 그 자리로 되돌아가고, 없으면 현재 기록을 바꿔 쌓이지 않게 한다.
+  function go(url) {
     var target = abs(url);
     if (!target) return;
-    if (up) {
-      var prev = previousUrl();
-      if (prev && same(abs(prev), target)) {
-        history.back();
-        return;
-      }
+    var n = stepsBack(target);
+    if (n > 0) {
+      try {
+        sessionStorage.setItem("navResult", target.href);
+      } catch (e) {}
+      history.go(-n);
+      return;
     }
     location.replace(target.href);
   }
@@ -61,7 +75,7 @@
     var up = a.hasAttribute("data-nav-up") || isUp(a.getAttribute("href"));
     if (!inNav && !up) return;
     e.preventDefault();
-    go(a.href, up);
+    go(a.href);
   });
 
   function showError(form, message) {
@@ -109,9 +123,7 @@
     }).then(
       function (res) {
         if (res.redirected) {
-          markSaved();
-          var dest = abs(res.url);
-          go(res.url, dest && isUp(dest.href));
+          go(res.url);
           return;
         }
         return res.text().then(function (html) {
@@ -128,34 +140,25 @@
     );
   });
 
-  // 저장한 뒤에는 이전 화면이 캐시에 남아 있을 수 있어, 되돌아오면 새로 불러온다.
-  function markSaved() {
+  // 돌아온 화면이 저장 결과 화면과 같으면 결과 주소로 바꾸고, 그 밖의 뒤로 가기 화면은 새로 불러온다.
+  function takeResult() {
     try {
-      sessionStorage.setItem("navSaved", "1");
-    } catch (e) {}
-  }
-
-  function wasSaved() {
-    try {
-      return sessionStorage.getItem("navSaved") === "1";
+      var v = sessionStorage.getItem("navResult");
+      sessionStorage.removeItem("navResult");
+      return v;
     } catch (e) {
-      return false;
+      return null;
     }
   }
 
   window.addEventListener("pageshow", function (e) {
-    var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-    var back = e.persisted || (nav && nav.type === "back_forward");
-    if (back && wasSaved()) {
-      try {
-        sessionStorage.removeItem("navSaved");
-      } catch (err) {}
-      location.reload();
+    var result = abs(takeResult());
+    if (result && same(abs(location.href), result)) {
+      location.replace(result.href);
       return;
     }
-    if (!e.persisted) return;
-    // 뒤로 가기 캐시에서 복원된 화면은 오래됐을 수 있어 새로 불러온다.
-    location.reload();
+    var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (e.persisted || (nav && nav.type === "back_forward")) location.reload();
   });
 
   // 안내가 화면에 그려진 뒤 주소에서 saved만 지워, 새로고침·되돌아왔을 때 안내가 다시 나오지 않게 한다.
