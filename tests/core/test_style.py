@@ -92,8 +92,8 @@ def test_long_english_text_wraps_at_360px():
     assert "overflow-wrap: anywhere" in rule(".btn")
     tag = rule(".tag-wrap")
     assert "max-width: 100%" in tag
-    assert "max-width: 100%" in rule(".tag")
-    assert "min-width: 0" in rule(".tag")
+    tag_rules = re.findall(r"(?m)^\.tag\s*\{([^}]*)\}", CSS)
+    assert any("max-width: 100%" in r and "min-width: 0" in r for r in tag_rules)
     assert "overflow-wrap: anywhere" in rule("body")
 
 
