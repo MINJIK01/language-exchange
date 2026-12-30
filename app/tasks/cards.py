@@ -39,6 +39,7 @@ class Cards:
     total: int
     submitted: int
     mine_first: bool
+    can_redo: bool = True
 
 
 def build(
@@ -51,6 +52,7 @@ def build(
     comment: str,
     mine: dict[str, object] | None,
     mine_status: str | None,
+    can_redo: bool = True,
 ) -> Cards:
     """Cards for the viewer: a card per person waiting for their review, the rest as lines.
 
@@ -95,4 +97,5 @@ def build(
         total=len(people),
         submitted=sum(p.status in ("submitted", "approved") for p in people),
         mine_first=mine_status in MINE_FIRST,
+        can_redo=can_redo,
     )

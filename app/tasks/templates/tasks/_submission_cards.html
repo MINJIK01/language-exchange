@@ -53,12 +53,12 @@
   <form method="post" action="{{ w.approve_url }}">
     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
     <p class="field">
-      <label>{{ t('tasks.review.note') }}
+      <label>{{ t('tasks.review.note' if cards.can_redo else 'tasks.review.note_optional') }}
         <textarea class="input" name="comment" maxlength="500" rows="2">{{ w.comment }}</textarea>
       </label>
     </p>
     <div class="actions">
-      <button class="btn btn-secondary" type="submit" formaction="{{ w.redo_url }}">{{ t('tasks.review.redo') }}</button>
+      {% if cards.can_redo %}<button class="btn btn-secondary" type="submit" formaction="{{ w.redo_url }}">{{ t('tasks.review.redo') }}</button>{% endif %}
       <button class="btn" type="submit" formaction="{{ w.approve_url }}">{{ t(approve_key) }}</button>
     </div>
   </form>
