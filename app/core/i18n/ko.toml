@@ -48,7 +48,7 @@ send_failed = "전송하지 못했어요. 연결을 확인하고 다시 눌러 �
 greeting = "{name}님, 안녕하세요"
 empty = "아직 과목이 없어요"
 empty_hint = "과목을 만들고 할 일을 정해 보세요."
-all_tasks = "할 일 전체"
+all_tasks = "할 일 전체 보기"
 new_subject = "과목 만들기"
 nothing_today = "오늘 할 일이 없어요"
 see_subjects = "과목 보기"
@@ -218,7 +218,7 @@ approved = "확인됨"
 missed = "놓침"
 not_submitted = "아직 제출 안 함"
 due_today = "오늘까지"
-due_date = "{month}월 {day}일까지"
+due_date = "{month}월 {day}일({weekday})까지"
 due_weekday = "{weekday}까지"
 late = "{days}일 늦게 제출"
 
@@ -238,8 +238,8 @@ prev = "이전"
 next = "다음"
 
 [tasks.new]
-title = "할 일 만들기"
-submit = "만들기"
+title = "할 일 추가"
+submit = "추가"
 
 [tasks.field]
 title = "제목"
@@ -266,7 +266,7 @@ start = "시작"
 start_hint = "비워 두면 위의 시작으로 해요. 어디까지를 적을 때만 쓰여요."
 
 [tasks.saved]
-created = "할 일을 만들었어요."
+created = "할 일을 추가했어요."
 submitted = "제출했어요."
 edited = "할 일을 고쳤어요."
 
@@ -331,6 +331,16 @@ w6 = "일요일"
 
 [date]
 month_day = "{month}월 {day}일"
+month_day_weekday = "{month}월 {day}일({weekday})"
+
+[date.weekday_short]
+w0 = "월"
+w1 = "화"
+w2 = "수"
+w3 = "목"
+w4 = "금"
+w5 = "토"
+w6 = "일"
 
 [date.month]
 m1 = "1"

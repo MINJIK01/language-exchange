@@ -48,7 +48,7 @@ send_failed = "发送失败。请检查网络后重试。"
 greeting = "{name}，你好"
 empty = "还没有科目"
 empty_hint = "创建一个科目，然后安排任务吧。"
-all_tasks = "全部任务"
+all_tasks = "查看全部任务"
 new_subject = "创建科目"
 nothing_today = "今天没有任务"
 see_subjects = "查看科目"
@@ -104,7 +104,7 @@ wrong = "当前密码不正确。"
 waiting = "{count}人在等"
 missed_by = "{count}人错过"
 now = "现在要做 {count}"
-review = "待确认 {count}"
+review = "待你确认 {count}"
 
 [subjects]
 title = "我的科目"
@@ -218,7 +218,7 @@ approved = "已确认"
 missed = "已逾期"
 not_submitted = "未提交"
 due_today = "今天截止"
-due_date = "{month}月{day}日截止"
+due_date = "{month}月{day}日（{weekday}）截止"
 due_weekday = "{weekday}截止"
 late = "晚了{days}天提交"
 
@@ -238,8 +238,8 @@ prev = "上一页"
 next = "下一页"
 
 [tasks.new]
-title = "创建任务"
-submit = "创建"
+title = "添加任务"
+submit = "添加"
 
 [tasks.field]
 title = "标题"
@@ -266,7 +266,7 @@ start = "起点"
 start_hint = "留空则按上面的起点。只有填写了终点才会生效。"
 
 [tasks.saved]
-created = "已创建任务。"
+created = "已添加任务。"
 submitted = "已提交。"
 edited = "已修改任务。"
 
@@ -331,6 +331,16 @@ w6 = "周日"
 
 [date]
 month_day = "{month}月{day}日"
+month_day_weekday = "{month}月{day}日（{weekday}）"
+
+[date.weekday_short]
+w0 = "周一"
+w1 = "周二"
+w2 = "周三"
+w3 = "周四"
+w4 = "周五"
+w5 = "周六"
+w6 = "周日"
 
 [date.month]
 m1 = "1"
@@ -402,7 +412,7 @@ done = "已达成!"
 body = "请写下是如何达成的(1~5,000字)"
 button = "我达成了"
 approve = "确认达成"
-waiting = "确认达成等待中"
+waiting = "达成待确认"
 error_body = "内容需为1至5,000字,可能包含不能使用的字符。"
 error_link = "链接只能填写一个 http 或 https 地址。"
 

@@ -36,7 +36,7 @@ def test_list_order_and_counts(login_as, db, fixed_clock):
     text = c.get(f"/subjects/{sid}").text
     assert text.index("멀리있는") < text.index("끝낸 일 2") < text.index("가까운")
     assert "1명 중 0명 제출" in text and "지난" in text
-    assert text.index("할 일 만들기") < text.index("가까운")
+    assert text.index("할 일 추가") < text.index("가까운")
 
 
 def test_no_learners_opens(login_as, db, fixed_clock):

@@ -98,3 +98,26 @@ def test_together_subject_second_line_and_chevron(login_as, db, fixed_clock):
     text = owner.get("/subjects").text
     assert '<span class="row-sub">함께 하기</span>' in text
     assert "배우기 ·" not in text and "chevron" in text
+
+
+def test_today_all_tasks_link_is_outside_card_and_shown_when_empty(login_as, db, fixed_clock):
+    login_as("가온")
+    c = login_as("나래")
+    text = c.get("/").text
+    link = text.index('class="link-all"')
+    assert "할 일 전체 보기" in text[link:]
+    assert text.rfind("</section>", 0, link) >= text.rfind("<section", 0, link)
+
+    sid = _subject(db, fixed_clock, "수학")
+    add_task(db, sid, "오늘일", "2026-11-03")
+    ensure_assignments(db, fixed_clock, uid(db, "나래"))
+    text = c.get("/").text
+    assert "row-stripe" in text
+    assert text.rindex("</section>") < text.index('class="link-all"')
+
+
+def test_my_subject_rows_have_no_stripe(login_as, db, fixed_clock):
+    c = login_as("가온")
+    login_as("나래")
+    _subject(db, fixed_clock, "수학")
+    assert "row-stripe" not in c.get("/subjects").text

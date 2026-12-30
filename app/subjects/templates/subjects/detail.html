@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_cards.html" import group, row, card, fold, top_row, add_button with context %}
+{% from "_cards.html" import group, row, card, fold, top_row, add_button, stripe_of with context %}
 {% block title %}{{ subject['name'] }} - {{ t('app.name') }}{% endblock %}
 {% block body_class %}card-page{% endblock %}
 {% macro sub_line(info) -%}
@@ -10,8 +10,8 @@
     {{- t('tasks.list.count', total=info.total, submitted=info.submitted_count) -}}
   {%- endif -%}
 {%- endmacro %}
-{% macro task_row(info) -%}
-  {{ row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ info.view.task_id, board.titles[info.view.task_id], sub_line(info), row_tag(info)) }}
+{% macro task_row(info, striped=false) -%}
+  {{ row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ info.view.task_id, board.titles[info.view.task_id], sub_line(info), row_tag(info), stripe=(stripe_of(row_tag(info)) | trim or none) if striped else none) }}
 {%- endmacro %}
 {% block content %}
   {{ top_row('/subjects', t('subjects.title'), ('/subjects/' ~ subject['id'] ~ '/manage') if access.is_creator else none, t('subjects.manage.title')) }}
@@ -57,7 +57,7 @@
   {% elif access.is_creator and not access.is_archived %}{% include "goals/_set_link.html" %}{% endif %}
   {% for name, rows in board.groups %}
   {% call group(bucket_titles[name], rows | length, add_href=(new_href if loop.first and not access.is_archived else none), add_label=t('tasks.new.title')) %}
-  {% call card() %}{% for info in rows %}{{ task_row(info) }}{% endfor %}{% endcall %}
+  {% call card() %}{% for info in rows %}{{ task_row(info, true) }}{% endfor %}{% endcall %}
   {% endcall %}
   {% endfor %}
   {% if not board.groups %}
