@@ -3,7 +3,7 @@
 {% block content %}
   <h1>{{ t('auth.login.title') }}</h1>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
-  <form method="post" action="/login">
+  <form method="post" action="/login" data-nav-skip>
     <input type="hidden" name="next" value="{{ next }}">
     <p class="field">
       <label>{{ t('auth.login.name') }}

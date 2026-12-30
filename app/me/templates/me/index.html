@@ -34,7 +34,7 @@
   </form>
 
   <h2>{{ t('me.password.title') }}</h2>
-  <form method="post" action="/me/password">
+  <form method="post" action="/me/password" data-nav-skip>
     <p class="field">
       <label>{{ t('me.password.current') }}
         <input class="input" type="password" name="current_password" autocomplete="current-password" required>
