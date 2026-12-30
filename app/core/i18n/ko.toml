@@ -401,3 +401,30 @@ button = "달성했어요"
 approve = "달성 확인"
 error_body = "글은 1자 이상 5,000자 이하로 적어 주세요. 쓸 수 없는 글자가 있을 수 있어요."
 error_link = "링크는 http 또는 https 주소 하나만 적어 주세요."
+
+[subjects.tab]
+label = "과목 화면 탭"
+tasks = "할 일 {count}"
+members = "참여자 {count}"
+
+[subjects.bucket]
+now = "지금 할 일"
+to_review = "확인할 일"
+missed_by_others = "놓친 사람"
+this_week = "이번 주"
+later = "나중에"
+waiting = "확인 기다림"
+
+[subjects.tag]
+waiting = "{count}명 기다림"
+missed_by = "{count}명 놓침"
+
+[subjects.board]
+none = "아직 할 일이 없어요"
+and_more = "{names} 외 {count}명"
+done_count = "끝낸 일 {count}"
+prev = "이전"
+next = "다음"
+
+[subjects.members_tab]
+me = "나"

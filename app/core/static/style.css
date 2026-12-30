@@ -516,7 +516,7 @@ form .btn-danger {
 
 .group-title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   margin: 16px 0 8px;
   font-size: 15px;
@@ -538,6 +538,7 @@ form .btn-danger {
   align-items: center;
   gap: 8px;
   min-height: 54px;
+  padding: 6px 0;
   color: var(--text);
   text-decoration: none;
 }
@@ -642,7 +643,7 @@ select.input {
   appearance: none;
   min-height: 44px;
   padding: 0.5rem 2.25rem 0.5rem 0.75rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 10px;
   background-color: var(--bg);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6460' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
@@ -701,4 +702,54 @@ details.line + details.line,
 details.line + .row,
 .row + details.line {
   border-top: 1px solid var(--line);
+}
+
+/* 과목 화면 */
+.subject-head {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 4px 14px 0;
+  margin: 0 0 12px;
+}
+
+.subject-head h1 {
+  margin: 0.25rem 0 0;
+  font-size: 23px;
+}
+
+.subject-head .head-sub {
+  margin: 2px 0 0;
+  color: var(--soft);
+  font-size: 14px;
+}
+
+.tabs {
+  display: flex;
+  margin-top: 8px;
+}
+
+.tabs a {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-bottom: 2px solid var(--line);
+  color: var(--soft);
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  border-bottom-color: var(--green);
+  color: var(--green);
+  font-weight: 700;
+}
+
+.empty-card {
+  text-align: center;
+  color: var(--soft);
+}
+
+.card .actions {
+  margin-bottom: 0;
 }

@@ -151,3 +151,26 @@ def test_card_page_and_fold_rules():
     assert "min-height: 38px" in rule(".pill")
     assert "inset: -3px 0" in rule(".pill::after")
     assert "font-weight: 700" in rule(".top-row .manage-link")
+
+
+def test_row_group_title_select_polish():
+    assert "padding: 6px 0" in rule(".row")
+    assert "align-items: center" in rule(".group-title")
+    assert "border: 1px solid var(--border)" in rule("select,\nselect.input")
+
+
+def test_css_braces_balanced():
+    text = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    text = re.sub(r"url\([^)]*\)", "", text)
+    depth = 0
+    for ch in text:
+        depth += ch == "{"
+        depth -= ch == "}"
+        assert depth >= 0
+    assert depth == 0
+
+
+def test_tabs_current_is_green():
+    body = rule('.tabs a[aria-current="page"]')
+    assert "color: var(--green)" in body
+    assert "border-bottom-color: var(--green)" in body
