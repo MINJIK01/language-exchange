@@ -2,15 +2,22 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.core.clock import Clock
 from app.core.db import Database
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
-from app.goals import service
-from app.subjects.access import SubjectAccess, writable_subject_creator
+from app.goals import achievements, service
+from app.subjects.access import (
+    SubjectAccess,
+    parse_subject_id,
+    subject_member,
+    writable_subject_creator,
+    writable_subject_member,
+)
+from app.tasks import submissions
 
 router = APIRouter()
 
@@ -83,3 +90,155 @@ def set_goal(
         return _page(request, access, db, values, mode, e.key, 400)
     saved = "goal_new" if mode == "new" else "goal_edit"
     return RedirectResponse(f"/subjects/{subject_id}/manage?saved={saved}", status_code=303)
+
+
+Member = Annotated[SubjectAccess, Depends(subject_member)]
+Writable = Annotated[SubjectAccess, Depends(writable_subject_member)]
+
+
+def _goal_id(access: SubjectAccess, db: Database, raw: str) -> int:
+    parsed = parse_subject_id(raw)
+    if parsed is None or achievements.find_goal(db, int(access.subject["id"]), parsed) is None:  # type: ignore[arg-type]
+        raise HTTPException(404)
+    return parsed
+
+
+def _achievement_page(
+    request: Request,
+    access: SubjectAccess,
+    db: Database,
+    goal_id: int,
+    error: str | None = None,
+    form: tuple[str, str] = ("", ""),
+    comment: tuple[int | None, str, str] = (None, "", ""),
+    status: int = 200,
+) -> HTMLResponse:
+    subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    viewer_id = int(access.user["id"])  # type: ignore[arg-type]
+    tz = str(access.user["timezone"])
+    goal = achievements.find_goal(db, subject_id, goal_id)
+    current = goal is not None and goal["ended_at"] is None
+    is_learner = access.member["role"] == "learner"
+    mine = achievements.my_status(db, goal_id, viewer_id)
+    context = {
+        "nav": "subjects",
+        "subject": access.subject,
+        "access": access,
+        "goal": goal,
+        "summary": achievements.summary(db, subject_id, goal_id),
+        "is_learner": is_learner,
+        "mine": mine,
+        "can_submit": is_learner
+        and current
+        and not access.is_archived
+        and mine in submissions.SUBMITTABLE,
+        "can_review": current and not access.is_archived,
+        "history": achievements.list_submissions(db, goal_id, viewer_id, tz),
+        "others": achievements.others_submissions(db, goal_id, viewer_id, tz),
+        "error": error,
+        "body": form[0],
+        "link": form[1],
+        "comment_for": comment[0],
+        "comment_action": comment[1],
+        "comment": comment[2],
+    }
+    return render(request, "goals/achievement.html", context, status)
+
+
+@router.get("/subjects/{subject_id}/goals/{goal_id}/achievement")
+def achievement_page(
+    request: Request, goal_id: str, access: Member, db: Annotated[Database, Depends(get_db)]
+) -> HTMLResponse:
+    return _achievement_page(request, access, db, _goal_id(access, db, goal_id))
+
+
+@router.post("/subjects/{subject_id}/goals/{goal_id}/achievement")
+def achievement_submit(
+    request: Request,
+    goal_id: str,
+    access: Writable,
+    db: Annotated[Database, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
+    body: Annotated[str, Form()] = "",
+    link: Annotated[str, Form()] = "",
+) -> Response:
+    gid = _goal_id(access, db, goal_id)
+    subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    try:
+        achievements.submit(
+            db,
+            clock,
+            int(access.user["id"]),  # type: ignore[arg-type]
+            subject_id,
+            gid,
+            body,
+            link,
+        )
+    except achievements.NotLearner:
+        raise HTTPException(404) from None
+    except achievements.NotSubmittable:
+        raise HTTPException(409) from None
+    except achievements.InvalidBody:
+        key = "goals.achievement.error_body"
+    except achievements.InvalidLink:
+        key = "goals.achievement.error_link"
+    else:
+        return RedirectResponse(f"/subjects/{subject_id}/goals/{gid}/achievement", status_code=303)
+    return _achievement_page(request, access, db, gid, key, (body, link), status=400)
+
+
+def _achievement_review(
+    request: Request,
+    action: str,
+    goal_id: str,
+    submission_id: str,
+    access: SubjectAccess,
+    db: Database,
+    clock: Clock,
+    comment: str,
+) -> Response:
+    gid = _goal_id(access, db, goal_id)
+    sid = parse_subject_id(submission_id)
+    subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    viewer_id = int(access.user["id"])  # type: ignore[arg-type]
+    found = achievements.find_submission(db, subject_id, gid, sid) if sid else None
+    if found is None or found["user_id"] == viewer_id:
+        raise HTTPException(404)
+    try:
+        achievements.review(db, clock, viewer_id, subject_id, gid, int(sid), action, comment)  # type: ignore[arg-type]
+    except achievements.InvalidComment:
+        key = "tasks.review.error_reason" if action == "redo" else "tasks.review.error_comment"
+        return _achievement_page(
+            request, access, db, gid, key, comment=(sid, action, comment), status=400
+        )
+    except achievements.Stale:
+        return _achievement_page(request, access, db, gid, "tasks.review.stale", status=409)
+    return RedirectResponse(f"/subjects/{subject_id}/goals/{gid}/achievement", status_code=303)
+
+
+@router.post("/subjects/{subject_id}/goals/{goal_id}/achievements/{submission_id}/approve")
+def achievement_approve(
+    request: Request,
+    goal_id: str,
+    submission_id: str,
+    access: Writable,
+    db: Annotated[Database, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
+    comment: Annotated[str, Form()] = "",
+) -> Response:
+    return _achievement_review(
+        request, "approve", goal_id, submission_id, access, db, clock, comment
+    )
+
+
+@router.post("/subjects/{subject_id}/goals/{goal_id}/achievements/{submission_id}/redo")
+def achievement_redo(
+    request: Request,
+    goal_id: str,
+    submission_id: str,
+    access: Writable,
+    db: Annotated[Database, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
+    comment: Annotated[str, Form()] = "",
+) -> Response:
+    return _achievement_review(request, "redo", goal_id, submission_id, access, db, clock, comment)
