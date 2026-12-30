@@ -109,6 +109,7 @@
     }).then(
       function (res) {
         if (res.redirected) {
+          markSaved();
           var dest = abs(res.url);
           go(res.url, dest && isUp(dest.href));
           return;
@@ -127,8 +128,31 @@
     );
   });
 
-  // 뒤로 가기로 캐시에서 돌아온 화면은 잠긴 채로 남지 않게 푼다.
+  // 저장한 뒤에는 이전 화면이 캐시에 남아 있을 수 있어, 되돌아오면 새로 불러온다.
+  function markSaved() {
+    try {
+      sessionStorage.setItem("navSaved", "1");
+    } catch (e) {}
+  }
+
+  function wasSaved() {
+    try {
+      return sessionStorage.getItem("navSaved") === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+
   window.addEventListener("pageshow", function (e) {
+    var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    var back = e.persisted || (nav && nav.type === "back_forward");
+    if (back && wasSaved()) {
+      try {
+        sessionStorage.removeItem("navSaved");
+      } catch (err) {}
+      location.reload();
+      return;
+    }
     if (!e.persisted) return;
     document.querySelectorAll("form").forEach(function (f) {
       delete f.dataset.navBusy;
