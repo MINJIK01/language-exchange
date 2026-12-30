@@ -660,7 +660,7 @@ body.card-page h1 {
   font-size: 23px;
 }
 
-.card:has(> .row, > details.fold, > form > .row-button) {
+.card:has(> .row, > details.fold:not(.field), > form > .row-button) {
   padding-top: 3px;
   padding-bottom: 3px;
 }
@@ -976,7 +976,8 @@ details.line + .row,
 /* 카드 안 */
 .card > .field:first-child,
 .card > form:first-child > .field:first-child,
-.card > form:first-child > input[type="hidden"] + .field {
+.card > form:first-child > input[type="hidden"] + .field,
+.card > input[type="hidden"]:first-child + .field {
   margin-top: 0;
 }
 
@@ -985,7 +986,8 @@ details.line + .row,
 }
 
 .card .actions + .hint,
-.card .actions + p {
+.card .actions + p,
+.card form + p {
   margin-top: 12px;
 }
 
