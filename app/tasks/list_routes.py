@@ -10,8 +10,10 @@ from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
 from app.subjects.board import PAGE_SIZE, parse_page, row_tag
+from app.subjects.overview import list_user_subjects
 from app.tasks import buckets
 from app.tasks.queries import Item, load_items
+from app.tasks.recurrence import materialize
 from app.tasks.service import ensure_assignments
 from app.tasks.tags import Tag
 
@@ -60,6 +62,7 @@ def all_tasks(
     page: str = "1",
 ) -> HTMLResponse:
     uid = int(user["id"])  # type: ignore[arg-type]
+    materialize(db, clock, user, [int(s["id"]) for s in list_user_subjects(db, uid)])  # type: ignore[arg-type]
     ensure_assignments(db, clock, uid)
     items = load_items(db, uid, local_today(clock, str(user["timezone"])))
     sections = [(b, rows_of(items, b)) for b in SECTIONS]

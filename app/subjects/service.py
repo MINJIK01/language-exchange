@@ -110,9 +110,11 @@ def archive_subject(db: Database, clock: Clock, subject_id: int) -> None:
         raise SubjectNotFound(subject_id)
 
 
-def unarchive_subject(db: Database, subject_id: int) -> None:
+def unarchive_subject(db: Database, clock: Clock, subject_id: int) -> None:
+    """Unarchive a subject and note when, so repeats skip the days it was archived."""
     rows = db.execute(
-        "UPDATE subjects SET archived_at = NULL WHERE id = ? RETURNING id", (subject_id,)
+        "UPDATE subjects SET archived_at = NULL, unarchived_at = ? WHERE id = ? RETURNING id",
+        (clock.now().isoformat(), subject_id),
     ).rows
     if not rows:
         raise SubjectNotFound(subject_id)

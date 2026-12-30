@@ -22,6 +22,7 @@ from app.subjects.access import (
 )
 from app.subjects.invite_view import invite_rows
 from app.subjects.overview import list_user_subjects, subject_counts
+from app.tasks import recurrence
 from app.tasks import service as task_service
 from app.tasks.tags import Tag
 from app.tasks.times import local_date
@@ -145,6 +146,8 @@ def _detail_page(
     page: str = "1",
 ) -> HTMLResponse:
     subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    if not access.is_archived:
+        recurrence.materialize(db, clock, access.user, [subject_id])
     if access.member["role"] == "learner" and not access.is_archived:
         task_service.ensure_assignments(db, clock, int(access.user["id"]), subject_id)  # type: ignore[arg-type]
     today = local_today(clock, str(access.user["timezone"]))
