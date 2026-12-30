@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from app.core.clock import FixedClock, local_today
-from app.core.i18n import MESSAGES_DIR, load_messages
+from app.core.i18n import MESSAGES_DIR, Translator, load_messages
 from app.tasks.tags import compute_tag, late_days
 
 DUE = date(2026, 11, 10)
@@ -12,7 +12,7 @@ DUE = date(2026, 11, 10)
 @pytest.mark.parametrize(
     ("offset", "css", "key"),
     [
-        (1, "tag-gray", "tasks.tag.due_weekday_1"),
+        (1, "tag-gray", "tasks.tag.due_weekday"),
         (0, "tag-yellow", "tasks.tag.due_today"),
         (-1, "tag-red", "tasks.tag.missed"),
     ],
@@ -25,9 +25,9 @@ def test_todo_around_due(offset, css, key):
 def test_seven_days_is_weekday_eight_is_date():
     seven = compute_tag("todo", DUE, DUE - timedelta(days=7))
     eight = compute_tag("todo", DUE, DUE - timedelta(days=8))
-    assert (seven.css_class, seven.key) == ("tag-gray", "tasks.tag.due_weekday_1")
+    assert (seven.css_class, seven.key) == ("tag-gray", "tasks.tag.due_weekday")
     assert (eight.css_class, eight.key) == ("tag-gray", "tasks.tag.due_date")
-    assert eight.params == {"month": 11, "day": 10}
+    assert eight.params == {"month": "date.month.m11", "day": 10}
 
 
 @pytest.mark.parametrize(
@@ -63,9 +63,27 @@ def test_late_days():
     assert late_days(DUE, DUE - timedelta(days=1)) == 0
 
 
-def test_message_keys_match():
-    messages = load_messages(MESSAGES_DIR)
-    assert messages["ko"].keys() == messages["zh"].keys()
+@pytest.mark.parametrize(
+    ("lang", "offset", "expected"),
+    [
+        ("en", 3, "Due Fri"),
+        ("en", 0, "Due today"),
+        ("en", 20, "Due Jan 15"),
+        ("ko", 3, "금요일까지"),
+        ("ko", 20, "1월 15일까지"),
+        ("zh", 3, "周五截止"),
+        ("zh", 20, "1月15日截止"),
+    ],
+)
+def test_due_wording_per_language(lang, offset, expected):
+    today = date(2026, 12, 26) if offset == 20 else date(2026, 1, 12)
+    due = date(2027, 1, 15) if offset == 20 else today + timedelta(days=offset)
+    if offset == 3:
+        due = date(2026, 1, 16)  # a Friday
+        today = due - timedelta(days=3)
+    tag = compute_tag("todo", due, today)
+    translator = Translator(load_messages(MESSAGES_DIR))
+    assert translator.t(lang, tag.key, **tag.params) == expected
 
 
 def test_partial_renders_class_svg_and_text(client):

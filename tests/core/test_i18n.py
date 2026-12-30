@@ -5,14 +5,16 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from app.core.i18n import MESSAGES_DIR, Translator, load_messages, pick_language
+from app.core.i18n import LANGS, MESSAGES_DIR, Translator, load_messages, pick_language
 from app.core.templating import TEMPLATE_DIRS, make_templates, render
+from app.subjects.service import create_subject
 
 
 def test_message_files_have_the_same_keys():
     m = load_messages(MESSAGES_DIR)
-    assert set(m) == {"ko", "zh"}
-    assert set(m["ko"]) == set(m["zh"])
+    assert LANGS == ("ko", "zh", "en")
+    assert set(m) == {"ko", "zh", "en"}
+    assert set(m["ko"]) == set(m["zh"]) == set(m["en"])
 
 
 def test_every_key_used_in_templates_exists():
@@ -36,7 +38,16 @@ def test_placeholders_match_between_languages():
         return {field for _, field, _, _ in formatter.parse(text) if field}
 
     for key in m["ko"]:
-        assert names(m["ko"][key]) == names(m["zh"][key]), key
+        assert names(m["ko"][key]) == names(m["zh"][key]) == names(m["en"][key]), key
+
+
+def test_english_messages_have_no_hangul_or_han():
+    m = load_messages(MESSAGES_DIR)
+    foreign = re.compile(r"[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u3400-\u9fff]")
+    for key, value in m["en"].items():
+        if key in ("me.lang.ko", "me.lang.zh"):
+            continue
+        assert not foreign.search(value), key
 
 
 @pytest.mark.parametrize(
@@ -44,13 +55,21 @@ def test_placeholders_match_between_languages():
     [
         (None, "ko"),
         ("", "ko"),
-        ("*", "ko"),
-        ("en-US,en;q=0.9", "ko"),
+        ("*", "en"),
+        ("en-US,en;q=0.9", "en"),
+        ("en-US", "en"),
+        ("fr-FR", "en"),
+        ("ko-KR", "ko"),
+        ("zh-CN", "zh"),
+        ("fr-FR,en;q=0.5", "en"),
+        ("fr-FR,ko;q=0.5", "ko"),
+        ("zh;q=0.3,ko;q=0.9", "ko"),
+        ("en;q=0,fr", "en"),
         ("zh-CN,zh;q=0.9", "zh"),
         ("zh-TW", "zh"),
         ("zh-Hant-HK", "zh"),
         ("ko-KR,ko;q=0.9,zh;q=0.8", "ko"),
-        ("en,zh;q=0.5,ko;q=0.4", "zh"),
+        ("en;q=0.4,zh;q=0.5,ko;q=0.3", "zh"),
         ("zh;q=0,ko;q=0.1", "ko"),
     ],
 )
@@ -67,7 +86,7 @@ def test_translator_formats_and_rejects_unknown_keys():
 
 def test_error_keys_the_app_factory_passes_exist_in_both_languages():
     m = load_messages(MESSAGES_DIR)
-    for lang in ("ko", "zh"):
+    for lang in LANGS:
         for key in (
             "error.not_found.title",
             "error.not_found.body",
@@ -120,3 +139,62 @@ def test_render_defaults_to_korean_without_a_header():
     assert r.status_code == 404
     assert 'lang="ko"' in r.text
     assert "페이지를 찾을 수 없어요" in r.text
+
+
+def test_render_sets_html_lang_for_english():
+    r = TestClient(_render_app()).get("/plain", headers={"Accept-Language": "fr-FR"})
+    assert 'lang="en"' in r.text
+    assert "Page not found" in r.text
+
+
+@pytest.mark.parametrize(("lang", "html_lang"), [("ko", "ko"), ("zh", "zh-Hans"), ("en", "en")])
+def test_html_lang_attribute(login_as, lang, html_lang):
+    html = login_as(f"user{lang}", lang=lang).get("/me").text
+    assert f'<html lang="{html_lang}">' in html
+
+
+FOREIGN = re.compile(r"[ᄀ-ᇿ㄰-㆏가-힯㐀-鿿]")
+
+
+def _strip_language_names(html: str) -> str:
+    return html.replace("한국어", "").replace("中文(简体)", "").replace("中文", "")
+
+
+def test_main_screens_in_english_have_no_hangul_or_han(client, login_as, db, fixed_clock):
+    headers = {"Accept-Language": "fr-FR"}
+    for path, status in (("/login", 200), ("/join/test-invite", 200), ("/join/nope", 404)):
+        r = client.get(path, headers=headers)
+        assert r.status_code == status, path
+        assert not FOREIGN.search(_strip_language_names(r.text)), path
+
+    me = login_as("Gaon", lang="en")
+    uid = db.execute("SELECT id FROM users WHERE name = 'Gaon'").rows[0]["id"]
+    sid = create_subject(db, fixed_clock, uid, "Math", "solo")["id"]
+    tid = db.execute(
+        "INSERT INTO tasks (subject_id, created_by, title, due_date, created_at)"
+        " VALUES (?, ?, 'Drill', '2026-11-04', '2026-10-01') RETURNING id",
+        (sid, uid),
+    ).rows[0]["id"]
+    db.execute(
+        "INSERT INTO task_assignments (task_id, user_id, status) VALUES (?, ?, 'todo')",
+        (tid, uid),
+    )
+    paths = [
+        ("/", 200),
+        ("/subjects", 200),
+        ("/subjects/new", 200),
+        (f"/subjects/{sid}", 200),
+        (f"/subjects/{sid}/manage", 200),
+        (f"/subjects/{sid}/tasks/new", 200),
+        (f"/subjects/{sid}/tasks/{tid}", 200),
+        ("/tasks", None),
+        ("/me", 200),
+        ("/no-such-page", 404),
+    ]
+    for path, status in paths:
+        r = me.get(path)
+        if status is None:
+            continue
+        assert r.status_code == status, path
+        assert not FOREIGN.search(_strip_language_names(r.text)), path
+    assert "Due Wed" in me.get(f"/subjects/{sid}/tasks/{tid}").text

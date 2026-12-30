@@ -1,0 +1,325 @@
+[app]
+name = "Study Together"
+
+[error]
+home_link = "Back to start"
+
+[error.not_found]
+title = "Page not found"
+body = "Check the address or go back to the start page."
+
+[error.conflict]
+title = "Can't change this right now"
+body = "An archived subject is read-only. Whoever created it can reopen it to make changes."
+
+[error.server]
+title = "Something went wrong"
+body = "Please try again in a moment."
+
+[auth.login]
+title = "Log in"
+name = "Name"
+password = "Password"
+submit = "Log in"
+failed = "The name or password is incorrect."
+locked = "Too many failed attempts, so login is locked for a while. Try again in 15 minutes."
+
+[auth.join]
+title = "Join"
+submit = "Join"
+password_hint = "At least 8 characters"
+duplicate = "That name is already taken. Please pick another."
+invalid_name = "Use 1 to 20 characters for your name. It may contain characters you can't use, such as invisible characters or line breaks."
+invalid_password = "The password must be at least 8 characters."
+
+[auth.join.bad_code]
+title = "This invite link isn't valid"
+body = "Please check the invite link you received."
+
+[nav]
+label = "Main menu"
+today = "Today"
+me = "Me"
+subjects = "Subjects"
+back = "Back to {name}"
+send_failed = "Couldn't send. Check your connection and tap again."
+
+[home]
+greeting = "Hi, {name}"
+empty = "No subjects yet"
+empty_hint = "Create a subject and set some tasks."
+all_tasks = "All tasks"
+new_subject = "New subject"
+nothing_today = "Nothing to do today"
+see_subjects = "See subjects"
+
+[home.section]
+today = "To do"
+review = "Waiting for you"
+
+[me]
+title = "Me"
+save = "Save"
+logout = "Log out"
+
+[me.saved]
+lang = "Saved."
+timezone = "Saved."
+password = "Password changed. Please log in again on your other devices."
+
+[me.lang]
+title = "Language"
+label = "Display language"
+ko = "한국어"
+zh = "中文(简体)"
+invalid = "That language isn't supported."
+
+[me.timezone]
+title = "Time zone"
+label = "Where you live"
+hint = "Task deadlines are counted to midnight in this time zone."
+common = "Common places"
+now = "Now {time}"
+invalid = "Not a valid time zone name. Example: Asia/Seoul"
+
+[me.timezone.city]
+seoul = "Seoul"
+beijing_shanghai = "Beijing / Shanghai"
+tokyo = "Tokyo"
+hong_kong = "Hong Kong"
+taipei = "Taipei"
+singapore = "Singapore"
+bangkok = "Bangkok"
+hanoi = "Hanoi"
+sydney = "Sydney"
+london = "London"
+paris = "Paris"
+new_york = "New York"
+los_angeles = "Los Angeles"
+
+[me.password]
+title = "Change password"
+current = "Current password"
+new = "New password"
+submit = "Change password"
+wrong = "The current password is incorrect."
+
+[subjects]
+title = "My subjects"
+empty = "No subjects yet"
+archived = "Archived subjects"
+archived_tag = "Archived"
+
+[subjects.new]
+button = "New subject"
+title = "New subject"
+submit = "Create"
+role_label = "My role (for Learn)"
+role_hint = "In other kinds of subjects you start as the learner."
+
+[subjects.name]
+label = "Subject name"
+invalid = "Use 1 to 40 characters for the subject name. It may contain characters you can't use, such as invisible characters or line breaks."
+
+[subjects.kind]
+label = "Kind"
+hint = "Learn: learn from a teacher. Solo: study on your own with a coach. Together: everyone studies the same thing."
+learn = "Learn"
+solo = "Solo"
+together = "Together"
+invalid = "That kind isn't supported."
+
+[subjects.role]
+teacher = "Teacher"
+supervisor = "Coach"
+learner = "Learner"
+invalid = "That role isn't supported."
+
+[subjects.saved]
+created = "Subject created."
+task_deleted = "Task deleted."
+rename = "Name changed."
+member_added = "Member added."
+member_removed = "Member removed."
+invite_revoked = "Invite link turned off."
+archived = "Subject archived."
+unarchived = "Subject unarchived."
+
+[subjects.members]
+title = "Members"
+
+[subjects.rename]
+title = "Rename"
+submit = "Change name"
+
+[subjects.manage]
+cancel = "Cancel"
+title = "Manage subject"
+
+[subjects.manage.add]
+title = "Add a member"
+role = "Role"
+submit = "Add"
+
+[subjects.manage.remove]
+title = "Remove a member"
+body = "This removes the person from the subject. Their invite links are turned off too."
+submit = "Remove"
+
+[subjects.manage.leave]
+title = "Leave subject"
+body = "You are leaving this subject. Once you leave, you won't see it."
+submit = "Leave"
+
+[subjects.manage.archive]
+title = "Archive subject"
+body = "Archive the subject. An archived subject is read-only."
+submit = "Archive"
+
+[subjects.manage.unarchive]
+title = "Unarchive"
+body = "Unarchive the subject. You can edit it and manage members again."
+submit = "Unarchive"
+
+[subjects.invite]
+title = "Invite link"
+create = "Create invite link"
+role = "Role of the invited person"
+link = "Invite link"
+once = "This link is shown only once. Copy it and pass it on."
+copy = "Copy"
+share = "Share"
+copied = "Copied"
+share_title = "Invite"
+share_text = "You're invited to the subject {name}."
+expires = "Until {date}"
+revoke = "Turn off"
+
+[invite]
+title = "You're invited to a subject"
+subject = "Subject"
+role = "Your role"
+accept = "Join"
+join_submit = "Sign up and join"
+have_account = "Already have an account?"
+login = "Log in and join"
+
+[invite.gone]
+title = "This invite link can't be used"
+body = "The link has ended or been turned off. Ask the person who invited you for a new one."
+
+[tasks.tag]
+redo = "Redo"
+submitted = "Submitted"
+approved = "Approved"
+missed = "Missed"
+not_submitted = "Not submitted"
+due_today = "Due today"
+due_date = "Due {month} {day}"
+due_weekday = "Due {weekday}"
+late = "Late by {days} d"
+
+[tasks.list]
+title = "Tasks"
+due = "Due date"
+count = "{submitted} of {total} submitted"
+none = "No tasks yet."
+
+[tasks.all]
+title = "All tasks"
+to_do = "To do"
+submitted = "Submitted"
+approved = "Done"
+empty = "No tasks yet"
+prev = "Previous"
+next = "Next"
+
+[tasks.new]
+title = "New task"
+submit = "Create"
+
+[tasks.field]
+title = "Title"
+description = "Description"
+due = "Due date"
+
+[tasks.error]
+body = "Use 1 to 5000 characters for what you submit. It may contain characters you can't use."
+link = "Enter just one link that starts with http or https."
+title = "Use 1 to 80 characters for the title. It may contain characters you can't use, such as invisible characters or line breaks."
+description = "Use at most 2000 characters for the description. It may contain characters you can't use."
+due = "Pick a due date within one year from today."
+due_locked = "You can't change the due date of a task that is past due."
+has_submissions = "A task that someone has submitted can't be deleted."
+
+[tasks.saved]
+created = "Task created."
+submitted = "Submitted."
+edited = "Task updated."
+
+[tasks.detail]
+due = "Due date"
+created_by = "Created by"
+assignments = "Assigned to"
+none = "No one is assigned yet."
+edit = "Edit"
+delete = "Delete"
+
+[tasks.edit]
+title = "Edit task"
+submit = "Save"
+due_locked = "The due date has passed, so it can't be changed."
+
+[tasks.delete]
+cancel = "Cancel"
+title = "Delete task"
+ask = "Delete this task and its assignments? This can't be undone."
+submit = "Delete"
+blocked = "A task that someone has submitted can't be deleted."
+
+[tasks.submit]
+title = "My submission"
+body = "What you submit"
+link = "Link (optional)"
+button = "Submit"
+resubmit = "Submit again"
+past = "Earlier submissions"
+link_open = "Open link"
+none = "Nothing submitted yet."
+
+[tasks.review]
+invite = "There is no one else to review yet. Try inviting someone."
+invite_link = "Go invite"
+heading = "{name}'s submission"
+by_approved = "{name} approved it on {when}."
+by_redo = "{name} asked for a redo on {when}."
+comment = "A note (optional)"
+reason = "Why it needs a redo"
+approve = "Approve"
+redo = "Redo"
+stale = "It changed in the meantime. Showing the latest. Nothing was saved."
+error_comment = "Use at most 500 characters for the note. It may contain characters you can't use."
+error_reason = "Use 1 to 500 characters for the reason. It may contain characters you can't use."
+
+[date.weekday]
+w0 = "Mon"
+w1 = "Tue"
+w2 = "Wed"
+w3 = "Thu"
+w4 = "Fri"
+w5 = "Sat"
+w6 = "Sun"
+
+[date.month]
+m1 = "Jan"
+m2 = "Feb"
+m3 = "Mar"
+m4 = "Apr"
+m5 = "May"
+m6 = "Jun"
+m7 = "Jul"
+m8 = "Aug"
+m9 = "Sep"
+m10 = "Oct"
+m11 = "Nov"
+m12 = "Dec"

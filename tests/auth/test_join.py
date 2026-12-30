@@ -75,6 +75,25 @@ def test_lang_from_accept_language(client, app):
 
 
 @pytest.mark.parametrize(
+    "header, expected",
+    [("fr-FR", "en"), ("en-US", "en"), ("ko-KR", "ko"), (None, "ko")],
+)
+def test_lang_decided_at_join(client, app, header, expected):
+    join(client, headers={"Accept-Language": header} if header else None)
+    assert app.state.db.execute("SELECT lang FROM users").rows[0]["lang"] == expected
+
+
+def test_join_does_not_change_existing_users_lang(client, app):
+    join(client, name="가온", headers={"Accept-Language": "zh-CN"})
+    client.cookies.clear()
+    join(client, name="나래", headers={"Accept-Language": "fr-FR"})
+    langs = {
+        r["name"]: r["lang"] for r in app.state.db.execute("SELECT name, lang FROM users").rows
+    }
+    assert langs == {"가온": "zh", "나래": "en"}
+
+
+@pytest.mark.parametrize(
     "tz, expected",
     [
         ("Invalid/Zone", "Asia/Seoul"),

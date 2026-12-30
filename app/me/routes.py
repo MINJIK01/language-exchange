@@ -20,7 +20,7 @@ SAVED = ("lang", "timezone", "password")
 User = Annotated[dict[str, Value], Depends(current_user)]
 
 
-LANG_NAMES = {"ko": "한국어", "zh": "中文"}
+LANG_NAMES = {"ko": "한국어", "zh": "中文", "en": "English"}
 
 
 def _page(
