@@ -16,6 +16,9 @@
   --border: #d0d0d0;
   --nav-gray: #595959;
   --nav-height: 56px;
+  --page: #f1f4f2;
+  --soft: #5b6460;
+  --line: #e6eae8;
 }
 
 *,
@@ -473,4 +476,128 @@ form .btn-danger {
   height: 1.25rem;
   flex: none;
   margin: 0;
+}
+
+/* 공통 카드·묶음·줄 */
+.top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.top-row a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.card {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 0 0 12px;
+  border: 0;
+  box-shadow: none;
+}
+
+.group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 16px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.group-title .count {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.row-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.row-title {
+  display: block;
+  font-size: 16px;
+}
+
+.row-sub {
+  display: block;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.row .tag {
+  flex: none;
+  white-space: nowrap;
+}
+
+details.fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--soft);
+}
+
+.fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--on-green);
+  border: 0;
+  padding: 0;
+}
+
+.fab svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+.btn-card {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+
+select {
+  appearance: none;
+  min-height: 44px;
+  padding: 0.5rem 2.25rem 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6460' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 18px;
+  color: var(--text);
+  font: inherit;
+}
+
+body.card-page {
+  background: var(--page);
 }

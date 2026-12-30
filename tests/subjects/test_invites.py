@@ -80,7 +80,7 @@ def test_logged_in_sees_subject_and_role_then_joins(login_as, db, fixed_clock):
     _, subject, token, _ = setup(login_as, db, fixed_clock)
     guest = login_as("나래")
     page = guest.get(f"/invite/{token}")
-    assert "수학" in page.text and "배우는 사람" in page.text
+    assert "수학" in page.text and "학생" in page.text
     guest.post(f"/invite/{token}")
     row = db.execute("SELECT role FROM subject_members WHERE user_id = ?", (uid(db, "나래"),)).rows
     assert row == [{"role": "learner"}]

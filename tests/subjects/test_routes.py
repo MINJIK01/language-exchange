@@ -79,7 +79,7 @@ def test_detail_lists_members_with_kind_roles(login_as, db, fixed_clock):
     members.add_member(db, fixed_clock, s["id"], uid(db, "나래"), "helper")
     r = c.get(f"/subjects/{s['id']}")
     assert r.status_code == 200
-    assert "나래" in r.text and "감독" in r.text and "배우는 사람" in r.text
+    assert "나래" in r.text and "감독" in r.text and "학생" in r.text
     assert f'action="/subjects/{s["id"]}/rename"' not in r.text
     assert f'href="/subjects/{s["id"]}/manage"' in r.text
     assert "/leave" not in r.text

@@ -1,10 +1,11 @@
+from datetime import date
 from pathlib import Path
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from app.core.i18n import pick_language
+from app.core.i18n import Ref, pick_language
 
 _APP_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE_DIRS: list[Path] = sorted(_APP_DIR.glob("*/templates"))
@@ -28,6 +29,12 @@ def render(
     def t(key: str, **kwargs) -> str:
         return translator.t(lang, key, **kwargs)
 
+    def month_day(value: date) -> str:
+        return t("date.month_day", month=Ref(f"date.month.m{value.month}"), day=value.day)
+
     return request.app.state.templates.TemplateResponse(
-        request, name, {**(context or {}), "lang": lang, "t": t}, status_code=status_code
+        request,
+        name,
+        {**(context or {}), "lang": lang, "t": t, "month_day": month_day},
+        status_code=status_code,
     )

@@ -1,0 +1,26 @@
+{% macro group(title, count) %}
+<h2 class="group-title">{{ title }}<span class="count">{{ count }}</span></h2>
+{{ caller() }}
+{% endmacro %}
+
+{% macro row(href, title, sub=none, tag=none) %}
+<a class="row" href="{{ href }}">
+  <span class="row-main"><span class="row-title">{{ title }}</span>{% if sub %}<span class="row-sub">{{ sub }}</span>{% endif %}</span>
+  {% if tag %}<span class="tag tag-gray">{{ tag }}</span>{% endif %}
+</a>
+{% endmacro %}
+
+{% macro card() %}
+<section class="card">{{ caller() }}</section>
+{% endmacro %}
+
+{% macro top_row(back_url, back_label, manage_url=none, manage_label=none) %}
+<div class="top-row">
+  <a class="back-link" href="{{ back_url }}" data-nav-up>{{ back_label }}</a>
+  {% if manage_url %}<a href="{{ manage_url }}">{{ manage_label }}</a>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro add_button(href, label) %}
+<a class="fab" href="{{ href }}" aria-label="{{ label }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+{% endmacro %}
