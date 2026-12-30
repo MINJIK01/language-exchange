@@ -49,3 +49,9 @@ def test_main_screens_load_nav_js(login_as, db, fixed_clock):
         r = c.get(path)
         assert r.status_code == 200, path
         assert "/static/nav.js" in r.text, path
+
+
+def test_saved_query_is_cleared_but_other_queries_kept():
+    assert "history.replaceState" in JS
+    assert 'searchParams.delete("saved")' in JS
+    assert "location.search = " not in JS

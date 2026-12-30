@@ -154,9 +154,25 @@
       return;
     }
     if (!e.persisted) return;
-    document.querySelectorAll("form").forEach(function (f) {
-      delete f.dataset.navBusy;
-      lock(f, false);
-    });
+    // 뒤로 가기 캐시에서 복원된 화면은 오래됐을 수 있어 새로 불러온다.
+    location.reload();
   });
+
+  // 안내가 화면에 그려진 뒤 주소에서 saved만 지워, 새로고침·되돌아왔을 때 안내가 다시 나오지 않게 한다.
+  // page 같은 다른 쿼리는 그대로 둔다.
+  function clearSaved() {
+    if (!window.URLSearchParams || !history.replaceState) return;
+    var url = new URL(location.href);
+    if (!url.searchParams.has("saved")) return;
+    url.searchParams.delete("saved");
+    history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      requestAnimationFrame(clearSaved);
+    });
+  } else {
+    requestAnimationFrame(clearSaved);
+  }
 })();
