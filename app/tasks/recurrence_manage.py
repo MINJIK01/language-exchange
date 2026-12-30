@@ -40,11 +40,19 @@ def find_recurrence(db: Database, subject_id: int, recurrence_id: int) -> dict[s
 
 
 def find_editable(
-    db: Database, user_id: int, subject_id: int, recurrence_id: int
+    db: Database, clock: Clock, user_id: int, subject_id: int, recurrence_id: int
 ) -> dict[str, Value]:
-    """The running repeat if the user made it; raise RecurrenceNotFound otherwise."""
+    """The running repeat if the user made it; raise RecurrenceNotFound otherwise.
+
+    A repeat whose end date has passed is not running, so it cannot be changed either.
+    """
     rec = find_recurrence(db, subject_id, recurrence_id)
     if rec is None or rec["created_by"] != user_id or rec["stopped_at"] is not None:
+        raise RecurrenceNotFound(recurrence_id)
+    if (
+        rec["end_date"] is not None
+        and str(rec["end_date"]) < _today(db, clock, user_id).isoformat()
+    ):
         raise RecurrenceNotFound(recurrence_id)
     return rec
 
@@ -130,7 +138,7 @@ def update_recurrence(
     others take the new title, description and question. Raise RecurrenceNotFound, NoWeekdays,
     InvalidEnd, InvalidAmount, or the title/description/question errors of a task.
     """
-    rec = find_editable(db, user_id, subject_id, recurrence_id)
+    rec = find_editable(db, clock, user_id, subject_id, recurrence_id)
     clean_title = normalize_title(title)
     clean_description = normalize_description(description)
     clean_question = normalize_question(question)
@@ -151,6 +159,21 @@ def update_recurrence(
     # strftime %w counts Sunday as 0; the repeat counts Monday as 0.
     kept = ", ".join(str((d + 1) % 7) for d in sorted(weekdays))
     not_fitting = f"({fits} NOT IN ({kept}) OR (? IS NOT NULL AND occurrence_date > ?))"
+    # Dates that newly fit but are not after today must not be filled in later by materialize,
+    # so they get an empty record. Tomorrow is left out: the repeat makes that one itself below.
+    old_days = parse_weekdays_text(str(rec["weekdays"]))
+    old_end = date.fromisoformat(str(rec["end_date"])) if rec["end_date"] else None
+    marks: list[tuple[str, list[Value]]] = []
+    for day in occurrence_dates(weekdays, start, end, start, today):
+        if day in occurrence_dates(old_days, start, old_end, day, day):
+            continue
+        marks.append(
+            (
+                "INSERT INTO recurrence_occurrences (recurrence_id, occ_date, task_id)"
+                " VALUES (?, ?, NULL) ON CONFLICT (recurrence_id, occ_date) DO NOTHING",
+                [recurrence_id, day.isoformat()],
+            )
+        )
     db.batch(
         [
             (
@@ -166,6 +189,7 @@ def update_recurrence(
                     recurrence_id,
                 ],
             ),
+            *marks,
             *_delete_statements(
                 f"{_UNTOUCHED} AND {not_fitting}",
                 [recurrence_id, iso_today, end_text, end_text],

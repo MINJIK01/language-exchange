@@ -34,10 +34,11 @@ def _rec_id(raw: str) -> int:
     return parsed
 
 
-def _editable(db: Database, access: SubjectAccess, raw: str) -> dict[str, Value]:
+def _editable(db: Database, clock: Clock, access: SubjectAccess, raw: str) -> dict[str, Value]:
     try:
         return recurrence_manage.find_editable(
             db,
+            clock,
             int(access.user["id"]),  # type: ignore[arg-type]
             int(access.subject["id"]),  # type: ignore[arg-type]
             _rec_id(raw),
@@ -91,8 +92,10 @@ def _values_of(rec: dict[str, Value]) -> dict:
 
 
 @router.get("/subjects/{subject_id}/repeats/{repeat_id}/edit")
-def edit_form(request: Request, repeat_id: str, access: Writable, db: Db) -> HTMLResponse:
-    rec = _editable(db, access, repeat_id)
+def edit_form(
+    request: Request, repeat_id: str, access: Writable, db: Db, clock: Clk
+) -> HTMLResponse:
+    rec = _editable(db, clock, access, repeat_id)
     return _edit_page(request, db, access, rec, _values_of(rec))
 
 
@@ -110,7 +113,7 @@ def edit(
     end_date: Annotated[str, Form()] = "",
     per_amount: Annotated[str, Form()] = "",
 ) -> Response:
-    rec = _editable(db, access, repeat_id)
+    rec = _editable(db, clock, access, repeat_id)
     try:
         days = set(recurrence.parse_weekdays(weekdays or []))
     except recurrence.NoWeekdays:

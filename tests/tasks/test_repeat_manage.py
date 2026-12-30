@@ -160,3 +160,28 @@ def test_repeat_survives_creator_leaving(world, db, fixed_clock):
     db.execute("DELETE FROM tasks WHERE occurrence_date = '2026-11-04'")
     recurrence.materialize(db, fixed_clock, user, [sid])
     assert "2026-11-04" in titles(db)
+
+
+def test_edit_adding_weekday_does_not_backfill_past_dates(world, db, fixed_clock):
+    _, maker, _, sid, rid = world
+    db.execute("UPDATE task_recurrences SET weekdays = '0', start_date = '2026-10-05'")
+    db.execute("DELETE FROM recurrence_occurrences")
+    for monday in ("2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02"):
+        db.execute(
+            "INSERT INTO recurrence_occurrences (recurrence_id, occ_date) VALUES (?, ?)",
+            (rid, monday),
+        )
+    assert edit(maker, sid, rid, weekdays=["0", "2"]).status_code == 303
+    before = set(titles(db))
+    user = db.execute("SELECT * FROM users WHERE name = '나래'").rows[0]
+    recurrence.materialize(db, fixed_clock, user, [sid])
+    new = set(titles(db)) - before
+    assert all(day > "2026-11-03" for day in new)
+    assert "2026-10-07" not in titles(db) and "2026-11-03" not in new
+
+
+def test_edit_extending_ended_repeat_is_not_allowed(world, db):
+    _, maker, _, sid, rid = world
+    db.execute("UPDATE task_recurrences SET end_date = '2026-11-01'")
+    assert edit(maker, sid, rid, end_date="2026-12-31").status_code == 404
+    assert maker.get(f"/subjects/{sid}/repeats/{rid}/edit").status_code == 404
