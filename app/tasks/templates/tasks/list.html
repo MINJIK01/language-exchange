@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t('tasks.all.title') }} - {{ t('app.name') }}{% endblock %}
+{% block content %}
+  <h1>{{ t('tasks.all.title') }}</h1>
+  {% for key, rows in (('tasks.all.to_do', to_do), ('tasks.all.submitted', submitted), ('tasks.all.approved', approved)) %}
+  {% if rows %}
+  <h2>{{ t(key) }}</h2>
+  <ul class="list">
+    {% for row in rows %}{% include "tasks/_row.html" %}{% endfor %}
+  </ul>
+  {% endif %}
+  {% endfor %}
+  {% if not to_do and not submitted and not approved %}
+  <div class="empty"><p><strong>{{ t('tasks.all.empty') }}</strong></p></div>
+  {% endif %}
+  {% if page > 1 or has_next %}
+  <div class="actions">
+    {% if page > 1 %}<a class="btn btn-secondary" href="/tasks?page={{ page - 1 }}">{{ t('tasks.all.prev') }}</a>{% endif %}
+    {% if has_next %}<a class="btn btn-secondary" href="/tasks?page={{ page + 1 }}">{{ t('tasks.all.next') }}</a>{% endif %}
+  </div>
+  {% endif %}
+{% endblock %}

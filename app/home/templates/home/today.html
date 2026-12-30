@@ -1,6 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
   <h1>{{ t('home.greeting', name=user['name']) }}</h1>
+  {% if to_do %}
+  <h2>{{ t('home.section.today') }}</h2>
+  <ul class="list">
+    {% for row in to_do %}{% include "tasks/_row.html" %}{% endfor %}
+  </ul>
+  {% endif %}
+  {% if to_review %}
+  <h2>{{ t('home.section.review') }}</h2>
+  <ul class="list">
+    {% with link_suffix = '?next=/' %}{% for row in to_review %}{% include "tasks/_row.html" %}{% endfor %}{% endwith %}
+  </ul>
+  {% endif %}
+  {% if not to_do and not to_review %}
   <div class="empty">
     {% if has_subjects %}
     <p><strong>{{ t('home.nothing_today') }}</strong></p>
@@ -11,4 +24,6 @@
     <div class="actions"><a class="btn" href="/subjects/new">{{ t('home.new_subject') }}</a></div>
     {% endif %}
   </div>
+  {% endif %}
+  <div class="actions"><a class="btn btn-secondary" href="/tasks">{{ t('home.all_tasks') }}</a></div>
 {% endblock %}

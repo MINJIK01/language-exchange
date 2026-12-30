@@ -205,3 +205,22 @@ def test_description_tabs_become_spaces(db, fixed_clock, setup):
     owner, subject = setup
     task = _mk(db, fixed_clock, owner, subject, description="가\t나")
     assert task["description"] == "가 나"
+
+
+def test_create_assigns_each_learner_once_across_subjects(db, fixed_clock, setup):
+    owner, subject = setup
+    other = int(create_subject(db, fixed_clock, owner, "수학", "learn", "helper")["id"])
+    _mk(db, fixed_clock, owner, other, title="먼저")
+    learners = [_user(db, fixed_clock, n) for n in ("나래", "다온", "라온")]
+    for u in learners:
+        _join(db, subject, u)
+    for i in range(4):
+        _mk(db, fixed_clock, owner, subject, title=f"할일{i}")
+    rows = db.execute(
+        "SELECT t.id AS tid, a.user_id AS uid FROM task_assignments a"
+        " JOIN tasks t ON t.id = a.task_id WHERE t.subject_id = ?",
+        (subject,),
+    ).rows
+    assert len(rows) == 12
+    for tid in {r["tid"] for r in rows}:
+        assert sorted(r["uid"] for r in rows if r["tid"] == tid) == sorted(learners)

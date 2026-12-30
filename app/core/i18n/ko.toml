@@ -45,10 +45,15 @@ subjects = "과목"
 [home]
 greeting = "{name}님, 안녕하세요"
 empty = "아직 과목이 없어요"
-empty_hint = "과목을 만들거나 할 일을 내 보세요."
+empty_hint = "과목을 만들고 할 일을 정해 보세요."
+all_tasks = "할 일 전체"
 new_subject = "과목 만들기"
 nothing_today = "오늘 할 일이 없어요"
 see_subjects = "과목 보기"
+
+[home.section]
+today = "오늘 할 일"
+review = "확인해 줄 일"
 
 [me]
 title = "나"
@@ -225,6 +230,15 @@ title = "할 일"
 due = "마감일"
 count = "{total}명 중 {submitted}명 제출"
 none = "아직 할 일이 없어요."
+
+[tasks.all]
+title = "할 일 전체"
+to_do = "해야 할 일"
+submitted = "제출한 일"
+approved = "끝낸 일"
+empty = "아직 할 일이 없어요"
+prev = "이전"
+next = "다음"
 
 [tasks.new]
 title = "할 일 만들기"

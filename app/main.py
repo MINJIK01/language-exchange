@@ -20,6 +20,7 @@ from app.me import routes as me_routes
 from app.subjects import invite_routes
 from app.subjects import manage_routes as subject_manage_routes
 from app.subjects import routes as subjects_routes
+from app.tasks import list_routes as task_list_routes
 from app.tasks import routes as tasks_routes
 
 _STATIC_DIR = Path(__file__).resolve().parent / "core" / "static"
@@ -51,6 +52,7 @@ def create_app(
     app.include_router(subjects_routes.router)
     app.include_router(subject_manage_routes.router)
     app.include_router(invite_routes.router)
+    app.include_router(task_list_routes.router)
     app.include_router(tasks_routes.router)
     app.middleware("http")(refresh_session_middleware)
     register_error_handlers(app)
