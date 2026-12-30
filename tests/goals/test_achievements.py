@@ -115,3 +115,67 @@ def test_summary_counts(login_as, db, fixed_clock):
     b.post(url(sid, gid, f"achievements/{sub}/approve"))
     assert ach.summary(db, sid) == ach.Summary(1, 3)
     assert ach.summary(db, 9999) == ach.Summary(0, 0)
+
+
+def _switch_goal(db, clock, sid):
+    goals.replace_goal(
+        db, clock, uid(db, "가온"), sid, goals.GoalInput("새 목표", None, None, None)
+    )
+    return goals.current_goal(db, sid)["id"]
+
+
+def test_ended_goal_can_still_be_approved(login_as, db, fixed_clock):
+    a, b, _, _, sid, gid = setup(login_as, db, fixed_clock)
+    a.post(url(sid, gid), data={"body": "다 했어요"})
+    new_gid = _switch_goal(db, fixed_clock, sid)
+    assert ach.summary(db, sid, new_gid) == ach.Summary(0, 2)
+    page = b.get(url(sid, gid)).text
+    assert "달성 확인" in page and "다시 해 줘" not in page
+    sub = db.execute("SELECT id FROM goal_achievement_submissions").rows[0]["id"]
+    assert b.post(url(sid, gid, f"achievements/{sub}/approve")).status_code == 200
+    assert status(db, "가온") == "approved"
+    assert ach.summary(db, sid, new_gid) == ach.Summary(0, 2)
+
+
+def test_ended_goal_redo_is_409(login_as, db, fixed_clock):
+    a, b, _, _, sid, gid = setup(login_as, db, fixed_clock)
+    a.post(url(sid, gid), data={"body": "다 했어요"})
+    _switch_goal(db, fixed_clock, sid)
+    sub = db.execute("SELECT id FROM goal_achievement_submissions").rows[0]["id"]
+    r = b.post(url(sid, gid, f"achievements/{sub}/redo"), data={"comment": "더"})
+    assert r.status_code == 409 and status(db, "가온") == "submitted"
+
+
+def test_ended_goal_new_submission_is_409(login_as, db, fixed_clock):
+    a, _, _, _, sid, gid = setup(login_as, db, fixed_clock)
+    _switch_goal(db, fixed_clock, sid)
+    assert a.post(url(sid, gid), data={"body": "늦었어요"}).status_code == 409
+    assert status(db, "가온") is None
+
+
+def test_today_lists_pending_achievements(login_as, db, fixed_clock):
+    a, b, c, out, sid, gid = setup(login_as, db, fixed_clock)
+    assert "책 끝내기" not in b.get("/").text
+    a.post(url(sid, gid), data={"body": "다 했어요"})
+    page = b.get("/").text
+    assert "책 끝내기" in page and url(sid, gid) in page
+    assert "책 끝내기" not in a.get("/").text
+    assert "책 끝내기" not in out.get("/").text
+    _switch_goal(db, fixed_clock, sid)
+    assert url(sid, gid) in b.get("/").text
+    sub = db.execute("SELECT id FROM goal_achievement_submissions").rows[0]["id"]
+    b.post(url(sid, gid, f"achievements/{sub}/approve"))
+    assert "책 끝내기" not in b.get("/").text
+
+
+def test_today_skips_left_and_archived(login_as, db, fixed_clock):
+    a, b, _, _, sid, gid = setup(login_as, db, fixed_clock)
+    a.post(url(sid, gid), data={"body": "다 했어요"})
+    db.execute(
+        "UPDATE subject_members SET left_at = '2026-01-01' WHERE user_id = ?", (uid(db, "가온"),)
+    )
+    assert "책 끝내기" not in b.get("/").text
+    db.execute("UPDATE subject_members SET left_at = NULL WHERE user_id = ?", (uid(db, "가온"),))
+    assert "책 끝내기" in b.get("/").text
+    db.execute("UPDATE subjects SET archived_at = '2026-01-01' WHERE id = ?", (sid,))
+    assert "책 끝내기" not in b.get("/").text

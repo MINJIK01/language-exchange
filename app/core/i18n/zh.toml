@@ -306,6 +306,7 @@ none = "还没有提交内容。"
 
 [tasks.review]
 note = "留言（要求重做时必须填写）"
+note_optional = "留言（选填）"
 invite = "还没有其他参与者可以确认。邀请一下吧。"
 invite_link = "去邀请"
 heading = "{name}的内容"
@@ -401,6 +402,7 @@ done = "已达成!"
 body = "请写下是如何达成的(1~5,000字)"
 button = "我达成了"
 approve = "确认达成"
+waiting = "确认达成等待中"
 error_body = "内容需为1至5,000字,可能包含不能使用的字符。"
 error_link = "链接只能填写一个 http 或 https 地址。"
 

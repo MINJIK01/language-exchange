@@ -306,6 +306,7 @@ none = "Nothing submitted yet."
 
 [tasks.review]
 note = "A word (required when asking to redo)"
+note_optional = "A word (optional)"
 invite = "There is no one else to review yet. Try inviting someone."
 invite_link = "Go invite"
 heading = "{name}'s submission"
@@ -401,6 +402,7 @@ done = "Achieved!"
 body = "Tell us how you got there (1-5,000 characters)"
 button = "I did it"
 approve = "Confirm achievement"
+waiting = "Achievement waiting"
 error_body = "Write 1 to 5,000 characters. Some characters may not be allowed."
 error_link = "Enter a single http or https address."
 

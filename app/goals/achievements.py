@@ -33,6 +33,7 @@ __all__ = [
     "list_submissions",
     "learners",
     "others_submissions",
+    "pending_for_review",
     "review",
     "submit",
     "summary",
@@ -150,7 +151,11 @@ def review(
     action: str,
     comment: str,
 ) -> None:
-    """Confirm or ask for a redo; raise Stale and change nothing if it no longer applies."""
+    """Confirm or ask for a redo; raise Stale and change nothing if it no longer applies.
+
+    A goal that has ended can still be confirmed, but no redo is asked for: it cannot be
+    submitted again.
+    """
     clean = normalize_comment(comment, required=action == "redo")
     status = RESULT_STATUS[action]
     results = db.batch(
@@ -163,6 +168,7 @@ def review(
                 " JOIN subject_goals g ON g.id = a.goal_id"
                 f" WHERE s.id = ? AND g.id = ? AND g.subject_id = ? AND {VISIBLE_ACHIEVEMENT}"
                 " AND a.user_id != ? AND a.status = 'submitted'"
+                " AND (? = 'approved' OR g.ended_at IS NULL)"
                 " AND s.id = (SELECT MAX(id) FROM goal_achievement_submissions"
                 " WHERE achievement_id = a.id)"
                 " AND EXISTS (SELECT 1 FROM subject_members r WHERE r.subject_id = g.subject_id"
@@ -177,6 +183,7 @@ def review(
                     goal_id,
                     subject_id,
                     reviewer_id,
+                    status,
                     reviewer_id,
                 ),
             ),
@@ -294,3 +301,23 @@ def summary(db: Database, subject_id: int, goal_id: int | None = None) -> Summar
         (goal_id, subject_id),
     ).rows[0]
     return Summary(int(row["achieved"]), int(row["total"]))  # type: ignore[arg-type]
+
+
+def pending_for_review(db: Database, user_id: int) -> list[dict[str, Value]]:
+    """Waiting achievements of other learners that the user may confirm, oldest first.
+
+    Covers the user's active subjects, including goals that have ended. One row per
+    achievement, with the goal text and the subject and author names.
+    """
+    return db.execute(
+        "SELECT g.id AS goal_id, g.subject_id AS subject_id, g.text AS goal_text,"
+        " g.ended_at AS ended_at, s.name AS subject_name, u.name AS author, a.id AS achievement_id"
+        " FROM goal_achievements a JOIN subject_goals g ON g.id = a.goal_id"
+        " JOIN subjects s ON s.id = g.subject_id AND s.archived_at IS NULL"
+        " JOIN subject_members me ON me.subject_id = s.id AND me.user_id = ?"
+        " AND me.left_at IS NULL"
+        " JOIN users u ON u.id = a.user_id"
+        f" WHERE a.status = 'submitted' AND a.user_id != ? AND {VISIBLE_ACHIEVEMENT}"
+        " ORDER BY g.id, a.id",
+        (user_id, user_id),
+    ).rows
