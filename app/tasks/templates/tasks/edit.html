@@ -22,6 +22,7 @@
       {% if locked %}<span class="hint">{{ t('tasks.edit.due_locked') }}</span>{% endif %}
     </p>
     {% if goal %}
+    <input type="hidden" name="range_fields" value="1">
     <p class="field">
       <label>{{ t('tasks.range.end', total=goal['total'], unit=goal['unit']) }}
         <input class="input" type="text" inputmode="numeric" name="range_end" value="{{ range_end }}" maxlength="9" autocomplete="off">

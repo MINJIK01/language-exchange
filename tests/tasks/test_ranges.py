@@ -100,7 +100,7 @@ def test_range_fixed_when_other_tasks_change(world, db, fixed_clock):
 
 
 def edit(client, sid, tid, **kw):
-    data = {"title": "x", "description": "", "due_date": "2026-11-12", **kw}
+    data = {"title": "x", "description": "", "due_date": "2026-11-12", "range_fields": "1", **kw}
     return client.post(f"/subjects/{sid}/tasks/{tid}/edit", data=data, follow_redirects=False)
 
 
@@ -152,3 +152,19 @@ def test_edit_adds_range_with_only_end_fills_start(world, db, fixed_clock):
     assert edit(learner, sid, t["id"], range_end="20").status_code == 303
     row = db.execute("SELECT * FROM tasks WHERE id = ?", (t["id"],)).rows[0]
     assert (row["range_start"], row["range_end"]) == (11, 20)
+
+
+def test_edit_blank_range_clears_it(world, db, fixed_clock):
+    _, learner, sid = world
+    t = make(db, fixed_clock, sid, None, 10)
+    assert edit(learner, sid, t["id"], range_start="", range_end="").status_code == 303
+    row = db.execute("SELECT * FROM tasks WHERE id = ?", (t["id"],)).rows[0]
+    assert (row["range_start"], row["range_end"]) == (None, None)
+
+
+def test_edit_only_end_keeps_own_start(world, db, fixed_clock):
+    _, learner, sid = world
+    t = make(db, fixed_clock, sid, None, 10)
+    assert edit(learner, sid, t["id"], range_start="", range_end="20").status_code == 303
+    row = db.execute("SELECT * FROM tasks WHERE id = ?", (t["id"],)).rows[0]
+    assert (row["range_start"], row["range_end"]) == (1, 20)

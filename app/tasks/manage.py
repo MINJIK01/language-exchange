@@ -88,15 +88,17 @@ def update_task(
             raise RangeLocked(task_id)
         total = db.execute("SELECT total FROM subject_goals WHERE id = ?", (task["goal_id"],))
         if range_start is None and range_end is not None:
-            range_start = next_start(db, int(task["goal_id"]))  # type: ignore[arg-type]
+            range_start = task["range_start"] or next_start(db, int(task["goal_id"]))  # type: ignore[arg-type]
         checked = check_range(range_start, range_end, int(total.rows[0]["total"] or 0))  # type: ignore[arg-type]
         sets += ", range_start = ?, range_end = ?"
         params += [checked[0], checked[1]] if checked else [None, None]
         guard = f" AND {_NO_SUBMISSIONS}"
-    db.execute(
+    result = db.execute(
         f"UPDATE tasks SET {sets} WHERE id = ? AND subject_id = ? AND created_by = ?{guard}",
         (*params, task_id, subject_id, user_id, *((task_id,) if guard else ())),
     )
+    if guard and result.rows_affected == 0:
+        raise RangeLocked(task_id)
 
 
 def has_submissions(db: Database, task_id: int) -> bool:

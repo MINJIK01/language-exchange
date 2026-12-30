@@ -412,8 +412,9 @@ def edit(
     title: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
     due_date: Annotated[str, Form()] = "",
-    range_start: Annotated[str | None, Form()] = None,
-    range_end: Annotated[str | None, Form()] = None,
+    range_fields: Annotated[str | None, Form()] = None,
+    range_start: Annotated[str, Form()] = "",
+    range_end: Annotated[str, Form()] = "",
 ) -> Response:
     parsed, task = _own_task(db, access, task_id)
     locked = manage.due_is_locked(task, _today(clock, access))
@@ -431,7 +432,7 @@ def edit(
             title,
             description,
             due,
-            range_start is not None or range_end is not None,
+            range_fields is not None,
             ranges.parse_number(range_start),
             ranges.parse_number(range_end),
         )
@@ -453,7 +454,7 @@ def edit(
         url = f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=edited"
         return RedirectResponse(url, status_code=303)
     shown_due = str(task["due_date"]) if locked else due_date
-    values = (range_start or "", range_end or "")
+    values = (range_start, range_end)
     return _edit_page(
         request, access, task, title, description, shown_due, locked, db, key, 400, values
     )
