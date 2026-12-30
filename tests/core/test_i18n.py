@@ -196,3 +196,15 @@ def test_main_screens_in_english_have_no_hangul_or_han(client, login_as, db, fix
         assert r.status_code == status, path
         assert not FOREIGN.search(_strip_language_names(r.text)), path
     assert "Due Wed" in me.get(f"/subjects/{sid}/tasks/{tid}").text
+
+
+def test_english_labels_follow_the_agreed_wording():
+    en = load_messages(MESSAGES_DIR)["en"]
+    assert en["subjects.kind.learn"] == "Learning"
+    assert en["subjects.kind.solo"] == "Self-study"
+    assert "Together" in en["subjects.kind.hint"]
+    assert "Learning:" in en["subjects.kind.hint"] and "Self-study:" in en["subjects.kind.hint"]
+    assert en["subjects.new.role_label"] == "My role (for Learning)"
+    assert en["tasks.tag.redo"] == en["tasks.review.redo"] == "Try again"
+    assert en["tasks.review.by_redo"] == "{name} asked for another try on {when}."
+    assert en["tasks.review.reason"] == "Why it needs another try"
