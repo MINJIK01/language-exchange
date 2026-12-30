@@ -2,7 +2,7 @@
 {% block title %}{{ t('subjects.title') }} - {{ t('app.name') }}{% endblock %}
 {% block content %}
   <h1>{{ t('subjects.title') }}</h1>
-  <p><a class="btn" href="/subjects/new">{{ t('subjects.new.button') }}</a></p>
+  <div class="actions"><a class="btn" href="/subjects/new">{{ t('subjects.new.button') }}</a></div>
   {% if not active and not archived %}
   <div class="empty">
     <p><strong>{{ t('subjects.empty') }}</strong></p>

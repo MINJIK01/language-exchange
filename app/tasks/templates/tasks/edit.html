@@ -20,7 +20,7 @@
       </label>
       {% if locked %}<span class="hint">{{ t('tasks.edit.due_locked') }}</span>{% endif %}
     </p>
-    <button class="btn btn-block" type="submit">{{ t('tasks.edit.submit') }}</button>
+    <div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.edit.submit') }}</button></div>
   </form>
-  <p><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">{{ t('tasks.detail.back_task') }}</a></p>
+  <div class="actions"><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">{{ t('tasks.detail.back_task') }}</a></div>
 {% endblock %}
