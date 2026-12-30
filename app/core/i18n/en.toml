@@ -158,6 +158,7 @@ submit = "Change name"
 [subjects.manage]
 cancel = "Cancel"
 title = "Manage subject"
+link = "Manage"
 
 [subjects.manage.add]
 title = "Add a member"
@@ -425,6 +426,7 @@ label_plain = "{done} confirmed, {pending} waiting, {percent}%"
 [subjects.tab]
 label = "Subject tabs"
 tasks = "Tasks {count}"
+tasks_none = "Tasks"
 members = "Members {count}"
 
 [subjects.bucket]

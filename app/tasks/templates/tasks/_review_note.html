@@ -1,7 +1,7 @@
 {# who reviewed submission s and when, with the comment; a redo asks for attention in a yellow box #}
 {% if s['result'] %}
 <div class="review{% if s['result'] != 'approved' %} review-redo{% endif %}">
-  <p>{% if s['result'] == 'approved' %}{{ t('tasks.review.by_approved', name=s['reviewer'], when=s['reviewed_at_local']) }}{% else %}{{ t('tasks.review.by_redo', name=s['reviewer'], when=s['reviewed_at_local']) }}{% endif %}</p>
-  {% if s['comment'] %}<p class="pre-line">{{ s['comment'] }}</p>{% endif %}
+  {% if s['comment'] %}<p class="pre-line"><strong>{{ s['reviewer'] }}</strong> · {{ s['comment'] }}</p>
+  {% else %}<p>{% if s['result'] == 'approved' %}{{ t('tasks.review.by_approved', name=s['reviewer'], when=month_day(s['reviewed_at_local'])) }}{% else %}{{ t('tasks.review.by_redo', name=s['reviewer'], when=month_day(s['reviewed_at_local'])) }}{% endif %}</p>{% endif %}
 </div>
 {% endif %}

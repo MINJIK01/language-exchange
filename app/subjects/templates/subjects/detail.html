@@ -14,17 +14,16 @@
   {{ row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ info.view.task_id, board.titles[info.view.task_id], sub_line(info), row_tag(info)) }}
 {%- endmacro %}
 {% block content %}
-  {{ top_row('/subjects', t('subjects.title'), ('/subjects/' ~ subject['id'] ~ '/manage') if access.is_creator else none, t('subjects.manage.title')) }}
   <header class="subject-head">
+    {{ top_row('/subjects', t('subjects.title'), ('/subjects/' ~ subject['id'] ~ '/manage') if access.is_creator else none, t('subjects.manage.link')) }}
     <h1>{{ subject['name'] }}</h1>
-    {%- if subject['kind'] != 'together' or access.is_archived %}
     <p class="head-sub">
-      {%- if subject['kind'] != 'together' %}{{ t('subjects.role.line', kind=t(kind_keys[subject['kind']]), role=t(my_role_key)) }}{% endif %}
-      {%- if access.is_archived %}{% if subject['kind'] != 'together' %} {% endif %}<span class="tag tag-gray">{{ t('subjects.archived_tag') }}</span>{% endif %}
+      {%- if subject['kind'] != 'together' %}{{ t('subjects.role.line', kind=t(kind_keys[subject['kind']]), role=t(my_role_key)) }}
+      {%- else %}{{ t(kind_keys['together']) }}{% endif %}
+      {%- if access.is_archived %} <span class="tag tag-gray">{{ t('subjects.archived_tag') }}</span>{% endif %}
     </p>
-    {%- endif %}
     <nav class="tabs" aria-label="{{ t('subjects.tab.label') }}">
-      <a href="/subjects/{{ subject['id'] }}" data-nav-up{% if tab == 'tasks' %} aria-current="page"{% endif %}>{{ t('subjects.tab.tasks', count=board.open_count) }}</a>
+      <a href="/subjects/{{ subject['id'] }}" data-nav-up{% if tab == 'tasks' %} aria-current="page"{% endif %}>{{ t('subjects.tab.tasks', count=board.open_count) if board.open_count else t('subjects.tab.tasks_none') }}</a>
       <a href="/subjects/{{ subject['id'] }}?tab=members" data-nav-up{% if tab == 'members' %} aria-current="page"{% endif %}>{{ t('subjects.tab.members', count=members | length) }}</a>
     </nav>
   </header>
@@ -32,19 +31,18 @@
   {% if tab == 'members' %}
   {% call card() %}
     {% for m in members %}
-    <div class="row">
-      {%- set p = progress.get(m['user_id']) %}
-      <span class="row-main"><span class="row-title">{{ m['name'] }}{% if m['user_id'] == user['id'] %} ({{ t('subjects.members_tab.me') }}){% endif %}</span>
-      {%- if p %}{% with unit=bar_unit %}{% include "goals/_bar.html" %}{% endwith %}{% endif %}</span>
-      {%- if p %}<span class="goal-mine">{{ t('goals.bar.text' if bar_unit else 'goals.bar.text_plain', done=p.done, unit=bar_unit, percent=p.percent) }}</span>{% endif %}
-      {%- if subject['kind'] != 'together' %}<span class="tag tag-gray">{{ t(m['role_key']) }}</span>{% endif %}
+    {%- set p = progress.get(m['user_id']) %}
+    <div class="row member-row">
+      <div class="member-line">
+        <span class="row-title">{{ t('subjects.members_tab.me') if m['user_id'] == user['id'] else m['name'] }}{% if subject['kind'] != 'together' %}<small class="member-role">{{ t(m['role_key']) }}</small>{% endif %}</span>
+        {%- if p %}<span class="member-pct">{{ t('goals.bar.text' if bar_unit else 'goals.bar.text_plain', done=p.done, unit=bar_unit, percent=p.percent) }}</span>{% endif %}
+      </div>
+      {%- if p %}{% with unit=bar_unit %}{% include "goals/_bar.html" %}{% endwith %}{% endif %}
     </div>
     {% endfor %}
   {% endcall %}
   {% if not access.is_archived and not access.is_creator %}
-  <div class="danger-zone">
-    <a class="btn btn-secondary btn-danger" href="/subjects/{{ subject['id'] }}/leave">{{ t('subjects.manage.leave.submit') }}</a>
-  </div>
+  <div class="leave-wrap"><a class="leave-link" href="/subjects/{{ subject['id'] }}/leave">{{ t('subjects.manage.leave.title') }}</a></div>
   {% endif %}
   {% else %}
   {% set bucket_titles = {
