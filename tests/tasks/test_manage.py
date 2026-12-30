@@ -234,3 +234,63 @@ def test_other_user_cannot_edit_question(world, db):
     owner, _, sid, tid = world
     assert _edit(owner, sid, tid, question="남의 질문").status_code == 404
     assert _task(db, tid)["question"] is None
+
+
+def test_helper_question_attached_during_save_is_kept(world, db, fixed_clock, monkeypatch):
+    from app.tasks import manage
+
+    _, _, sid, tid = world
+    real = manage.question_is_helpers
+
+    # The helper attaches after the page was read and before the UPDATE runs.
+    def attach_late(task):
+        db.execute(
+            "UPDATE tasks SET question = '선생 질문', question_by = ? WHERE id = ?",
+            (uid(db, "가온"), tid),
+        )
+        return real(task)
+
+    monkeypatch.setattr(manage, "question_is_helpers", attach_late)
+    manage.update_task(
+        db,
+        fixed_clock,
+        uid(db, "나래"),
+        sid,
+        tid,
+        "새 제목",
+        "",
+        date(2026, 11, 10),
+        question="학생 질문",
+        change_question=True,
+    )
+    row = _task(db, tid)
+    assert row["title"] == "새 제목"
+    assert row["question"] == "선생 질문" and row["question_by"] == uid(db, "가온")
+
+
+def _comment(db, tid, user="나래"):
+    db.execute(
+        "INSERT INTO task_comments (task_id, user_id, body, created_at) VALUES (?, ?, '글', ?)",
+        (tid, uid(db, user), "2026-11-01T00:00:00+00:00"),
+    )
+
+
+def test_delete_confirm_shows_comment_count_only_when_any(world, db):
+    _, learner, sid, tid = world
+    assert "함께 지워져요" not in learner.get(f"/subjects/{sid}/tasks/{tid}/delete").text
+    _comment(db, tid)
+    _comment(db, tid, "가온")
+    assert "댓글 2개도 함께 지워져요." in learner.get(f"/subjects/{sid}/tasks/{tid}/delete").text
+
+
+def test_delete_keeps_other_tasks_comments(world, db, fixed_clock):
+    _, learner, sid, tid = world
+    other = create_task(db, fixed_clock, uid(db, "나래"), sid, "다른", "", date(2026, 11, 11))["id"]
+    _comment(db, tid)
+    _comment(db, other)
+    assert (
+        learner.post(f"/subjects/{sid}/tasks/{tid}/delete", follow_redirects=False).status_code
+        == 303
+    )
+    rows = db.execute("SELECT task_id FROM task_comments").rows
+    assert [r["task_id"] for r in rows] == [other]

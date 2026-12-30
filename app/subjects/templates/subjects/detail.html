@@ -11,7 +11,7 @@
   {%- endif -%}
 {%- endmacro %}
 {% macro task_row(info, striped=false) -%}
-  {{ row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ info.view.task_id, board.titles[info.view.task_id], sub_line(info), row_tag(info), stripe=(stripe_of(row_tag(info)) | trim or none) if striped else none, repeat=board.repeats.get(info.view.task_id)) }}
+  {{ row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ info.view.task_id, board.titles[info.view.task_id], sub_line(info), row_tag(info), stripe=(stripe_of(row_tag(info)) | trim or none) if striped else none, repeat=board.repeats.get(info.view.task_id), comments=board.comments.get(info.view.task_id, 0)) }}
 {%- endmacro %}
 {% block content %}
   <header class="subject-head">

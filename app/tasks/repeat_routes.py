@@ -173,16 +173,19 @@ def edit(
 def _stop_page(
     request: Request, db: Database, clock: Clock, access: SubjectAccess, rec: dict[str, Value]
 ) -> HTMLResponse:
+    count, comment_count = recurrence_manage.count_stoppable_tasks(
+        db,
+        clock,
+        int(access.user["id"]),  # type: ignore[arg-type]
+        int(access.subject["id"]),  # type: ignore[arg-type]
+        int(rec["id"]),  # type: ignore[arg-type]
+    )
     context = {
         "nav": "subjects",
         "subject": access.subject,
         "rec": rec,
-        "count": recurrence_manage.count_stoppable_tasks(
-            db,
-            clock,
-            int(access.user["id"]),  # type: ignore[arg-type]
-            int(rec["id"]),  # type: ignore[arg-type]
-        ),
+        "count": count,
+        "comment_count": comment_count,
     }
     return render(request, "tasks/repeat_stop.html", context)
 

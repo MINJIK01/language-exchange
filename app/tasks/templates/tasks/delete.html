@@ -12,6 +12,7 @@
   <p>{{ t('tasks.delete.blocked') }}</p>
   {% else %}
   <p>{{ t('tasks.delete.ask') }}</p>
+  {% if comment_count %}<p>{{ t('tasks.delete.comments', count=comment_count) }}</p>{% endif %}
   <form class="actions actions-wide" method="post" action="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/delete">
     <button class="btn btn-danger" type="submit">{{ t('tasks.delete.submit') }}</button>
     <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}">{{ t('tasks.delete.cancel') }}</a>

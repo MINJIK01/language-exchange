@@ -22,6 +22,7 @@ class Item:
     title: str
     info: RowInfo
     repeat_days: tuple[int, ...] = ()
+    comments: int = 0
 
     @property
     def task_id(self) -> int:
@@ -38,6 +39,7 @@ def load_items(db: Database, user_id: int, today: date) -> list[Item]:
         "SELECT t.id AS task_id, t.subject_id AS subject_id, t.title AS title,"
         " t.due_date AS due_date, s.name AS subject_name, a.user_id AS user_id,"
         " a.status AS status, u.name AS user_name, rc.weekdays AS weekdays,"
+        " (SELECT COUNT(*) FROM task_comments c WHERE c.task_id = t.id) AS comment_count,"
         " (SELECT MAX(r.created_at) FROM task_reviews r"
         " JOIN task_submissions ss ON ss.id = r.submission_id"
         " WHERE ss.assignment_id = a.id AND r.result = 'approved') AS completed_at"
@@ -78,6 +80,7 @@ def load_items(db: Database, user_id: int, today: date) -> list[Item]:
                 str(first["title"]),
                 describe(view, today),
                 tuple(sorted(parse_weekdays(str(first["weekdays"])))) if first["weekdays"] else (),
+                int(first["comment_count"]),  # type: ignore[arg-type]
             )
         )
     return items

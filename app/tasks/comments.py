@@ -34,6 +34,11 @@ def task_in_subject(db: Database, subject_id: int, task_id: int) -> bool:
     )
 
 
+def count_comments(db: Database, task_id: int) -> int:
+    rows = db.execute("SELECT COUNT(*) AS n FROM task_comments WHERE task_id = ?", (task_id,)).rows
+    return int(rows[0]["n"])  # type: ignore[arg-type]
+
+
 def add_comment(
     db: Database, clock: Clock, user_id: int, subject_id: int, task_id: int, body: str
 ) -> bool:

@@ -227,3 +227,45 @@ def test_review_long_names_use_no_fixed_width(world, db):
     owner, _, sid = world
     add_task(db, sid, "가" * 80, "2026-11-03", "submitted")
     assert "width:" not in owner.get("/").text.replace("max-width", "")
+
+
+def comment(db, task_id, user="나래"):
+    db.execute(
+        "INSERT INTO task_comments (task_id, user_id, body, created_at) VALUES (?, ?, '글', ?)",
+        (task_id, uid(db, user), "2026-11-01T00:00:00+00:00"),
+    )
+
+
+def test_comment_count_on_rows_only_when_there_are_comments(world, db):
+    owner, learner, sid = world
+    with_comments = add_task(db, sid, "댓글있음", "2026-11-03")
+    add_task(db, sid, "댓글없음", "2026-11-03")
+    comment(db, with_comments)
+    comment(db, with_comments, "가온")
+    for page in (learner.get("/tasks").text, learner.get(f"/subjects/{sid}").text):
+        assert page.count("댓글 2") == 1
+        assert "댓글 0" not in page
+    assert "댓글 2" in learner.get("/").text
+
+
+def test_comment_query_count_does_not_grow_with_rows(world, db, monkeypatch):
+    _, learner, sid = world
+    me = uid(db, "나래")
+    calls = []
+    real = db.execute
+    monkeypatch.setattr(db, "execute", lambda *a, **k: (calls.append(a[0]), real(*a, **k))[1])
+    from datetime import date
+
+    from app.tasks.queries import load_items
+
+    first = add_task(db, sid, "하나", "2026-11-03")
+    comment(db, first)
+    calls.clear()
+    load_items(db, me, date(2026, 11, 3))
+    one = len(calls)
+    for n in range(5):
+        comment(db, add_task(db, sid, f"더{n}", "2026-11-03"))
+    calls.clear()
+    items = load_items(db, me, date(2026, 11, 3))
+    assert len(items) == 6 and sum(i.comments for i in items) == 6
+    assert len(calls) == one == 1

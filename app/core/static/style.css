@@ -568,16 +568,23 @@ form .btn-danger {
   color: var(--soft);
 }
 
+.meta-part {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
 .repeat-mark {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
+  vertical-align: bottom;
 }
 
 .repeat-mark svg {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   stroke: currentColor;
   stroke-width: 2;
   fill: none;
@@ -738,7 +745,7 @@ body.card-page h1 {
   font-size: 23px;
 }
 
-.card:has(> .row, > details.fold:not(.field), > form > .row-button) {
+.card:has(> .row, > details.fold:not(.field), > form > .row-button):not(:has(> .comment)) {
   padding-top: 3px;
   padding-bottom: 3px;
 }
@@ -1229,11 +1236,18 @@ form:has(input[name="repeat"]:checked) .range-part,
 }
 
 .comment-date {
+  order: 2;
   color: var(--soft);
   font-size: 12px;
 }
 
+.comment-head:not(:has(.comment-delete)) .comment-date,
+.comment-head:has(.comment-delete[open]) .comment-date {
+  margin-left: auto;
+}
+
 .comment-delete {
+  order: 1;
   margin-left: auto;
   font-size: 13px;
 }
@@ -1259,7 +1273,26 @@ form:has(input[name="repeat"]:checked) .range-part,
   line-height: 1.6;
 }
 
+.comment-write {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.comment-write .input {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+  resize: vertical;
+}
+
+.comment-write .btn {
+  flex: none;
+}
+
 .comment-delete[open] {
+  order: 3;
   flex-basis: 100%;
 }
 
@@ -1312,4 +1345,25 @@ form:has(input[name="repeat"]:checked) .range-part,
   flex: none;
   width: 18px;
   height: 18px;
+}
+
+.card-foot-links {
+  gap: 16px;
+}
+
+.card-foot.card-foot-next {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.card-foot-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--green);
+  text-decoration: none;
+}
+
+.card-foot-links a.link-danger {
+  color: var(--tag-red-fg);
 }

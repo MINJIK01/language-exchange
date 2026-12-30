@@ -28,6 +28,7 @@ class Board:
     has_next: bool
     titles: dict[int, str]
     repeats: dict[int, tuple[int, ...]]
+    comments: dict[int, int]
     expanded: bool = False
     has_more: bool = False
     open_count: int = 0
@@ -39,11 +40,12 @@ def parse_page(raw: str) -> int:
 
 def _views(
     db: Database, access: SubjectAccess
-) -> tuple[list[TaskView], dict[int, str], dict[int, tuple[int, ...]]]:
+) -> tuple[list[TaskView], dict[int, str], dict[int, tuple[int, ...]], dict[int, int]]:
     viewer = int(access.user["id"])  # type: ignore[arg-type]
     rows = db.execute(
         "SELECT t.id AS task_id, t.title AS title, t.due_date AS due_date, a.user_id AS user_id,"
         " a.status AS status, u.name AS name, rc.weekdays AS weekdays,"
+        " (SELECT COUNT(*) FROM task_comments c WHERE c.task_id = t.id) AS comment_count,"
         " (SELECT MAX(r.created_at) FROM task_submissions s"
         "  JOIN task_reviews r ON r.submission_id = s.id"
         "  WHERE s.assignment_id = a.id) AS reviewed_at"
@@ -62,6 +64,7 @@ def _views(
         for r in rows
         if r["weekdays"]
     }
+    counts = {int(r["task_id"]): int(r["comment_count"]) for r in rows}  # type: ignore[arg-type]
     for r in rows:
         task = tasks.setdefault(
             int(r["task_id"]),  # type: ignore[arg-type]
@@ -87,7 +90,7 @@ def _views(
         )
         for task_id, t in tasks.items()
     ]
-    return views, titles, repeats
+    return views, titles, repeats, counts
 
 
 def build_board(
@@ -97,7 +100,7 @@ def build_board(
 
     `more` (or a page after the first) shows everything.
     """
-    views, titles, repeats = _views(db, access)
+    views, titles, repeats, counts = _views(db, access)
     grouped = buckets.group_tasks(views, today)
     expanded = more or page > 1
     last = today + timedelta(days=AHEAD_DAYS)
@@ -124,6 +127,7 @@ def build_board(
             False,
             titles,
             repeats,
+            counts,
             False,
             bool(hidden) or len(done) > RECENT_DONE,
             open_count,
@@ -138,6 +142,7 @@ def build_board(
         len(done) > start + PAGE_SIZE,
         titles,
         repeats,
+        counts,
         True,
         open_count=open_count,
     )

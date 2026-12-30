@@ -12,8 +12,7 @@
       {% if my_tag %}{% with tag = my_tag, late_days = my_late_days %}{% include "tasks/_tag.html" %}{% endwith %}{% endif %}
     </div>
     <p class="row-sub">{{ t('tasks.detail.meta', date=month_day_weekday(due), name=with_ga(task['creator_name'])) }}{% if task['range_start'] and task['range_end'] %} · {% include "tasks/_range.html" %}{% endif %}</p>
-    {% if repeat_days %}<p class="row-sub repeat-mark">{% with days=repeat_days %}{% include "_repeat_mark.html" %}{% endwith %}</p>{% endif %}
-    {% if repeat_edit or repeat_stop %}<p class="row-sub">{% if repeat_edit %}<a href="/subjects/{{ subject['id'] }}/repeats/{{ repeat_id }}/edit">{{ t('tasks.repeat.edit_link') }}</a>{% endif %}{% if repeat_edit and repeat_stop %} · {% endif %}{% if repeat_stop %}<a href="/subjects/{{ subject['id'] }}/repeats/{{ repeat_id }}/stop">{{ t('tasks.repeat.stop_link') }}</a>{% endif %}</p>{% endif %}
+    {% if repeat_days %}<p class="row-sub"><span class="repeat-mark">{% with days=repeat_days, full=true %}{% include "_repeat_mark.html" %}{% endwith %}</span></p>{% endif %}
     {% if task['question'] and not (cards.mine and cards.mine['can_submit'] and cards.mine['question']) %}<p class="question-text">{{ t('tasks.detail.question', question=task['question']) }}</p>{% endif %}
     {% if task['description'] %}<p class="pre-line">{{ task['description'] }}</p>{% endif %}
     {% if can_attach %}
@@ -21,6 +20,12 @@
       {% if not task['question'] %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>{% endif %}
       <span>{{ t('tasks.question.change' if task['question'] else 'tasks.question.attach') }}</span>
     </a>
+    {% endif %}
+    {% if repeat_edit or repeat_stop %}
+    <div class="card-foot card-foot-links{% if can_attach %} card-foot-next{% endif %}">
+      {% if repeat_edit %}<a href="/subjects/{{ subject['id'] }}/repeats/{{ repeat_id }}/edit">{{ t('tasks.repeat.edit_link') }}</a>{% endif %}
+      {% if repeat_stop %}<a class="link-danger" href="/subjects/{{ subject['id'] }}/repeats/{{ repeat_id }}/stop">{{ t('tasks.repeat.stop_link') }}</a>{% endif %}
+    </div>
     {% endif %}
   {% endcall %}
   {% set approve_key = 'tasks.review.approve' %}
