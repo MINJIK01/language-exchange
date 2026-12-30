@@ -365,9 +365,13 @@ def _edit_page(
     if task["goal_id"] is not None and not manage.has_submissions(db, int(task["id"])):
         rows = db.execute("SELECT * FROM subject_goals WHERE id = ?", (task["goal_id"],)).rows
         goal = rows[0] if rows and rows[0]["total"] else None
+    suggested = task["range_start"] or (
+        ranges.next_start(db, int(task["goal_id"])) if goal is not None else None
+    )
     shown = range_values or (str(task["range_start"] or ""), str(task["range_end"] or ""))
     context = {
         "goal": goal,
+        "suggested_start": suggested,
         "range_start": shown[0],
         "range_end": shown[1],
         "nav": "subjects",

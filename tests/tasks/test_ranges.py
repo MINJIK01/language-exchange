@@ -135,3 +135,20 @@ def test_screens_show_range(world, db, fixed_clock):
     assert "125~148쪽" in page
     assert "125~148쪽" in learner.get("/tasks").text
     assert "149쪽부터" in learner.get(f"/subjects/{sid}/tasks/new").text
+
+
+def test_edit_screen_hint_has_start_number(world, db, fixed_clock):
+    _, learner, sid = world
+    make(db, fixed_clock, sid, None, 124)
+    t = make(db, fixed_clock, sid, None, 148)
+    page = learner.get(f"/subjects/{sid}/tasks/{t['id']}/edit").text
+    assert "125쪽부터" in page
+
+
+def test_edit_adds_range_with_only_end_fills_start(world, db, fixed_clock):
+    _, learner, sid = world
+    make(db, fixed_clock, sid, None, 10)
+    t = make(db, fixed_clock, sid, None, None)
+    assert edit(learner, sid, t["id"], range_end="20").status_code == 303
+    row = db.execute("SELECT * FROM tasks WHERE id = ?", (t["id"],)).rows[0]
+    assert (row["range_start"], row["range_end"]) == (11, 20)

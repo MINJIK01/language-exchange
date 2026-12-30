@@ -5,7 +5,7 @@ from datetime import date
 from app.auth.service import get_user
 from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
-from app.tasks.ranges import InvalidRange, RangeLocked, check_range
+from app.tasks.ranges import InvalidRange, RangeLocked, check_range, next_start
 from app.tasks.service import normalize_description, normalize_title, validate_due_date
 
 
@@ -87,6 +87,8 @@ def update_task(
         if has_submissions(db, task_id):
             raise RangeLocked(task_id)
         total = db.execute("SELECT total FROM subject_goals WHERE id = ?", (task["goal_id"],))
+        if range_start is None and range_end is not None:
+            range_start = next_start(db, int(task["goal_id"]))  # type: ignore[arg-type]
         checked = check_range(range_start, range_end, int(total.rows[0]["total"] or 0))  # type: ignore[arg-type]
         sets += ", range_start = ?, range_end = ?"
         params += [checked[0], checked[1]] if checked else [None, None]
