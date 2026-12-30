@@ -106,13 +106,13 @@ def update_task(
         sets += ", range_start = ?, range_end = ?"
         params += [checked[0], checked[1]] if checked else [None, None]
         guards.append(RangeLocked(task_id))
-    if change_question:
+    if change_question and not question_is_helpers(task):
         clean_question = normalize_question(question)
         if clean_question != task["question"]:
             if has_submissions(db, task_id):
                 raise QuestionLocked(task_id)
-            sets += ", question = ?"
-            params.append(clean_question)
+            sets += ", question = ?, question_by = ?"
+            params += [clean_question, user_id if clean_question else None]
             guards.append(QuestionLocked(task_id))
     guard = f" AND {_NO_SUBMISSIONS}" if guards else ""
     result = db.execute(
@@ -121,6 +121,49 @@ def update_task(
     )
     if guards and result.rows_affected == 0:
         raise guards[0]
+
+
+def question_is_helpers(task: dict[str, Value]) -> bool:
+    """A helper attached the question, so its creator can neither change nor clear it."""
+    return task["question"] is not None and task["question_by"] not in (None, task["created_by"])
+
+
+def can_attach_question(
+    db: Database, user_id: int, subject_id: int, task: dict[str, Value]
+) -> bool:
+    """A helper of a non-together subject may attach a question to somebody else's task."""
+    if task["created_by"] == user_id:
+        return False
+    rows = db.execute(
+        "SELECT 1 FROM subject_members m JOIN subjects s ON s.id = m.subject_id"
+        " WHERE m.subject_id = ? AND m.user_id = ? AND m.left_at IS NULL"
+        " AND m.role = 'helper' AND s.kind != 'together'",
+        (subject_id, user_id),
+    ).rows
+    return bool(rows)
+
+
+def attach_question(
+    db: Database, user_id: int, subject_id: int, task_id: int, question: str | None
+) -> None:
+    """Save the question (blank clears it) and who attached it; nothing else changes.
+
+    Raise TaskNotFound when the user may not, InvalidQuestion, or QuestionLocked when
+    somebody submitted.
+    """
+    task = find_task(db, subject_id, task_id)
+    if task is None or not can_attach_question(db, user_id, subject_id, task):
+        raise TaskNotFound(task_id)
+    clean = normalize_question(question)
+    if has_submissions(db, task_id):
+        raise QuestionLocked(task_id)
+    result = db.execute(
+        "UPDATE tasks SET question = ?, question_by = ?"
+        f" WHERE id = ? AND subject_id = ? AND {_NO_SUBMISSIONS}",
+        (clean, user_id if clean else None, task_id, subject_id, task_id),
+    )
+    if result.rows_affected == 0:
+        raise QuestionLocked(task_id)
 
 
 def has_submissions(db: Database, task_id: int) -> bool:

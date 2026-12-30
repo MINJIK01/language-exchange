@@ -324,7 +324,14 @@ none = "还没有分配的人。"
 edit = "修改"
 delete = "删除"
 
+[tasks.question]
+attach = "+ 添加问题"
+change = "+ 修改问题"
+title = "添加问题"
+hint = "清空后保存会删除问题。已有人提交后不能再修改。"
+
 [tasks.edit]
+question_by = "{name}的问题：{question}"
 title = "修改任务"
 submit = "保存"
 due_locked = "截止日期已过，不能再修改截止日期。"

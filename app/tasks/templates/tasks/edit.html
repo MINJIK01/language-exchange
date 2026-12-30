@@ -24,7 +24,11 @@
       </label>
       {% if locked %}<span class="hint">{{ t('tasks.edit.due_locked') }}</span>{% endif %}
     </p>
-    {% if question_locked %}
+    {% if question_by_helper %}
+    <p class="field">
+      <span class="question-text">{{ t('tasks.edit.question_by', name=asker, question=question) }}</span>
+    </p>
+    {% elif question_locked %}
     {% if question %}
     <p class="field">
       <strong>{{ t('tasks.field.question') }}</strong><br>
