@@ -43,6 +43,10 @@ class UnitRequired(GoalError):
     key = "goals.error.unit_required"
 
 
+class TotalRequired(GoalError):
+    key = "goals.error.total_required"
+
+
 class UnitLocked(GoalError):
     key = "goals.error.unit_locked"
 
@@ -91,6 +95,8 @@ def validate_goal(text: str, target_date: str, total: str, unit: str) -> GoalInp
             raise InvalidTotal(total)
 
     clean_unit = None
+    if clean_total is None and unit.strip():
+        raise TotalRequired(total)
     if clean_total is not None:
         if not unit.strip():
             raise UnitRequired(unit)
@@ -101,12 +107,24 @@ def validate_goal(text: str, target_date: str, total: str, unit: str) -> GoalInp
     return GoalInput(clean_text, clean_date, clean_total, clean_unit)
 
 
-def insert_statement(clock: Clock, user_id: int, goal: GoalInput, subject_id: Value) -> Statement:
+def insert_statement(
+    clock: Clock, user_id: int, goal: GoalInput, subject_id: Value | None = None
+) -> Statement:
+    """INSERT of a goal; with no subject_id it targets the subject of the last inserted member row.
+
+    The latter is for `create_subject`, where the subject id is not known before the batch runs.
+    """
+    if subject_id is None:
+        subject_sql = "(SELECT subject_id FROM subject_members WHERE id = last_insert_rowid())"
+        subject_params: tuple[Value, ...] = ()
+    else:
+        subject_sql = "?"
+        subject_params = (subject_id,)
     return (
         "INSERT INTO subject_goals (subject_id, text, target_date, total, unit, created_by,"
-        " created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        f" created_at) VALUES ({subject_sql}, ?, ?, ?, ?, ?, ?)",
         (
-            subject_id,
+            *subject_params,
             goal.text,
             goal.target_date,
             goal.total,

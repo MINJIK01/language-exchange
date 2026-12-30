@@ -50,6 +50,13 @@ def test_new_goal_keeps_old_as_past(login_as, db, fixed_clock):
     assert "책 끝내기" in r.text and "다른 책" in r.text
 
 
+def test_past_goal_end_date_is_local(login_as, db, fixed_clock):
+    owner, _, _, sid = setup(login_as, db, fixed_clock)
+    owner.post(f"/subjects/{sid}/goal", data=form())
+    r = owner.post(f"/subjects/{sid}/goal", data=form(mode="new", goal_text="다른 책"))
+    assert "2026-11-03" in r.text and "2026-11-02" not in r.text
+
+
 def test_edit_changes_same_row(login_as, db, fixed_clock):
     owner, _, _, sid = setup(login_as, db, fixed_clock)
     owner.post(f"/subjects/{sid}/goal", data=form())
@@ -77,6 +84,7 @@ def test_others_get_404(login_as, db, fixed_clock):
         {"goal_unit": "열한글자열한글자열한글"},
         {"goal_date": "2026-13-01"},
         {"goal_text": ""},
+        {"goal_total": "", "goal_unit": "쪽"},
     ],
 )
 def test_invalid_goal_rejected(login_as, db, fixed_clock, bad):

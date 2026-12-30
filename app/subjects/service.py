@@ -76,10 +76,7 @@ def create_subject(
     if goal is not None:
         from app.goals.service import insert_statement
 
-        # last_insert_rowid() is the member row here, which knows the new subject's id.
-        subject_ref = "(SELECT subject_id FROM subject_members WHERE id = last_insert_rowid())"
-        sql, params = insert_statement(clock, user_id, goal, 0)
-        statements.append((sql.replace("VALUES (?", f"VALUES ({subject_ref}", 1), params[1:]))
+        statements.append(insert_statement(clock, user_id, goal))
     results = db.batch(statements)
     return results[0].rows[0]
 

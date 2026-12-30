@@ -20,6 +20,7 @@ from app.subjects.access import (
 from app.subjects.invite_view import invite_rows
 from app.subjects.overview import list_user_subjects
 from app.tasks import service as task_service
+from app.tasks.times import local_date
 
 router = APIRouter()
 
@@ -159,7 +160,10 @@ def _manage_page(
         "user": access.user,
         "saved_key": MANAGE_SAVED.get(saved or ""),
         "current_goal": goal_service.current_goal(db, subject_id),
-        "past_goals": goal_service.past_goals(db, subject_id),
+        "past_goals": [
+            {**g, "ended_date": local_date(str(g["ended_at"]), str(access.user["timezone"]))}
+            for g in goal_service.past_goals(db, subject_id)
+        ],
         "error": error,
         "name": access.subject["name"] if name is None else name,
     }

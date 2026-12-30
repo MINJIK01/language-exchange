@@ -360,6 +360,7 @@ title = "Final goal (optional)"
 hint = "You can add a goal when you create the subject. You can also set it later when managing the subject."
 
 [goals.error]
+total_required = "Enter the total amount too, or clear the unit."
 text = "Use 1 to 80 characters for the goal. It may contain characters you can't use."
 date = "Enter a valid date as year-month-day."
 total = "Enter the total amount as a number from 1 to 100,000."
