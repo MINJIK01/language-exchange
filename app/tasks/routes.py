@@ -171,7 +171,7 @@ def _detail_page(
         "can_manage": task["created_by"] == viewer_id and not access.is_archived,
         "can_delete": task["created_by"] == viewer_id
         and not access.is_archived
-        and not manage.has_submissions(db, parsed),
+        and not manage.has_submissions(db, task_id),
         "rows": rows,
         "saved": saved if saved in SAVED_KEYS else None,
         "saved_keys": SAVED_KEYS,
@@ -423,7 +423,7 @@ def delete_form(request: Request, task_id: str, access: Writable, db: Db) -> HTM
         "subject": access.subject,
         "task": task,
         "error": None,
-        "blocked": manage.has_submissions(db, parsed),
+        "blocked": manage.has_submissions(db, task_id),
     }
     return render(request, "tasks/delete.html", context)
 
