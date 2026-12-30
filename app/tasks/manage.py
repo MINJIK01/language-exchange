@@ -5,6 +5,7 @@ from datetime import date
 from app.auth.service import get_user
 from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
+from app.tasks.ranges import InvalidRange, RangeLocked, check_range
 from app.tasks.service import normalize_description, normalize_title, validate_due_date
 
 
@@ -55,11 +56,16 @@ def update_task(
     title: str,
     description: str,
     due_date: date | None,
+    change_range: bool = False,
+    range_start: int | None = None,
+    range_end: int | None = None,
 ) -> None:
     """Change title and description; the due date only while it has not passed.
 
     Raise InvalidName, InvalidDescription, InvalidDueDate, DueDateLocked or TaskNotFound.
     Once the due date has passed, due_date must be None or the current date.
+    With change_range, the range (both blank clears it) is checked against the task's own
+    goal total; raise InvalidRange, or RangeLocked when it differs and someone submitted.
     """
     task = find_own_task(db, user_id, subject_id, task_id)
     clean_title = normalize_title(title)
@@ -72,10 +78,22 @@ def update_task(
         new_due = current
     else:
         new_due = current if due_date == current else validate_due_date(due_date, today)
+    sets = "title = ?, description = ?, due_date = ?"
+    params: list[Value] = [clean_title, clean_description, new_due.isoformat()]
+    guard = ""
+    if change_range and (range_start, range_end) != (task["range_start"], task["range_end"]):
+        if task["goal_id"] is None:
+            raise InvalidRange((range_start, range_end))
+        if has_submissions(db, task_id):
+            raise RangeLocked(task_id)
+        total = db.execute("SELECT total FROM subject_goals WHERE id = ?", (task["goal_id"],))
+        checked = check_range(range_start, range_end, int(total.rows[0]["total"] or 0))  # type: ignore[arg-type]
+        sets += ", range_start = ?, range_end = ?"
+        params += [checked[0], checked[1]] if checked else [None, None]
+        guard = f" AND {_NO_SUBMISSIONS}"
     db.execute(
-        "UPDATE tasks SET title = ?, description = ?, due_date = ?"
-        " WHERE id = ? AND subject_id = ? AND created_by = ?",
-        (clean_title, clean_description, new_due.isoformat(), task_id, subject_id, user_id),
+        f"UPDATE tasks SET {sets} WHERE id = ? AND subject_id = ? AND created_by = ?{guard}",
+        (*params, task_id, subject_id, user_id, *((task_id,) if guard else ())),
     )
 
 

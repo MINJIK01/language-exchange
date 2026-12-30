@@ -17,7 +17,7 @@ from app.subjects.access import (
     writable_subject_member,
 )
 from app.subjects.service import SubjectNotFound
-from app.tasks import manage, reviews, service, submissions
+from app.tasks import manage, ranges, reviews, service, submissions
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import compute_tag, late_days
 
@@ -45,9 +45,13 @@ def _new_page(
     title: str,
     description: str,
     due_date: str,
+    db: Database,
     error: str | None = None,
     status: int = 200,
+    range_start: str = "",
+    range_end: str = "",
 ) -> HTMLResponse:
+    suggestion = ranges.suggested_start(db, int(access.subject["id"]))  # type: ignore[arg-type]
     context = {
         "nav": "subjects",
         "subject": access.subject,
@@ -55,14 +59,18 @@ def _new_page(
         "description": description,
         "due_date": due_date,
         "error": error,
+        "goal": suggestion[0] if suggestion else None,
+        "suggested_start": suggestion[1] if suggestion else None,
+        "range_start": range_start,
+        "range_end": range_end,
     }
     return render(request, "tasks/new.html", context, status)
 
 
 @router.get("/subjects/{subject_id}/tasks/new")
-def new_form(request: Request, access: Writable, clock: Clk) -> HTMLResponse:
+def new_form(request: Request, access: Writable, db: Db, clock: Clk) -> HTMLResponse:
     tomorrow = _today(clock, access) + timedelta(days=1)
-    return _new_page(request, access, "", "", tomorrow.isoformat())
+    return _new_page(request, access, "", "", tomorrow.isoformat(), db)
 
 
 @router.post("/subjects/{subject_id}/tasks/new")
@@ -74,6 +82,8 @@ def create(
     title: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
     due_date: Annotated[str, Form()] = "",
+    range_start: Annotated[str, Form()] = "",
+    range_end: Annotated[str, Form()] = "",
 ) -> Response:
     try:
         due = date.fromisoformat(due_date) if due_date.isascii() else None
@@ -88,6 +98,8 @@ def create(
             title,
             description,
             due,
+            ranges.parse_number(range_start),
+            ranges.parse_number(range_end),
         )
     except InvalidName:
         key = "tasks.error.title"
@@ -95,12 +107,16 @@ def create(
         key = "tasks.error.description"
     except service.InvalidDueDate:
         key = "tasks.error.due"
+    except ranges.InvalidRange:
+        key = "tasks.error.range"
     except SubjectNotFound:
         raise HTTPException(404) from None
     else:
         url = f"/subjects/{access.subject['id']}/tasks/{task['id']}?saved=created"
         return RedirectResponse(url, status_code=303)
-    return _new_page(request, access, title, description, due_date, key, 400)
+    return _new_page(
+        request, access, title, description, due_date, db, key, 400, range_start, range_end
+    )
 
 
 def _task_path(access: SubjectAccess, task_id: int) -> str:
@@ -131,8 +147,9 @@ def _detail_page(
     subject_id = int(access.subject["id"])  # type: ignore[arg-type]
     viewer_id = int(access.user["id"])  # type: ignore[arg-type]
     tasks = db.execute(
-        "SELECT t.*, u.name AS creator_name FROM tasks t JOIN users u ON u.id = t.created_by"
-        " WHERE t.id = ? AND t.subject_id = ?",
+        "SELECT t.*, u.name AS creator_name, g.unit AS range_unit FROM tasks t"
+        " JOIN users u ON u.id = t.created_by"
+        " LEFT JOIN subject_goals g ON g.id = t.goal_id WHERE t.id = ? AND t.subject_id = ?",
         (task_id, subject_id),
     ).rows
     if not tasks:
@@ -339,10 +356,20 @@ def _edit_page(
     description: str,
     due_date: str,
     locked: bool,
+    db: Database,
     error: str | None = None,
     status: int = 200,
+    range_values: tuple[str, str] | None = None,
 ) -> HTMLResponse:
+    goal = None
+    if task["goal_id"] is not None and not manage.has_submissions(db, int(task["id"])):
+        rows = db.execute("SELECT * FROM subject_goals WHERE id = ?", (task["goal_id"],)).rows
+        goal = rows[0] if rows and rows[0]["total"] else None
+    shown = range_values or (str(task["range_start"] or ""), str(task["range_end"] or ""))
     context = {
+        "goal": goal,
+        "range_start": shown[0],
+        "range_end": shown[1],
         "nav": "subjects",
         "subject": access.subject,
         "task": task,
@@ -367,6 +394,7 @@ def edit_form(request: Request, task_id: str, access: Writable, db: Db, clock: C
         str(task["description"]),
         str(task["due_date"]),
         locked,
+        db,
     )
 
 
@@ -380,6 +408,8 @@ def edit(
     title: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
     due_date: Annotated[str, Form()] = "",
+    range_start: Annotated[str | None, Form()] = None,
+    range_end: Annotated[str | None, Form()] = None,
 ) -> Response:
     parsed, task = _own_task(db, access, task_id)
     locked = manage.due_is_locked(task, _today(clock, access))
@@ -397,6 +427,9 @@ def edit(
             title,
             description,
             due,
+            range_start is not None or range_end is not None,
+            ranges.parse_number(range_start),
+            ranges.parse_number(range_end),
         )
     except InvalidName:
         key = "tasks.error.title"
@@ -406,13 +439,20 @@ def edit(
         key = "tasks.error.due"
     except manage.DueDateLocked:
         key = "tasks.error.due_locked"
+    except ranges.InvalidRange:
+        key = "tasks.error.range"
+    except ranges.RangeLocked:
+        key = "tasks.error.range_locked"
     except manage.TaskNotFound:
         raise HTTPException(404) from None
     else:
         url = f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=edited"
         return RedirectResponse(url, status_code=303)
     shown_due = str(task["due_date"]) if locked else due_date
-    return _edit_page(request, access, task, title, description, shown_due, locked, key, 400)
+    values = (range_start or "", range_end or "")
+    return _edit_page(
+        request, access, task, title, description, shown_due, locked, db, key, 400, values
+    )
 
 
 @router.get("/subjects/{subject_id}/tasks/{task_id}/delete")

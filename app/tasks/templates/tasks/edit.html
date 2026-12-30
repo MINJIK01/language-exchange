@@ -21,6 +21,20 @@
       </label>
       {% if locked %}<span class="hint">{{ t('tasks.edit.due_locked') }}</span>{% endif %}
     </p>
+    {% if goal %}
+    <p class="field">
+      <label>{{ t('tasks.range.end', total=goal['total'], unit=goal['unit']) }}
+        <input class="input" type="text" inputmode="numeric" name="range_end" value="{{ range_end }}" maxlength="9" autocomplete="off">
+      </label>
+      <span class="hint">{{ t('tasks.range.from', start=suggested_start, unit=goal['unit']) }}</span>
+    </p>
+    <details open class="field">
+      <summary>{{ t('tasks.range.change_start') }}</summary>
+      <label>{{ t('tasks.range.start') }}
+        <input class="input" type="text" inputmode="numeric" name="range_start" value="{{ range_start }}" maxlength="9" autocomplete="off">
+      </label>
+    </details>
+    {% endif %}
     <div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.edit.submit') }}</button></div>
   </form>
 {% endblock %}

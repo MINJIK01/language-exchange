@@ -251,6 +251,16 @@ description = "설명은 2000자 이하로 적어 주세요. 쓸 수 없는 글�
 due = "마감일은 오늘부터 1년 안의 날짜로 골라 주세요."
 due_locked = "마감일이 지난 할 일은 마감일을 바꿀 수 없어요."
 has_submissions = "누군가 제출한 할 일은 지울 수 없어요."
+range = "시작과 끝은 1 이상 전체 양 이하의 숫자로, 끝은 시작 이상이어야 해요. 시작만 적을 수는 없어요."
+range_locked = "누군가 제출한 할 일은 범위를 바꿀 수 없어요."
+
+[tasks.range]
+show = "{start}~{end}{unit}"
+from = "{start}{unit}부터"
+end = "어디까지 (전체 {total}{unit}, 선택)"
+change_start = "시작 바꾸기"
+start = "시작"
+start_hint = "비워 두면 위의 시작으로 해요. 어디까지를 적을 때만 쓰여요."
 
 [tasks.saved]
 created = "할 일을 만들었어요."
@@ -258,6 +268,7 @@ submitted = "제출했어요."
 edited = "할 일을 고쳤어요."
 
 [tasks.detail]
+range = "범위"
 due = "마감일"
 created_by = "만든 사람"
 assignments = "배정"
