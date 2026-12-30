@@ -146,3 +146,93 @@ def test_error_before_first_form(client, db, fixed_clock):
     sign_in(client, db, fixed_clock)
     r = client.post("/me/password", data={"current_password": "x", "new_password": "password2"})
     assert r.text.index('role="alert"') < r.text.index("<form")
+
+
+def options(html):
+    import re
+
+    return re.findall(r'<option value="([^"]*)"( selected)?>([^<]*)</option>', html)
+
+
+def test_timezone_is_select_with_current_selected(client, db, fixed_clock):
+    sign_in(client, db, fixed_clock)
+    html = client.get("/me").text
+    assert 'type="text" name="timezone"' not in html
+    assert '<select class="input" name="timezone">' in html
+    assert [v for v, sel, _ in options(html) if sel] == ["Asia/Seoul"]
+
+
+def test_timezone_options_shape(client, db, fixed_clock):
+    sign_in(client, db, fixed_clock)
+    html = client.get("/me").text
+    values = [v for v, _, _ in options(html)]
+    assert not any(v.startswith(("Etc/", "SystemV/")) for v in values)
+    assert "Japan" not in values and "UTC" not in values
+    labels = {v: label for v, _, label in options(html)}
+    assert "America/Argentina/Buenos_Aires" in labels
+    assert "_" not in labels["America/Argentina/Buenos_Aires"]
+    assert "New York" not in html
+    now = fixed_clock.now().astimezone(__import__("zoneinfo").ZoneInfo("Asia/Tokyo"))
+    assert labels["Asia/Tokyo"] == f"도쿄 (지금 {now:%H:%M})"
+    assert values[:13] == [
+        "Asia/Seoul",
+        "Asia/Shanghai",
+        "Asia/Tokyo",
+        "Asia/Hong_Kong",
+        "Asia/Taipei",
+        "Asia/Singapore",
+        "Asia/Bangkok",
+        "Asia/Ho_Chi_Minh",
+        "Australia/Sydney",
+        "Europe/London",
+        "Europe/Paris",
+        "America/New_York",
+        "America/Los_Angeles",
+    ]
+
+
+def test_zh_city_names(client, db, fixed_clock):
+    sign_in(client, db, fixed_clock, lang="zh")
+    assert "首尔 (现在" in client.get("/me").text
+
+
+def test_timezone_choice_saved(client, db, fixed_clock):
+    user = sign_in(client, db, fixed_clock)
+    r = client.post("/me/timezone", data={"timezone": "Asia/Tokyo"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert row(db, user["id"])["timezone"] == "Asia/Tokyo"
+
+
+def test_unlisted_valid_timezone_accepted_and_shown_first(client, db, fixed_clock):
+    user = sign_in(client, db, fixed_clock)
+    r = client.post("/me/timezone", data={"timezone": "Japan"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert row(db, user["id"])["timezone"] == "Japan"
+    opts = options(client.get("/me").text)
+    assert opts[0][:2] == ("Japan", " selected")
+    assert [o for o in opts if o[1]] == [opts[0]]
+    client.post("/me/timezone", data={"timezone": opts[0][0]}, follow_redirects=False)
+    assert row(db, user["id"])["timezone"] == "Japan"
+
+
+def test_language_buttons(client, db, fixed_clock):
+    import re
+
+    from app.core.i18n import LANGS
+
+    sign_in(client, db, fixed_clock, lang="zh")
+    html = client.get("/me").text
+    buttons = re.findall(r"<button[^>]*name=\"lang\"[^>]*>", html)
+    assert len(buttons) == len(LANGS)
+    assert all('type="submit"' in b for b in buttons)
+    pressed = [b for b in buttons if 'aria-pressed="true"' in b]
+    assert len(pressed) == 1 and 'value="zh"' in pressed[0]
+    assert "<select" in html and 'name="lang"' not in html.split("<select")[1].split("</select>")[0]
+
+
+def test_every_language_renders(client, db, fixed_clock):
+    from app.core.i18n import LANGS
+
+    for lang in LANGS:
+        sign_in(client, db, fixed_clock, name=f"가온{lang}", lang=lang)
+        assert client.get("/me").status_code == 200

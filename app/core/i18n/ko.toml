@@ -74,9 +74,26 @@ invalid = "지원하지 않는 언어예요."
 
 [me.timezone]
 title = "시간대"
-label = "시간대 이름"
-hint = "예: Asia/Seoul, Asia/Shanghai"
+label = "사는 곳"
+hint = "할 일의 마감을 이 시간대의 자정으로 따져요."
+common = "자주 쓰는 곳"
+now = "지금 {time}"
 invalid = "올바른 시간대 이름이 아니에요. 예: Asia/Seoul"
+
+[me.timezone.city]
+seoul = "서울"
+beijing_shanghai = "베이징·상하이"
+tokyo = "도쿄"
+hong_kong = "홍콩"
+taipei = "타이베이"
+singapore = "싱가포르"
+bangkok = "방콕"
+hanoi = "하노이"
+sydney = "시드니"
+london = "런던"
+paris = "파리"
+new_york = "뉴욕"
+los_angeles = "로스앤젤레스"
 
 [me.password]
 title = "비밀번호 바꾸기"

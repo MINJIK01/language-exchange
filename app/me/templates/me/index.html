@@ -7,23 +7,26 @@
 
   <h2>{{ t('me.lang.title') }}</h2>
   <form method="post" action="/me/lang">
-    <p class="field">
-      <label>{{ t('me.lang.label') }}
-        <select class="input" name="lang">
-          {% for code in langs %}
-          <option value="{{ code }}"{% if user['lang'] == code %} selected{% endif %}>{{ t('me.lang.ko') if code == 'ko' else t('me.lang.zh') }}</option>
-          {% endfor %}
-        </select>
-      </label>
-    </p>
-    <button class="btn" type="submit">{{ t('me.save') }}</button>
+    <div class="lang-switch" role="group" aria-label="{{ t('me.lang.label') }}">
+      {% for code, name in langs %}
+      <button class="lang-btn" type="submit" name="lang" value="{{ code }}" aria-pressed="{{ 'true' if user['lang'] == code else 'false' }}">{{ name }}</button>
+      {% endfor %}
+    </div>
   </form>
 
   <h2>{{ t('me.timezone.title') }}</h2>
   <form method="post" action="/me/timezone">
     <p class="field">
       <label>{{ t('me.timezone.label') }}
-        <input class="input" type="text" name="timezone" value="{{ user['timezone'] }}" autocomplete="off" required>
+        <select class="input" name="timezone">
+          {% for group in tz_groups %}
+          <optgroup label="{{ t(group.label_key) if group.label_key else group.label }}">
+            {% for o in group.options %}
+            <option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ t(o.name_key) if o.name_key else o.name }} ({{ t('me.timezone.now', time=o.time) }})</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
       </label>
     </p>
     <p>{{ t('me.timezone.hint') }}</p>

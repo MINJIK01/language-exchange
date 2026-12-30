@@ -74,9 +74,26 @@ invalid = "不支持这种语言。"
 
 [me.timezone]
 title = "时区"
-label = "时区名称"
-hint = "例如：Asia/Seoul、Asia/Shanghai"
+label = "所在地"
+hint = "任务的截止时间按这个时区的午夜计算。"
+common = "常用地点"
+now = "现在 {time}"
 invalid = "时区名称不正确。例如：Asia/Seoul"
+
+[me.timezone.city]
+seoul = "首尔"
+beijing_shanghai = "北京·上海"
+tokyo = "东京"
+hong_kong = "香港"
+taipei = "台北"
+singapore = "新加坡"
+bangkok = "曼谷"
+hanoi = "河内"
+sydney = "悉尼"
+london = "伦敦"
+paris = "巴黎"
+new_york = "纽约"
+los_angeles = "洛杉矶"
 
 [me.password]
 title = "修改密码"
