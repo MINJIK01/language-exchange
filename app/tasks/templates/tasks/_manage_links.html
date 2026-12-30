@@ -1,1 +1,6 @@
-{# filled in by a follow-up task #}
+{% if can_manage %}
+  <p><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/edit">{{ t('tasks.detail.edit') }}</a></p>
+  {% if can_delete %}
+  <p><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/delete">{{ t('tasks.detail.delete') }}</a></p>
+  {% endif %}
+{% endif %}
