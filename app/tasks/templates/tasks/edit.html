@@ -1,10 +1,13 @@
 {% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
 {% block title %}{{ t('tasks.edit.title') }} - {{ t('app.name') }}{% endblock %}
-{% block back %}{% with back_url='/subjects/' ~ subject['id'] ~ '/tasks/' ~ task['id'], back_label=task['title'] %}{% include "_back.html" %}{% endwith %}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ task['id'], task['title']) }}{% endblock %}
 {% block content %}
   <h1>{{ t('tasks.edit.title') }}</h1>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
   <form method="post" action="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/edit">
+    {% call card() %}
     <p class="field">
       <label>{{ t('tasks.field.title') }}
         <input class="input" type="text" name="title" value="{{ title }}" maxlength="80" autocomplete="off" required>
@@ -21,7 +24,9 @@
       </label>
       {% if locked %}<span class="hint">{{ t('tasks.edit.due_locked') }}</span>{% endif %}
     </p>
+    {% endcall %}
     {% if goal %}
+    {% call card() %}
     <input type="hidden" name="range_fields" value="1">
     <p class="field">
       <label>{{ t('tasks.range.end', total=goal['total'], unit=goal['unit']) }}
@@ -35,6 +40,7 @@
         <input class="input" type="text" inputmode="numeric" name="range_start" value="{{ range_start }}" maxlength="9" autocomplete="off">
       </label>
     </details>
+    {% endcall %}
     {% endif %}
     <div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.edit.submit') }}</button></div>
   </form>

@@ -1,8 +1,11 @@
 {% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
 {% block title %}{{ t('auth.login.title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
 {% block content %}
   <h1>{{ t('auth.login.title') }}</h1>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  {% call card() %}
   <form method="post" action="/login" data-nav-skip>
     <input type="hidden" name="next" value="{{ next }}">
     <p class="field">
@@ -17,4 +20,5 @@
     </p>
     <button class="btn btn-block" type="submit">{{ t('auth.login.submit') }}</button>
   </form>
+  {% endcall %}
 {% endblock %}

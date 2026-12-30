@@ -1,4 +1,4 @@
-<h2>{{ t('goals.title') }}</h2>
+<h2 class="card-title">{{ t('goals.title') }}</h2>
 {% if current_goal %}
 <p>
   <strong>{{ current_goal['text'] }}</strong><br>
@@ -10,7 +10,7 @@
 {% endif %}
 <div class="actions"><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/goal">{{ t('goals.change') }}</a></div>
 {% if past_goals %}
-<h3>{{ t('goals.past.title') }}</h3>
+<h3 class="card-title">{{ t('goals.past.title') }}</h3>
 <ul class="list">
   {% for g in past_goals %}
   <li class="list-row">

@@ -1,11 +1,14 @@
 {% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
 {% block title %}{{ t('subjects.manage.title') }} - {{ t('app.name') }}{% endblock %}
-{% block back %}{% with back_url='/subjects/' ~ subject['id'], back_label=subject['name'] %}{% include "_back.html" %}{% endwith %}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'], subject['name']) }}{% endblock %}
 {% block content %}
   <h1>{{ t('subjects.manage.title') }}</h1>
   {% if saved_key and not error %}<p class="notice" role="status">{{ t(saved_key) }}</p>{% endif %}
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
   {% if new_invite_url %}
+  {% call card() %}
   <div class="invite-new" data-invite data-share-title="{{ t('subjects.invite.share_title') }}" data-share-text="{{ t('subjects.invite.share_text', name=subject['name']) }}" data-copied="{{ t('subjects.invite.copied') }}">
     <input class="input" type="text" readonly value="{{ new_invite_url }}" aria-label="{{ t('subjects.invite.link') }}" data-invite-link onfocus="this.select()">
     <div class="actions">
@@ -20,16 +23,20 @@
     </div>
     <p class="hint" role="status" data-invite-status>{{ t('subjects.invite.once') }}</p>
   </div>
+  {% endcall %}
   <script src="/static/invite.js" defer></script>
   {% endif %}
+  {% call card() %}
   <p><strong>{{ subject['name'] }}</strong></p>
+  {% endcall %}
   {% if access.is_archived %}
   <div class="danger-zone">
     <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/unarchive">{{ t('subjects.manage.unarchive.submit') }}</a>
   </div>
   {% else %}
-{% include "goals/_manage.html" %}
-<h2>{{ t('subjects.invite.title') }}</h2>
+{% call card() %}{% include "goals/_manage.html" %}{% endcall %}
+{% call card() %}
+<h2 class="card-title">{{ t('subjects.invite.title') }}</h2>
 <form method="post" action="/subjects/{{ subject['id'] }}/invites">
   {% if subject['kind'] == 'learn' %}
   <p class="field">
@@ -58,8 +65,10 @@
   {% endfor %}
 </ul>
 {% endif %}
+{% endcall %}
 {% if candidates %}
-<h2>{{ t('subjects.manage.add.title') }}</h2>
+{% call card() %}
+<h2 class="card-title">{{ t('subjects.manage.add.title') }}</h2>
 <ul class="list">
   {% for c in candidates %}
   <li class="list-row">
@@ -77,9 +86,11 @@
   </li>
   {% endfor %}
 </ul>
+{% endcall %}
 {% endif %}
 {% if removable %}
-<h2>{{ t('subjects.manage.remove.title') }}</h2>
+{% call card() %}
+<h2 class="card-title">{{ t('subjects.manage.remove.title') }}</h2>
 <ul class="list">
   {% for m in removable %}
   <li class="list-row">
@@ -88,8 +99,10 @@
   </li>
   {% endfor %}
 </ul>
+{% endcall %}
 {% endif %}
-<h2>{{ t('subjects.rename.title') }}</h2>
+{% call card() %}
+<h2 class="card-title">{{ t('subjects.rename.title') }}</h2>
 <form method="post" action="/subjects/{{ subject['id'] }}/rename">
   <p class="field">
     <label>{{ t('subjects.name.label') }}
@@ -98,6 +111,7 @@
   </p>
   <button class="btn" type="submit">{{ t('subjects.rename.submit') }}</button>
 </form>
+{% endcall %}
   <div class="danger-zone">
     <a class="btn btn-secondary btn-danger" href="/subjects/{{ subject['id'] }}/archive">{{ t('subjects.manage.archive.submit') }}</a>
   </div>
