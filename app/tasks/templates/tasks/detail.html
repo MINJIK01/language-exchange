@@ -12,6 +12,8 @@
       {% if my_tag %}{% with tag = my_tag, late_days = my_late_days %}{% include "tasks/_tag.html" %}{% endwith %}{% endif %}
     </div>
     <p class="row-sub">{{ t('tasks.detail.meta', date=month_day_weekday(due), name=with_ga(task['creator_name'])) }}{% if task['range_start'] and task['range_end'] %} · {% include "tasks/_range.html" %}{% endif %}</p>
+    {% if repeat_days %}<p class="row-sub repeat-mark">{% with days=repeat_days %}{% include "_repeat_mark.html" %}{% endwith %}</p>{% endif %}
+    {% if repeat_edit or repeat_stop %}<p class="row-sub">{% if repeat_edit %}<a href="/subjects/{{ subject['id'] }}/repeats/{{ repeat_id }}/edit">{{ t('tasks.repeat.edit_link') }}</a>{% endif %}{% if repeat_edit and repeat_stop %} · {% endif %}{% if repeat_stop %}<a href="/subjects/{{ subject['id'] }}/repeats/{{ repeat_id }}/stop">{{ t('tasks.repeat.stop_link') }}</a>{% endif %}</p>{% endif %}
     {% if task['question'] %}<p class="question-text">{{ t('tasks.detail.question', question=task['question']) }}</p>{% endif %}
     {% if task['description'] %}<p class="pre-line">{{ task['description'] }}</p>{% endif %}
     {% if can_attach %}<p class="row-sub"><a href="/subjects/{{ subject['id'] }}/tasks/{{ task['id'] }}/question">{{ t('tasks.question.change' if task['question'] else 'tasks.question.attach') }}</a></p>{% endif %}

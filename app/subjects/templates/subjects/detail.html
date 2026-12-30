@@ -11,7 +11,7 @@
   {%- endif -%}
 {%- endmacro %}
 {% macro task_row(info, striped=false) -%}
-  {{ row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ info.view.task_id, board.titles[info.view.task_id], sub_line(info), row_tag(info), stripe=(stripe_of(row_tag(info)) | trim or none) if striped else none) }}
+  {{ row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ info.view.task_id, board.titles[info.view.task_id], sub_line(info), row_tag(info), stripe=(stripe_of(row_tag(info)) | trim or none) if striped else none, repeat=board.repeats.get(info.view.task_id)) }}
 {%- endmacro %}
 {% block content %}
   <header class="subject-head">
@@ -66,17 +66,20 @@
   {% endif %}
   {% if board.done_total %}
   {% call card() %}
-  <details class="fold"{% if board.page > 1 %} open{% endif %}>
+  <details class="fold"{% if board.expanded %} open{% endif %}>
     <summary><span>{{ t('subjects.board.done_count', count=board.done_total) }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
     {% for info in board.done %}{{ task_row(info) }}{% endfor %}
     {% if board.page > 1 or board.has_next %}
     <div class="actions">
-      {% if board.page > 1 %}<a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?page={{ board.page - 1 }}">{{ t('subjects.board.prev') }}</a>{% endif %}
-      {% if board.has_next %}<a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?page={{ board.page + 1 }}">{{ t('subjects.board.next') }}</a>{% endif %}
+      {% if board.page > 1 %}<a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?more=1&page={{ board.page - 1 }}">{{ t('subjects.board.prev') }}</a>{% endif %}
+      {% if board.has_next %}<a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?more=1&page={{ board.page + 1 }}">{{ t('subjects.board.next') }}</a>{% endif %}
     </div>
     {% endif %}
   </details>
   {% endcall %}
+  {% endif %}
+  {% if board.has_more %}
+  <div class="actions"><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?more=1">{{ t('subjects.board.more') }}</a></div>
   {% endif %}
   {% endif %}
 {% endblock %}

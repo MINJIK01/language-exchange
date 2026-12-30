@@ -17,7 +17,17 @@ from app.subjects.access import (
     writable_subject_member,
 )
 from app.subjects.service import SubjectNotFound
-from app.tasks import cards, comments, manage, ranges, recurrence, reviews, service, submissions
+from app.tasks import (
+    cards,
+    comments,
+    manage,
+    ranges,
+    recurrence,
+    recurrence_manage,
+    reviews,
+    service,
+    submissions,
+)
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import compute_tag, late_days
 
@@ -56,8 +66,14 @@ def _repeat_context(
     end_text: str,
     amount: str,
     suggest: bool,
+    initial: str = "",
+    end: date | None = None,
 ) -> dict:
-    """What the repeat part of the form shows; the amount is pre-filled when `suggest`."""
+    """What the repeat part of the form shows; the amount is pre-filled when `suggest`.
+
+    `initial` is the amount the form first filled in; it goes back as a hidden value so the
+    server can tell whether a person changed the amount.
+    """
     suggestion = None
     if start is not None:
         suggestion = recurrence.suggested_amount(
@@ -65,10 +81,15 @@ def _repeat_context(
             int(access.subject["id"]),  # type: ignore[arg-type]
             frozenset(days) or frozenset(range(7)),
             start,
+            end,
         )
     if suggest and suggestion is not None:
-        amount = str(suggestion[1])
+        amount = initial = str(suggestion[1])
+    basis = recurrence.suggestion_basis(db, int(access.subject["id"]))  # type: ignore[arg-type]
     return {
+        "initial": initial,
+        "remaining": basis[1] if basis else None,
+        "target": basis[2].isoformat() if basis else None,
         "on": on,
         "days": days,
         "start": start_text,
@@ -136,11 +157,12 @@ def create(
     start_date: Annotated[str, Form()] = "",
     end_date: Annotated[str, Form()] = "",
     per_amount: Annotated[str, Form()] = "",
+    per_amount_initial: Annotated[str, Form()] = "",
 ) -> Response:
     if repeat is not None:
         return _create_repeat(
             request, access, db, clock, title, description, question,
-            weekdays or [], start_date, end_date, per_amount,
+            weekdays or [], start_date, end_date, per_amount, per_amount_initial,
         )  # fmt: skip
     due = _parse_date(due_date)
     try:
@@ -198,11 +220,23 @@ def _create_repeat(
     start_date: str,
     end_date: str,
     per_amount: str,
+    initial: str,
 ) -> Response:
     try:
         days = set(recurrence.parse_weekdays(weekdays))
     except recurrence.NoWeekdays:
         days = set()
+    start, end = _parse_date(start_date), _parse_date(end_date)
+    if initial and per_amount == initial and days and start is not None:
+        # Untouched since the form filled it in: follow the days and dates actually chosen.
+        again = recurrence.suggested_amount(
+            db,
+            int(access.subject["id"]),
+            frozenset(days),
+            start,
+            end,  # type: ignore[arg-type]
+        )
+        per_amount = initial = str(again[1]) if again is not None else ""
     try:
         amount = ranges.parse_number(per_amount)
     except ranges.InvalidRange:
@@ -210,7 +244,6 @@ def _create_repeat(
         key = "tasks.error.repeat_amount"
     else:
         key = None
-    start, end = _parse_date(start_date), _parse_date(end_date)
     if key is None:
         try:
             if end_date and end is None:
@@ -251,7 +284,7 @@ def _create_repeat(
             return RedirectResponse(url, status_code=303)
     tomorrow = (_today(clock, access) + timedelta(days=1)).isoformat()
     context = _repeat_context(
-        db, access, True, days, start, start_date, end_date, per_amount, False
+        db, access, True, days, start, start_date, end_date, per_amount, False, initial, end
     )
     return _new_page(
         request, access, title, description, tomorrow, db, key, 400, question=question,
@@ -349,9 +382,32 @@ def _detail_page(
         }
     path = _task_path(access, task_id)
     target = _safe_next(next_url, access, task_id)
+    repeat_days: frozenset[int] = frozenset()
+    repeat_edit = repeat_stop = False
+    if task["recurrence_id"] is not None:
+        rec = recurrence_manage.find_recurrence(db, subject_id, int(task["recurrence_id"]))  # type: ignore[arg-type]
+        if rec is not None:
+            repeat_days = recurrence.parse_weekdays_text(str(rec["weekdays"]))
+            if rec["created_by"] == viewer_id and not access.is_archived:
+                repeat_stop = rec["stopped_at"] is None
+                try:
+                    recurrence_manage.find_editable(
+                        db,
+                        clock,
+                        viewer_id,
+                        subject_id,
+                        int(rec["id"]),  # type: ignore[arg-type]
+                    )
+                    repeat_edit = True
+                except recurrence_manage.RecurrenceNotFound:
+                    pass
     all_comments = comments.list_comments(db, task_id, str(access.user["timezone"]))
     shown_comments = all_comments[-comments.SHOWN :]
     context = {
+        "repeat_days": repeat_days,
+        "repeat_edit": repeat_edit,
+        "repeat_stop": repeat_stop,
+        "repeat_id": task["recurrence_id"],
         "nav": "subjects",
         "subject": access.subject,
         "access": access,

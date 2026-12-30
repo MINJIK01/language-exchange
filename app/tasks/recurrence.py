@@ -12,9 +12,9 @@ from app.tasks import ranges
 from app.tasks.recurrence_dates import (
     WINDOW_DAYS_AHEAD,
     WINDOW_DAYS_BACK,
+    amount_for,
     next_range,
     occurrence_dates,
-    per_amount,
     weekdays_text,
 )
 from app.tasks.recurrence_dates import parse_weekdays as parse_weekdays_text
@@ -57,20 +57,32 @@ def parse_weekdays(raw: list[str]) -> frozenset[int]:
     return frozenset(days)
 
 
-def suggested_amount(
-    db: Database, subject_id: int, weekdays: frozenset[int], start: date
-) -> tuple[dict[str, Value], int] | None:
-    """The current goal and the amount per date to reach it by its target date, or None.
-
-    Needs a total and a target date that still has repeat dates left from `start`.
-    """
+def suggestion_basis(db: Database, subject_id: int) -> tuple[dict[str, Value], int, date] | None:
+    """The current goal, the numbers left and its target date, or None without a total or date."""
     goal = current_goal(db, subject_id)
     if goal is None or goal["total"] is None or not goal["target_date"]:
         return None
     target = date.fromisoformat(str(goal["target_date"]))
-    dates = occurrence_dates(weekdays, start, target, start, target)
     remaining = int(goal["total"]) - ranges.next_start(db, int(goal["id"])) + 1  # type: ignore[arg-type]
-    amount = per_amount(remaining, len(dates))
+    return goal, remaining, target
+
+
+def suggested_amount(
+    db: Database,
+    subject_id: int,
+    weekdays: frozenset[int],
+    start: date,
+    end: date | None = None,
+) -> tuple[dict[str, Value], int] | None:
+    """The current goal and the amount per date to reach it by its target date, or None.
+
+    Dates run from `start` to the target date, or to `end` when that is earlier.
+    """
+    basis = suggestion_basis(db, subject_id)
+    if basis is None:
+        return None
+    goal, remaining, target = basis
+    amount = amount_for(remaining, weekdays, start, end, target)
     return (goal, amount) if amount > 0 else None
 
 

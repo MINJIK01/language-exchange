@@ -33,7 +33,7 @@ def test_list_order_and_counts(login_as, db, fixed_clock):
         (sid, me),
     )
     db.execute("UPDATE task_assignments SET status = 'approved' WHERE task_id = 2")
-    text = c.get(f"/subjects/{sid}").text
+    text = c.get(f"/subjects/{sid}?more=1").text
     assert text.index("멀리있는") < text.index("끝낸 일 2") < text.index("가까운")
     assert "1명 중 0명 제출" in text and "지난" in text
     assert text.index("할 일 추가") < text.index("가까운")
@@ -49,7 +49,7 @@ def test_no_learners_opens(login_as, db, fixed_clock):
 def test_join_assigns_only_open_tasks_and_rejoin_keeps(login_as, db, fixed_clock):
     _, sid = setup(login_as, db, fixed_clock)
     me, nae = uid(db, "가온"), uid(db, "나래")
-    create_task(db, fixed_clock, me, sid, "열린", "", date(2026, 11, 10))
+    create_task(db, fixed_clock, me, sid, "열린", "", date(2026, 11, 8))
     db.execute(
         "INSERT INTO tasks (subject_id, created_by, title, due_date, created_at)"
         " VALUES (?, ?, '지난', '2026-10-01', 'x')",
@@ -76,7 +76,7 @@ def test_invite_signup_assigns_open_tasks_in_same_request(login_as, db, fixed_cl
 
     _, sid = setup(login_as, db, fixed_clock)
     me = uid(db, "가온")
-    create_task(db, fixed_clock, me, sid, "열린", "", date(2026, 11, 10))
+    create_task(db, fixed_clock, me, sid, "열린", "", date(2026, 11, 8))
     db.execute(
         "INSERT INTO tasks (subject_id, created_by, title, due_date, created_at)"
         " VALUES (?, ?, '지난', '2026-10-01', 'x')",
@@ -93,7 +93,7 @@ def test_invite_signup_assigns_open_tasks_in_same_request(login_as, db, fixed_cl
 def test_rejoin_keeps_submitted_status_and_count(login_as, db, fixed_clock):
     c, sid = setup(login_as, db, fixed_clock)
     me, nae = uid(db, "가온"), uid(db, "나래")
-    create_task(db, fixed_clock, me, sid, "열린", "", date(2026, 11, 10))
+    create_task(db, fixed_clock, me, sid, "열린", "", date(2026, 11, 8))
     members.add_member(db, fixed_clock, sid, nae, "learner")
     db.execute("UPDATE task_assignments SET status = 'submitted' WHERE user_id = ?", (nae,))
     members.remove_member(db, fixed_clock, sid, me, nae)
