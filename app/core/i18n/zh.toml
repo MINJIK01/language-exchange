@@ -55,7 +55,7 @@ see_subjects = "查看科目"
 
 [home.week]
 title = "本周"
-count = "{total}个中的{done}个"
+count = "完成 {done}/{total}"
 
 [me]
 display = "显示设置"

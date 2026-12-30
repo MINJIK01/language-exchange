@@ -3,9 +3,9 @@
 <a class="pill" href="{{ href }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>{{ label }}</span></a>
 {% endmacro %}
 
-{# add_href/add_label: optional create button at the right end of the title #}
+{# count: none leaves the number out; add_href/add_label: optional create button at the right end of the title #}
 {% macro group(title, count, add_href=none, add_label=none) %}
-<h2 class="group-title{% if add_href %} has-action{% endif %}">{{ title }}<span class="count">{{ count }}</span>{% if add_href %}<span class="group-action">{{ add_button(add_href, add_label) }}</span>{% endif %}</h2>
+<h2 class="group-title{% if add_href %} has-action{% endif %}">{{ title }}{% if count is not none %}<span class="count">{{ count }}</span>{% endif %}{% if add_href %}<span class="group-action">{{ add_button(add_href, add_label) }}</span>{% endif %}</h2>
 {{ caller() }}
 {% endmacro %}
 

@@ -319,6 +319,10 @@ form .btn-danger {
 }
 
 
+.actions-center {
+  justify-content: center;
+}
+
 .actions-wide {
   column-gap: 16px;
 }
