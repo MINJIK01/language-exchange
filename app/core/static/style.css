@@ -702,6 +702,7 @@ details.line + details.line,
 details.line + .row,
 .row + details.line {
   border-top: 1px solid var(--line);
+}
 
 /* 과목 화면 */
 .subject-head {
