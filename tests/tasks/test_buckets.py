@@ -95,15 +95,50 @@ def test_without_my_assignment_due_today_is_this_week():
     assert bucket_of(task, WED) == THIS_WEEK
 
 
-def test_together_without_review_rights_waits_in_this_week():
-    task = view(mine="todo", due=SUN, others=[Person("가온", "submitted")])
-    assert bucket_of(task, WED) == THIS_WEEK
+def test_together_viewer_reviews_others_submission():
+    task = view(mine="todo", due=SUN, can_review=True, others=[Person("가온", "submitted")])
+    assert bucket_of(task, WED) == TO_REVIEW
+
+
+def test_together_to_review_comes_before_waiting():
+    task = view(mine="submitted", can_review=True, others=[Person("가온", "submitted")])
+    assert bucket_of(task, WED) == TO_REVIEW
+
+
+def test_together_others_missed_after_my_submission_waits():
+    task = view(
+        due=date(2026, 12, 28),
+        mine="submitted",
+        can_review=True,
+        others=[Person("가온", "todo")],
+    )
+    assert bucket_of(task, WED) == WAITING
+    task = view(due=date(2026, 12, 28), mine="approved", others=[Person("가온", "todo")])
+    assert bucket_of(task, WED) == DONE
+
+
+def test_missed_window_is_seven_days():
+    others = [Person("가온", "todo")]
+    assert (
+        bucket_of(view(due=date(2026, 12, 23), mine=None, others=others), WED) == MISSED_BY_OTHERS
+    )
+    assert bucket_of(view(due=date(2026, 12, 22), mine=None, others=others), WED) == DONE
+
+
+def test_row_counts_in_every_group():
+    others = [Person("가온", "approved"), Person("나래", "todo")]
+    info = describe(view(mine="submitted", due=SUN, others=others), WED)
+    assert info.bucket == WAITING
+    assert info.total == 3
+    assert info.submitted_count == 2
 
 
 def test_review_row_values_two_names_and_more():
     others = [Person("가온", "submitted"), Person("나래", "submitted"), Person("다솜", "submitted")]
     info = describe(view(mine=None, can_review=True, others=others), WED)
+    assert info.waiting_count == 3
     assert info.submitted_count == 3
+    assert info.total == 3
     assert info.waiting_names == ("가온", "나래")
     assert info.waiting_more == 1
     assert info.tag.key == "tasks.tag.submitted"
@@ -111,7 +146,8 @@ def test_review_row_values_two_names_and_more():
 
 def test_missed_row_names():
     others = [Person("가온", "todo"), Person("나래", "approved")]
-    info = describe(view(mine=None, due=date(2026, 12, 1), others=others), WED)
+    info = describe(view(mine=None, due=date(2026, 12, 25), others=others), WED)
+    assert info.missed_count == 1
     assert info.waiting_names == ("가온",)
     assert info.waiting_more == 0
     assert info.tag.key == "tasks.tag.missed"

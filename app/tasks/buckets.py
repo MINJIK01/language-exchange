@@ -20,6 +20,7 @@ DONE = "done"
 BUCKETS = (NOW, TO_REVIEW, MISSED_BY_OTHERS, THIS_WEEK, LATER, WAITING, DONE)
 
 MAX_NAMES = 2
+MISSED_DAYS = 7
 _UNFINISHED = ("todo", "redo")
 
 
@@ -53,7 +54,10 @@ class TaskView:
 class RowInfo:
     bucket: str
     tag: Tag
+    total: int = 0
     submitted_count: int = 0
+    waiting_count: int = 0
+    missed_count: int = 0
     waiting_names: tuple[str, ...] = ()
     waiting_more: int = 0
     view: TaskView | None = field(default=None, compare=False)
@@ -69,7 +73,7 @@ def _submitted_others(task: TaskView) -> list[Person]:
 
 
 def _missed_others(task: TaskView, today: date) -> list[Person]:
-    if task.due_date >= today:
+    if not today - timedelta(days=MISSED_DAYS) <= task.due_date < today:
         return []
     return [p for p in task.others if p.status == "todo"]
 
@@ -88,12 +92,14 @@ def bucket_of(task: TaskView, today: date) -> str:
         return NOW
     if task.can_review and _submitted_others(task):
         return TO_REVIEW
-    if _missed_others(task, today):
+    if mine is None and _missed_others(task, today):
         return MISSED_BY_OTHERS
     if mine == "approved" or _all_finished(task):
         return DONE
     if mine == "submitted":
         return WAITING
+    if mine is None and task.due_date < today and all(p.status == "todo" for p in task.others):
+        return DONE
     if any(p.status in _UNFINISHED or p.status == "submitted" for p in task.others) or (
         mine == "todo"
     ):
@@ -109,20 +115,32 @@ def _names(people: list[Person]) -> tuple[tuple[str, ...], int]:
 def describe(task: TaskView, today: date) -> RowInfo:
     """The group, tag and second-line values of a task row.
 
-    `submitted_count` and the waiting names (at most two, then `waiting_more`) are the
-    people whose submissions wait for the viewer in the to-review group, and the people
-    who missed the due date in the missed-by-others group.
+    `total` is the number of assignments and `submitted_count` how many of them are
+    submitted or approved (the "1 of 3 submitted" line), in every group. In the to-review
+    group `waiting_count` is the people whose submissions wait for the viewer; in the
+    missed group `missed_count` is the people who missed the due date. `waiting_names`
+    (at most two, then `waiting_more`) names those people.
+
+    The screen's "N명 기다림" and "N명 놓침" tags need a count parameter; the tag keys
+    returned here have none yet, so the screen task adds them to ko/zh/en.
     """
     bucket = bucket_of(task, today)
-    submitted_count = 0
+    statuses = [p.status for p in task.others]
+    if task.mine is not None:
+        statuses.append(task.mine)
+    total = len(statuses)
+    submitted_count = sum(s in ("submitted", "approved") for s in statuses)
+    waiting_count = missed_count = 0
     names: tuple[str, ...] = ()
     more = 0
     if bucket == TO_REVIEW:
         waiting = _submitted_others(task)
-        submitted_count = len(waiting)
+        waiting_count = len(waiting)
         names, more = _names(waiting)
     elif bucket == MISSED_BY_OTHERS:
-        names, more = _names(_missed_others(task, today))
+        missed = _missed_others(task, today)
+        missed_count = len(missed)
+        names, more = _names(missed)
     if task.mine is not None:
         tag = compute_tag(task.mine, task.due_date, today)
     elif bucket == TO_REVIEW:
@@ -131,7 +149,9 @@ def describe(task: TaskView, today: date) -> RowInfo:
         tag = compute_tag("approved", task.due_date, today)
     else:
         tag = compute_tag("todo", task.due_date, today, mine=False)
-    return RowInfo(bucket, tag, submitted_count, names, more, task)
+    return RowInfo(
+        bucket, tag, total, submitted_count, waiting_count, missed_count, names, more, task
+    )
 
 
 def group_tasks(tasks: list[TaskView], today: date) -> dict[str, list[RowInfo]]:
