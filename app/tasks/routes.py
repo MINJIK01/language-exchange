@@ -214,6 +214,11 @@ def _detail_page(
             "body_key": "tasks.submit.body",
             "button_key": "tasks.submit.button",
             "done": False,
+            "simple": True,
+            "status": own["status"],
+            "question": task["question"],
+            "asker": task["creator_name"],
+            "open": bool(form[0] or form[1]),
         }
     path = _task_path(access, task_id)
     target = _safe_next(next_url, access, task_id)
@@ -350,6 +355,8 @@ def submit(
         raise HTTPException(404) from None
     except submissions.NotSubmittable:
         raise HTTPException(409) from None
+    except submissions.AnswerRequired:
+        key = "tasks.error.answer"
     except submissions.InvalidBody:
         key = "tasks.error.body"
     except submissions.InvalidLink:

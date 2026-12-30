@@ -54,7 +54,7 @@ def test_past_goal_end_date_is_local(login_as, db, fixed_clock):
     owner, _, _, sid = setup(login_as, db, fixed_clock)
     owner.post(f"/subjects/{sid}/goal", data=form())
     r = owner.post(f"/subjects/{sid}/goal", data=form(mode="new", goal_text="다른 책"))
-    assert "2026-11-03" in r.text and "2026-11-02" not in r.text
+    assert "11월 3일에 끝남" in r.text and "11월 2일" not in r.text
 
 
 def test_edit_changes_same_row(login_as, db, fixed_clock):
