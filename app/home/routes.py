@@ -8,13 +8,38 @@ from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
+from app.goals.achievements import pending_for_review
 from app.subjects.overview import list_user_subjects
 from app.tasks import buckets
 from app.tasks.list_routes import rows_of
 from app.tasks.queries import load_items
 from app.tasks.service import ensure_assignments
+from app.tasks.tags import Tag
 
 router = APIRouter()
+
+NAMES_SHOWN = 3
+
+
+def achievement_rows(db: Database, user_id: int) -> list[dict[str, Value | Tag]]:
+    """One row per goal with achievements waiting for the user, in the task-row shape."""
+    groups: dict[int, list[dict[str, Value]]] = {}
+    for r in pending_for_review(db, user_id):
+        groups.setdefault(int(r["goal_id"]), []).append(r)  # type: ignore[arg-type]
+    rows: list[dict[str, Value | Tag]] = []
+    for group in groups.values():
+        first = group[0]
+        rows.append(
+            {
+                "href": f"/subjects/{first['subject_id']}/goals/{first['goal_id']}/achievement",
+                "title": first["goal_text"],
+                "subject": first["subject_name"],
+                "names": ", ".join(str(r["author"]) for r in group[:NAMES_SHOWN]),
+                "more": max(len(group) - NAMES_SHOWN, 0),
+                "tag": Tag("tag-blue", "check", "goals.achievement.waiting", {"count": len(group)}),
+            }
+        )
+    return rows
 
 
 @router.get("/")
@@ -33,6 +58,6 @@ def today(
         "user": user,
         "has_subjects": bool(list_user_subjects(db, uid)),
         "to_do": rows_of(items, buckets.NOW),
-        "to_review": rows_of(items, buckets.TO_REVIEW, "?next=/"),
+        "to_review": rows_of(items, buckets.TO_REVIEW, "?next=/") + achievement_rows(db, uid),
     }
     return render(request, "home/today.html", context)
