@@ -58,6 +58,13 @@ def _members(db: Database, subject_id: int, role: str | None = None) -> set[int]
     return _ids(db, sql, params)
 
 
+def checker_ids(db: Database, subject_id: int, kind: str) -> set[int]:
+    """Who checks submissions: the teachers or supervisors, else (or when together) everyone."""
+    found = _members(db, subject_id, "helper") if kind != "together" else set()
+    # Together subjects, and subjects nobody is left to check, go to every participant.
+    return found or _members(db, subject_id)
+
+
 def _assignees(db: Database, task_id: int) -> set[int]:
     return _ids(db, "SELECT user_id FROM task_assignments WHERE task_id = ?", (task_id,))
 
@@ -103,10 +110,7 @@ def recipients_submitted(db: Database, task_id: int, actor_id: int) -> list[int]
     if task is None:
         return []
     subject_id = int(task["subject_id"])  # type: ignore[arg-type]
-    found = _members(db, subject_id, "helper") if task["kind"] != "together" else set()
-    # Together subjects, and subjects nobody is left to check, go to every participant.
-    if not found:
-        found = _members(db, subject_id)
+    found = checker_ids(db, subject_id, str(task["kind"]))
     return _finish(db, task, found, actor_id, "to_review")
 
 
@@ -115,10 +119,7 @@ def recipients_goal_submitted(db: Database, goal_id: int, actor_id: int) -> list
     if goal is None:
         return []
     subject_id = int(goal["subject_id"])  # type: ignore[arg-type]
-    found = _members(db, subject_id, "helper") if goal["kind"] != "together" else set()
-    # Together subjects, and subjects nobody is left to check, go to every participant.
-    if not found:
-        found = _members(db, subject_id)
+    found = checker_ids(db, subject_id, str(goal["kind"]))
     return _finish(db, goal, found, actor_id, "to_review")
 
 
