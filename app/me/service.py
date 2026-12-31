@@ -34,19 +34,34 @@ def set_display(db: Database, user_id: int, lang: str, raw_timezone: str) -> Non
 
 
 def change_password(
-    db: Database, clock: Clock, user: dict[str, Value], current: str, new: str
+    db: Database,
+    clock: Clock,
+    user: dict[str, Value],
+    current: str,
+    new: str,
+    keep_device_key: str | None = None,
 ) -> dict[str, Value]:
     """Change the password and return the updated user.
 
     password_changed_at is signed into every session cookie, so changing it signs out
     other devices. The random suffix keeps it different even within the same instant.
+    The push registrations but the one with keep_device_key go in the same batch.
     """
     if not verify_password(str(user["password_hash"]), current):
         raise WrongPassword()
     validate_password(new)
     marker = f"{clock.now().isoformat()}#{secrets.token_hex(4)}"
-    rows = db.execute(
-        "UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ? RETURNING *",
-        (hash_password(new), marker, user["id"]),
-    ).rows
-    return rows[0]
+    results = db.batch(
+        [
+            (
+                "UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?"
+                " RETURNING *",
+                (hash_password(new), marker, user["id"]),
+            ),
+            (
+                "DELETE FROM push_devices WHERE user_id = ? AND device_key <> ?",
+                (user["id"], keep_device_key or ""),
+            ),
+        ]
+    )
+    return results[0].rows[0]

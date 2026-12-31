@@ -15,7 +15,9 @@ logger = logging.getLogger(__name__)
 
 COOKIE_NAME = "device_key"
 MAX_DEVICES = 10
-KINDS = ("comment", "deadline")
+KINDS = ("new_task", "to_review", "reviewed", "comment", "deadline")
+DEFAULT_TTL = 86400
+TEST_TTL = 60
 TEST_LIMIT = 5
 TEST_WINDOW_SECONDS = 60
 GONE = (404, 410)
@@ -47,11 +49,14 @@ def validate_endpoint(endpoint: object) -> str:
         raise InvalidSubscription("endpoint") from None
     if parts.scheme != "https" or host is None or parts.netloc.lower() != host:
         raise InvalidSubscription("endpoint")
+    if "" in host.split("."):
+        raise InvalidSubscription("endpoint")
     if host not in _HOSTS and not any(
         host.endswith(s) and len(host) > len(s) for s in _HOST_SUFFIXES
     ):
         raise InvalidSubscription("endpoint")
-    return endpoint
+    # Only the host is case-insensitive; the rest of the URL is kept as it came.
+    return f"https://{host}{endpoint[len('https://') + len(parts.netloc) :]}"
 
 
 def validate_key(value: object, limit: int) -> str:
@@ -130,14 +135,6 @@ def unregister_this_device(db: Database, user_id: int, cookie: str | None) -> No
         )
 
 
-def unregister_other_devices(db: Database, user_id: int, cookie: str | None) -> None:
-    """Delete all of the user's registrations but this device's."""
-    db.execute(
-        "DELETE FROM push_devices WHERE user_id = ? AND device_key <> ?",
-        (user_id, device_hash(cookie) if cookie else ""),
-    )
-
-
 def set_pref(db: Database, user_id: int, kind: str, enabled: bool) -> None:
     if kind not in KINDS:
         raise InvalidSubscription("kind")
@@ -168,7 +165,13 @@ def take_test_slot(db: Database, clock: Clock, user_id: int) -> bool:
     return bool(results[1].rows)
 
 
-def deliver(db: Database, sender: Sender, devices: list[dict], payload: str) -> None:
+def deliver(
+    db: Database,
+    sender: Sender,
+    devices: list[dict],
+    payload: str,
+    ttl: int = DEFAULT_TTL,
+) -> None:
     """Push to the devices at once. Never raises: a failed push must not fail the caller.
 
     A registration the push service reports as gone (404/410) is deleted; other failures are
@@ -178,7 +181,7 @@ def deliver(db: Database, sender: Sender, devices: list[dict], payload: str) -> 
         targets = [
             (int(d["id"]), Subscription(d["endpoint"], d["p256dh"], d["auth"])) for d in devices
         ]
-        results = senders.send_all(sender, targets, payload)
+        results = senders.send_all(sender, targets, payload, ttl=ttl)
         for device_id, status in results.items():
             if status in GONE:
                 db.execute("DELETE FROM push_devices WHERE id = ?", (device_id,))

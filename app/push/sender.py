@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 # The whole fan-out waits this long at most; slower pushes are left behind.
 SEND_TIMEOUT = 3.0
+DEFAULT_TTL = 86400
 
 
 @dataclass(frozen=True)
@@ -22,8 +23,11 @@ class Subscription:
 
 
 class Sender(Protocol):
-    def send(self, subscription: Subscription, payload: str) -> int:
-        """Send one push and return the push service's HTTP status. May raise."""
+    def send(self, subscription: Subscription, payload: str, ttl: int = DEFAULT_TTL) -> int:
+        """Send one push and return the push service's HTTP status. May raise.
+
+        ttl is how many seconds the push service keeps it while the device is unreachable.
+        """
         ...
 
 
@@ -39,7 +43,7 @@ class PywebpushSender:
         self._subject = subject
         self._timeout = timeout
 
-    def send(self, subscription: Subscription, payload: str) -> int:
+    def send(self, subscription: Subscription, payload: str, ttl: int = DEFAULT_TTL) -> int:
         from py_vapid import Vapid
         from pywebpush import WebPushException, webpush
 
@@ -54,6 +58,8 @@ class PywebpushSender:
                     data=payload,
                     vapid_private_key=Vapid.from_string(self._private_key),
                     vapid_claims={"sub": self._subject},
+                    ttl=ttl,
+                    headers={"Urgency": "high"},
                     timeout=self._timeout,
                     requests_session=session,
                 )
@@ -75,6 +81,7 @@ def send_all(
     targets: list[tuple[int, Subscription]],
     payload: str,
     timeout: float | None = None,
+    ttl: int = DEFAULT_TTL,
 ) -> dict[int, int | None]:
     """Send to every target at once and return {id: status}; None for a failure or a late one.
 
@@ -85,7 +92,9 @@ def send_all(
     limit = SEND_TIMEOUT if timeout is None else timeout
     executor = ThreadPoolExecutor(max_workers=len(targets))
     try:
-        futures = {executor.submit(sender.send, sub, payload): (key, sub) for key, sub in targets}
+        futures = {
+            executor.submit(sender.send, sub, payload, ttl): (key, sub) for key, sub in targets
+        }
         done, _ = wait(futures, timeout=limit)
     finally:
         executor.shutdown(wait=False, cancel_futures=True)

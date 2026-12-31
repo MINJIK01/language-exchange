@@ -2,6 +2,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 
 from app.auth import join as join_routes
@@ -59,6 +60,7 @@ def create_app(
     app.include_router(home_routes.router)
     app.include_router(me_routes.router)
     app.include_router(push_routes.router)
+    app.add_exception_handler(RequestValidationError, push_routes.validation_error)
     app.include_router(subjects_routes.router)
     app.include_router(subject_manage_routes.router)
     app.include_router(goals_routes.router)

@@ -91,17 +91,20 @@ def change_password(
     current_password: Annotated[str, Form()] = "",
     new_password: Annotated[str, Form()] = "",
 ) -> Response:
+    cookie = request.cookies.get(push_service.COOKIE_NAME)
     try:
-        updated = service.change_password(db, clock, user, current_password, new_password)
+        updated = service.change_password(
+            db,
+            clock,
+            user,
+            current_password,
+            new_password,
+            push_service.device_hash(cookie) if cookie else None,
+        )
     except service.WrongPassword:
         return _password_error(request, user, "me.password.wrong")
     except InvalidPassword:
         return _password_error(request, user, "auth.join.invalid_password")
-    push_service.unregister_other_devices(
-        db,
-        int(user["id"]),  # type: ignore[arg-type]
-        request.cookies.get(push_service.COOKIE_NAME),
-    )
     response = RedirectResponse("/me?saved=password", status_code=303)
     set_session_cookie(response, request, settings, clock, updated)
     return response

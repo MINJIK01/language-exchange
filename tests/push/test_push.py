@@ -17,7 +17,7 @@ class FakeSender:
         self.status, self.delay, self.error = status, delay, error
         self.calls = []
 
-    def send(self, subscription, payload):
+    def send(self, subscription, payload, ttl=86400):
         self.calls.append((subscription, payload))
         if self.delay:
             time.sleep(self.delay)
@@ -265,3 +265,111 @@ def test_send_all_never_raises_and_waits_at_most_timeout():
     assert out == {1: None}
     assert senders.send_all(FakeSender(error=ValueError()), [(1, sub)], "x") == {1: None}
     assert senders.send_all(FakeSender(), [], "x") == {}
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    ["https://a..push.apple.com/x", "https://.push.apple.com/x"],
+)
+def test_empty_host_label_rejected(endpoint):
+    with pytest.raises(service.InvalidSubscription):
+        service.validate_endpoint(endpoint)
+
+
+def test_host_is_stored_lowercase(push_app, make_client):
+    c = make_client()
+    c.post("/push/devices", json=body("https://Web.Push.Apple.com/AbC"))
+    assert [d["endpoint"] for d in rows(push_app)] == ["https://web.push.apple.com/AbC"]
+
+
+def test_all_five_kinds_are_accepted(push_app, make_client):
+    c = make_client()
+    for kind in ("new_task", "to_review", "reviewed", "comment", "deadline"):
+        assert c.put("/push/prefs", json={"kind": kind, "enabled": True}).status_code == 200
+
+
+@pytest.mark.parametrize("path,method", [("/push/devices", "post"), ("/push/prefs", "put")])
+@pytest.mark.parametrize("content", [b"not json", b"[1]", b'"x"', b""])
+def test_non_object_body_is_400(push_app, make_client, path, method, content):
+    c = make_client()
+    r = getattr(c, method)(path, content=content, headers={"content-type": "application/json"})
+    assert r.status_code == 400
+
+
+def test_password_change_failure_keeps_old_password_and_devices(push_app, make_client, monkeypatch):
+    from app.core.db import DatabaseError
+
+    c = make_client()
+    c.post("/push/devices", json=body(GOOD))
+    db = push_app.state.db
+    real = db.batch
+
+    def broken(statements):
+        raise DatabaseError("boom")
+
+    monkeypatch.setattr(db, "batch", broken)
+    c.post("/me/password", data={"current_password": "password1", "new_password": "password22"})
+    monkeypatch.setattr(db, "batch", real)
+    assert len(rows(push_app)) == 1
+    other = TestClient(push_app, raise_server_exceptions=False)
+    r = other.post("/login", data={"name": "가온", "password": "password1"}, follow_redirects=False)
+    assert r.status_code == 303
+
+
+def test_pywebpush_sender_sends_ttl_and_urgency_headers():
+    import base64
+    import http.server
+    import threading
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from py_vapid import Vapid
+
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            seen.append({k.lower(): v for k, v in self.headers.items()})
+            self.send_response(201)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    def b64(raw):
+        return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+    vapid = Vapid()
+    vapid.generate_keys()
+    private = b64(
+        vapid.private_key.private_numbers().private_value.to_bytes(32, "big"),
+    )
+    public = (
+        ec.generate_private_key(ec.SECP256R1())
+        .public_key()
+        .public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    )
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        sub = Subscription(f"http://127.0.0.1:{server.server_port}/x", b64(public), b64(b"a" * 16))
+        sender = senders.PywebpushSender(private, "mailto:a@example.com")
+        assert sender.send(sub, "hi") == 201
+        assert sender.send(sub, "hi", ttl=60) == 201
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert [h["ttl"] for h in seen] == ["86400", "60"]
+    assert all(h["urgency"] == "high" for h in seen)
+
+
+def test_deliver_passes_ttl(push_app):
+    fake = FakeSender()
+    sent = []
+    fake.send = lambda sub, payload, ttl=86400: sent.append(ttl) or 201
+    device = {"id": 1, "endpoint": GOOD, "p256dh": "p", "auth": "a"}
+    service.deliver(push_app.state.db, fake, [device], "x", ttl=60)
+    service.deliver(push_app.state.db, fake, [device], "x")
+    assert sent == [60, 86400]

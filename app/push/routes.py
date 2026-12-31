@@ -1,8 +1,9 @@
 import json
 import logging
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse, Response
 
 from app.auth.session import current_user
@@ -33,19 +34,26 @@ def _error(code: str, status: int) -> JSONResponse:
     return JSONResponse({"error": code}, status_code=status)
 
 
-async def _json(request: Request) -> dict | None:
-    try:
-        body = json.loads(await request.body())
-    except ValueError:
-        return None
+async def validation_error(request: Request, exc: Exception) -> Response:
+    """A body that is not JSON is a plain 400 on the push API; elsewhere FastAPI's own answer."""
+    if request.url.path.startswith("/push/"):
+        return _error("invalid", 400)
+    return await request_validation_exception_handler(request, exc)  # type: ignore[arg-type]
+
+
+def _object(body: object) -> dict | None:
     return body if isinstance(body, dict) else None
 
 
 @router.post("/devices")
-async def register_device(
-    request: Request, user: User, db: Db, clock: Annotated[Clock, Depends(get_clock)]
+def register_device(
+    request: Request,
+    user: User,
+    db: Db,
+    clock: Annotated[Clock, Depends(get_clock)],
+    raw: Annotated[Any, Body()] = None,
 ) -> Response:
-    body = await _json(request)
+    body = _object(raw)
     keys = body.get("keys") if body else None
     if body is None or not isinstance(keys, dict):
         return _error("invalid", 400)
@@ -90,8 +98,8 @@ def unregister_device(request: Request, user: User, db: Db) -> Response:
 
 
 @router.put("/prefs")
-async def save_pref(request: Request, user: User, db: Db) -> Response:
-    body = await _json(request)
+def save_pref(user: User, db: Db, raw: Annotated[Any, Body()] = None) -> Response:
+    body = _object(raw)
     if body is None or not isinstance(body.get("enabled"), bool):
         return _error("invalid", 400)
     try:
@@ -126,5 +134,5 @@ def send_test(
         ensure_ascii=False,
     )
     sender = request.app.state.push_sender
-    service.deliver(db, sender, [device], payload)
+    service.deliver(db, sender, [device], payload, ttl=service.TEST_TTL)
     return JSONResponse({"ok": True})
