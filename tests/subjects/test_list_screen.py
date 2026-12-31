@@ -92,12 +92,12 @@ def test_today_has_two_groups_and_all_tasks_card_last(login_as, db, fixed_clock)
     assert 'href="/tasks"' in text[text.rindex('class="card"') :]
 
 
-def test_together_subject_second_line_and_chevron(login_as, db, fixed_clock):
+def test_together_subject_second_line_without_chevron(login_as, db, fixed_clock):
     owner = login_as("가온")
     service.create_subject(db, fixed_clock, uid(db, "가온"), "산책", "together", "helper")
     text = owner.get("/subjects").text
     assert '<span class="row-sub">함께 하기</span>' in text
-    assert "배우기 ·" not in text and "chevron" in text
+    assert "배우기 ·" not in text and "chevron" not in text and "subject-icon" in text
 
 
 def test_today_all_tasks_link_is_outside_card_and_shown_when_empty(login_as, db, fixed_clock):
@@ -145,3 +145,11 @@ def test_list_user_subjects_uses_one_query(login_as, db, fixed_clock):
     rows = list_user_subjects(counting, uid(db, "가온"))  # type: ignore[arg-type]
     assert counting.calls == 1 and len(rows) == 5
     assert [r["id"] for r in rows] == sorted((r["id"] for r in rows), reverse=True)
+
+
+def test_subject_rows_have_icons_and_hide_count_when_alone(login_as, db, fixed_clock):
+    owner = login_as("가온")
+    service.create_subject(db, fixed_clock, uid(db, "가온"), "산책", "together", "helper")
+    text = owner.get("/subjects").text
+    assert 'class="subject-icon"' in text and 'aria-hidden="true"' in text
+    assert "명" not in text.split('class="row-sub"')[1].split("</span>")[0]

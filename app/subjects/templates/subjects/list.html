@@ -1,10 +1,12 @@
 {% extends "base.html" %}
-{% from "_cards.html" import row, card, fold, fab with context %}
+{% from "_cards.html" import subject_line, card, fold, fab with context %}
 {% block title %}{{ t('subjects.title') }} - {{ t('app.name') }}{% endblock %}
 {% block body_class %}card-page{% if active or archived %} has-fab{% endif %}{% endblock %}
-{% macro subject_row(s) %}
-{%- set role = t(kind_keys[s['kind']]) if s['kind'] == 'together' else t('subjects.role.line', kind=t(kind_keys[s['kind']]), role=t(s['role_key'])) -%}
-{{ row('/subjects/' ~ s['id'], s['name'], role, s['tag'], chevron=true) }}
+{% macro subject_row(s, muted=false) %}
+{%- set parts = [t(kind_keys[s['kind']])] -%}
+{%- if s['kind'] != 'together' %}{% set _ = parts.append(t(s['role_key'])) %}{% endif -%}
+{%- if s['member_count'] >= 2 %}{% set _ = parts.append(t('subjects.member_count', count=s['member_count'])) %}{% endif -%}
+{{ subject_line('/subjects/' ~ s['id'], s['name'], s['kind'], parts | join(' · '), s['tag'], muted) }}
 {%- endmacro %}
 {% block content %}
   <h1>{{ t('subjects.title') }}</h1>
@@ -21,7 +23,7 @@
   {% if archived %}
   {% call card() %}
   {% call fold(t('subjects.archived_count', count=archived | length)) %}
-  {% for s in archived %}{{ subject_row(s) }}{% endfor %}
+  {% for s in archived %}{{ subject_row(s, true) }}{% endfor %}
   {% endcall %}
   {% endcall %}
   {% endif %}
