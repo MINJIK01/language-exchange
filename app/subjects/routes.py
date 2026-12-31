@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from app.auth.service import InvalidName
 from app.auth.session import current_user
 from app.cards import service as card_service
+from app.cards import view as card_view
 from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
@@ -173,6 +174,7 @@ def _detail_page(
     task_board = board.build_board(db, access, today, board.parse_page(page), more == "1")
     me = int(access.user["id"])  # type: ignore[arg-type]
     members_tab = tab == "members"
+    cards_tab = tab == "cards" and bool(access.subject["cards_enabled"])
     card = None
     progress: dict = {}
     bar_unit = ""
@@ -181,7 +183,7 @@ def _detail_page(
         if goal is not None and goal["total"]:
             progress = member_progress(db, subject_id)
             bar_unit = str(goal["unit"] or "")
-    else:
+    elif not cards_tab:
         card = goal_card.build_card(
             db,
             subject_id,
@@ -199,7 +201,12 @@ def _detail_page(
         "subject": access.subject,
         "user": access.user,
         "members": people,
-        "tab": "members" if tab == "members" else "tasks",
+        "tab": "members" if members_tab else "cards" if cards_tab else "tasks",
+        "cards_on": bool(access.subject["cards_enabled"]),
+        "card_total": card_service.card_count(db, subject_id)
+        if access.subject["cards_enabled"]
+        else 0,
+        **(card_view.tab_context(db, access, board.parse_page(page)) if cards_tab else {}),
         "board": task_board,
         "goal_card": card,
         "progress": progress,

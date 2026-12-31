@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_cards.html" import group, row, card, fold, top_row, add_button, fab, stripe_of with context %}
 {% block title %}{{ subject['name'] }} - {{ t('app.name') }}{% endblock %}
-{% block body_class %}card-page{% if tab != 'members' and board.groups and not access.is_archived %} has-fab{% endif %}{% endblock %}
+{% block body_class %}card-page{% if tab == 'tasks' and board.groups and not access.is_archived %} has-fab{% elif tab == 'cards' and card_total and not access.is_archived %} has-fab{% endif %}{% endblock %}
 {% macro sub_line(info) -%}
   {%- if info.waiting_names -%}
     {%- set names = info.waiting_names | join(', ') -%}
@@ -24,6 +24,9 @@
     </p>
     <nav class="tabs" aria-label="{{ t('subjects.tab.label') }}">
       <a href="/subjects/{{ subject['id'] }}" data-nav-up{% if tab == 'tasks' %} aria-current="page"{% endif %}>{{ t('subjects.tab.tasks', count=board.open_count) if board.open_count else t('subjects.tab.tasks_none') }}</a>
+      {%- if cards_on %}
+      <a href="/subjects/{{ subject['id'] }}?tab=cards" data-nav-up{% if tab == 'cards' %} aria-current="page"{% endif %}>{{ t('subjects.tab.cards', count=card_total) if card_total else t('subjects.tab.cards_none') }}</a>
+      {%- endif %}
       <a href="/subjects/{{ subject['id'] }}?tab=members" data-nav-up{% if tab == 'members' %} aria-current="page"{% endif %}>{{ t('subjects.tab.members', count=members | length) }}</a>
     </nav>
   </header>
@@ -44,6 +47,9 @@
   {% if not access.is_archived and not access.is_creator %}
   <div class="leave-wrap"><a class="leave-link" href="/subjects/{{ subject['id'] }}/leave">{{ t('subjects.manage.leave.title') }}</a></div>
   {% endif %}
+  {% elif tab == 'cards' %}
+  {% if card_total and not access.is_archived %}{{ fab('/subjects/' ~ subject['id'] ~ '/cards/new', t('cards.add')) }}{% endif %}
+  {% include "cards/_tab.html" %}
   {% else %}
   {% set bucket_titles = {
     'now': t('subjects.bucket.now'), 'to_review': t('subjects.bucket.to_review'),

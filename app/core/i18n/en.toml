@@ -548,6 +548,8 @@ label_plain = "{done} confirmed, {pending} waiting, {percent}%"
 label = "Subject tabs"
 tasks = "Tasks {count}"
 tasks_none = "Tasks"
+cards = "Cards {count}"
+cards_none = "Cards"
 members = "Members {count}"
 
 [subjects.bucket]
@@ -621,3 +623,48 @@ pref_failed = "Could not save. Tap again."
 [push.hint]
 text = "Turn on notifications to know about new tasks right away"
 close = "Close"
+
+[cards]
+add = "Add card"
+added = "Added: {front}"
+exists = "That card already exists."
+exists_link = "Open that card"
+empty = "Collect words and phrases. If you don't know one, leave the meaning blank and someone will explain it."
+submit = "Add"
+submit_more = "Add and one more"
+fill = "Leave an explanation"
+taken = "Someone else explained it in the meantime."
+taken_yours = "What you wrote"
+asked_by = "{name} asked for an explanation"
+
+[cards.group]
+to_explain = "To explain"
+waiting = "Waiting for an explanation"
+cards = "Cards"
+
+[cards.row]
+asked = "{name} · {date}"
+mine = "Asked by me · {date}"
+
+[cards.field]
+front = "Front (what you want to learn)"
+back = "Back (meaning)"
+back_hint = "Leave blank if you don't know. You'll ask them to explain."
+more = "Add an example or a note"
+example = "Example"
+memo = "Note"
+meaning = "Meaning"
+
+[cards.by]
+made = "Made by {name} · {date}"
+explained = "{asker} asked and {filler} explained · {date}"
+
+[cards.error]
+front = "The front must be one line of 1 to 200 characters."
+back = "The meaning must be 1 to 1,000 characters."
+example = "The example can be up to 1,000 characters."
+memo = "The note can be up to 1,000 characters."
+reading = "The reading can be up to 200 characters."
+
+[cards.saved]
+filled = "Explanation saved."

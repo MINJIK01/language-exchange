@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_cards.html" import card, fold, top_row with context %}
+{% block title %}{{ t('cards.add') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'] ~ '?tab=cards', subject['name']) }}{% endblock %}
+{% block content %}
+  <h1>{{ t('cards.add') }}</h1>
+  {% if added %}<p class="notice" role="status">{{ t('cards.added', front=added) }}</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  {% if existing_id %}<p class="error" role="alert">{{ t('cards.exists') }} <a href="/subjects/{{ subject['id'] }}/cards/{{ existing_id }}">{{ t('cards.exists_link') }}</a></p>{% endif %}
+  <form method="post" action="/subjects/{{ subject['id'] }}/cards/new">
+    {% call card() %}
+    <p class="field">
+      <label>{{ t('cards.field.front') }}
+        <input class="input" type="text" name="front" value="{{ values.get('front', '') }}" maxlength="200" autocomplete="off" required autofocus>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('cards.field.back') }}
+        <textarea class="input" name="back" rows="2" maxlength="1000">{{ values.get('back', '') }}</textarea>
+      </label>
+      <span class="hint">{{ t('cards.field.back_hint') }}</span>
+    </p>
+    {% call fold(t('cards.field.more')) %}
+    <p class="field">
+      <label>{{ t('cards.field.example') }}
+        <textarea class="input" name="example" rows="2" maxlength="1000">{{ values.get('example', '') }}</textarea>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('cards.field.memo') }}
+        <textarea class="input" name="memo" rows="2" maxlength="1000">{{ values.get('memo', '') }}</textarea>
+      </label>
+    </p>
+    {% endcall %}
+    {% endcall %}
+    <div class="actions actions-pair">
+      <button class="btn btn-secondary" type="submit" name="more" value="1">{{ t('cards.submit_more') }}</button>
+      <button class="btn" type="submit">{{ t('cards.submit') }}</button>
+    </div>
+  </form>
+{% endblock %}
