@@ -7,6 +7,7 @@
   <h1>{{ t('tasks.card_homework.page_title') }}</h1>
   {% if error %}<p class="error" role="alert">{{ t(error, max=max_cards) }}</p>{% endif %}
   <form method="post" action="/subjects/{{ subject['id'] }}/cards/homework" data-card-homework data-max="{{ max_cards }}" data-recent="{{ recent }}" data-picked="{{ t('tasks.card_homework.picked', count='{count}', max=max_cards) }}">
+    {% call card() %}
     <div class="seg">
       <label><input type="radio" name="kind" value="meaning" {% if kind == 'meaning' %}checked{% endif %}><span>{{ t('tasks.card_homework.kind_meaning') }}</span></label>
       <label><input type="radio" name="kind" value="sentence" {% if kind != 'meaning' %}checked{% endif %}><span>{{ t('tasks.card_homework.kind_sentence') }}</span></label>
@@ -28,7 +29,6 @@
       <p class="hint">{{ t('tasks.card_homework.no_cards') }}</p>
       {% endfor %}
     </div>
-    {% call card() %}
     <p class="field due-field">
       <label>{{ t('tasks.field.due') }}
         <input class="input" type="date" name="due_date" value="{{ due_date }}">
