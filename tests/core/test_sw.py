@@ -93,3 +93,24 @@ def test_push_is_on_only_with_subscription_and_registration():
         False,
         False,
     ]
+
+
+def test_push_with_foreign_or_broken_url_still_shows_one_notification(client):
+    text = client.get("/sw.js").text
+    script = """
+    const shown = [];
+    let handler;
+    const self = {
+      location: {origin: 'https://app.test'},
+      registration: {showNotification: (title, o) => { shown.push(o); return Promise.resolve(); }},
+      addEventListener(name, fn) { if (name === 'push') handler = fn; },
+    };
+    eval(process.argv[1]);
+    for (const url of ['//evil.com/x', 'https://evil.com', 'http://[bad']) {
+      const json = () => ({kind: 'new_task', url, title: 't', body: 'b'});
+      handler({data: {json}, waitUntil() {}});
+    }
+    console.log(JSON.stringify(shown.map((o) => [o.data.url, o.tag])));
+    """
+    shown = json.loads(_node(script, text))
+    assert shown == [["https://app.test/", "new_task:/"]] * 3

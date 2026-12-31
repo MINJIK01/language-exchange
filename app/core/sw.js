@@ -8,14 +8,18 @@ function defaultBody() {
   return DEFAULT_BODY.ko;
 }
 
+function rootUrl() {
+  return new URL("/", self.location.origin).href;
+}
+
 // Only an address on this origin is opened (returned absolute, so "//host" cannot escape); anything else becomes "/".
 function sameOriginUrl(value) {
   try {
     const url = new URL(String(value), self.location.origin);
-    if (url.origin !== self.location.origin) return "/";
+    if (url.origin !== self.location.origin) return rootUrl();
     return url.href;
   } catch (e) {
-    return "/";
+    return rootUrl();
   }
 }
 
@@ -25,8 +29,12 @@ const KIND_ONLY = ["deadline", "test"];
 function notificationTag(kind, href) {
   if (typeof kind !== "string" || !kind) return "";
   if (KIND_ONLY.indexOf(kind) >= 0) return kind;
-  const parsed = new URL(href);
-  return kind + ":" + parsed.pathname + parsed.search;
+  try {
+    const parsed = new URL(href);
+    return kind + ":" + parsed.pathname + parsed.search;
+  } catch (e) {
+    return "";
+  }
 }
 
 self.addEventListener("install", () => self.skipWaiting());
