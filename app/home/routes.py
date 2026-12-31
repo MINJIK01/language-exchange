@@ -5,11 +5,13 @@ from fastapi.responses import HTMLResponse
 
 from app.auth.session import current_user
 from app.core.clock import Clock, local_today
+from app.core.config import Settings
 from app.core.db import Database, Value
-from app.core.deps import get_clock, get_db
+from app.core.deps import get_clock, get_db, get_settings
 from app.core.templating import render
 from app.goals.achievements import pending_for_review
 from app.home.week import week_counts
+from app.me.routes import push_card
 from app.subjects.overview import list_user_subjects
 from app.tasks import buckets
 from app.tasks.list_routes import rows_of
@@ -50,6 +52,7 @@ def today(
     user: Annotated[dict[str, Value], Depends(current_user)],
     db: Annotated[Database, Depends(get_db)],
     clock: Annotated[Clock, Depends(get_clock)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> HTMLResponse:
     uid = int(user["id"])  # type: ignore[arg-type]
     materialize(db, clock, user, [int(s["id"]) for s in list_user_subjects(db, uid)])  # type: ignore[arg-type]
@@ -63,5 +66,6 @@ def today(
         "to_do": rows_of(items, buckets.NOW),
         "to_review": rows_of(items, buckets.TO_REVIEW, "?next=/") + achievement_rows(db, uid),
         "week": week_counts(db, clock, uid),
+        "push": push_card(request, settings, db, uid),
     }
     return render(request, "home/today.html", context)

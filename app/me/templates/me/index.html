@@ -37,6 +37,39 @@
   </form>
   {% endcall %}
 
+  {% if push %}
+  {% set kind_names = {'new_task': t('push.kind.new_task'), 'to_review': t('push.kind.to_review'), 'reviewed': t('push.kind.reviewed'), 'comment': t('push.kind.comment'), 'deadline': t('push.kind.deadline')} %}
+  {% call card('push-card', {'data-push': '', 'data-push-key': push.key, 'data-push-registered': '1' if push.registered else '0', 'data-push-state': 'off', 'hidden': ''}) %}
+    <h2 class="card-title">{{ t('push.card.title') }}</h2>
+    <div class="push-part push-off">
+      <p class="hint">{{ t('push.card.hint') }}</p>
+      <div class="actions"><button class="btn" type="button" data-push-enable>{{ t('push.card.enable') }}</button></div>
+    </div>
+    <div class="push-part push-on">
+      <ul class="push-kinds">
+        {% for kind, enabled in push.prefs.items() %}
+        <li><label class="push-kind"><span>{{ kind_names[kind] }}</span><input class="push-switch" type="checkbox" role="switch" data-push-kind="{{ kind }}"{% if enabled %} checked{% endif %}></label></li>
+        {% endfor %}
+      </ul>
+      <div class="actions">
+        <button class="btn btn-secondary" type="button" data-push-test>{{ t('push.card.test') }}</button>
+        <button class="btn btn-secondary" type="button" data-push-disable>{{ t('push.card.disable') }}</button>
+      </div>
+    </div>
+    <p class="hint push-part push-denied">{{ t('push.card.denied') }}</p>
+    <p class="hint push-part push-ios">{{ t('push.card.ios') }}</p>
+    <p class="hint push-result" role="status">
+      <span class="push-msg push-msg-slow">{{ t('push.result.slow') }}</span>
+      <span class="push-msg" data-push-msg="sent">{{ t('push.result.sent') }}</span>
+      <span class="push-msg" data-push-msg="too_many">{{ t('push.result.too_many') }}</span>
+      <span class="push-msg" data-push-msg="test_failed">{{ t('push.result.test_failed') }}</span>
+      <span class="push-msg" data-push-msg="enable_failed">{{ t('push.result.enable_failed') }}</span>
+      <span class="push-msg" data-push-msg="disable_failed">{{ t('push.result.disable_failed') }}</span>
+      <span class="push-msg" data-push-msg="pref_failed">{{ t('push.result.pref_failed') }}</span>
+    </p>
+  {% endcall %}
+  {% endif %}
+
   {% call card() %}{{ row('/me/password', t('me.password.title'), chevron=true) }}{% endcall %}
 
   {% call card() %}
@@ -45,3 +78,4 @@
   </form>
   {% endcall %}
 {% endblock %}
+{% block scripts %}{% if push %}<script src="/static/push.js" defer></script>{% endif %}{% endblock %}

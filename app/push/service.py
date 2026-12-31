@@ -80,6 +80,13 @@ def own_device(db: Database, user_id: int, cookie: str | None) -> dict | None:
     return rows[0] if rows else None
 
 
+def prefs(db: Database, user_id: int) -> dict[str, bool]:
+    """Every kind with its switch; a kind never saved is on."""
+    rows = db.execute("SELECT kind, enabled FROM push_prefs WHERE user_id = ?", (user_id,)).rows
+    saved = {str(r["kind"]): bool(r["enabled"]) for r in rows}
+    return {kind: saved.get(kind, True) for kind in KINDS}
+
+
 def register(
     db: Database,
     clock: Clock,

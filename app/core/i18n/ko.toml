@@ -559,3 +559,32 @@ body = "{subject} · {title}"
 
 [push.default]
 body = "새 소식이 있어요"
+
+[push.card]
+title = "알림"
+hint = "이 기기로 새 소식을 바로 받아요."
+enable = "이 기기에서 알림 받기"
+disable = "이 기기에서 끄기"
+test = "시험 알림 보내기"
+denied = "이 브라우저에서 알림이 막혀 있어요. 브라우저 설정에서 알림을 허용해 주세요."
+ios = "공유 버튼을 누르고 '홈 화면에 추가'를 한 뒤, 그 앱에서 켜 주세요."
+
+[push.kind]
+new_task = "새 할 일"
+to_review = "확인해 줄 것"
+reviewed = "확인 결과"
+comment = "댓글과 질문"
+deadline = "마감 알림"
+
+[push.result]
+slow = "잠시만요…"
+sent = "보냈어요. 몇 초 안에 와요."
+too_many = "1분에 다섯 번까지예요."
+test_failed = "보내지 못했어요. 껐다가 다시 켜 주세요."
+enable_failed = "켜지 못했어요. 다시 눌러 주세요."
+disable_failed = "끄지 못했어요. 다시 눌러 주세요."
+pref_failed = "저장하지 못했어요. 다시 눌러 주세요."
+
+[push.hint]
+text = "알림을 켜면 새 할 일을 바로 알 수 있어요"
+close = "닫기"
