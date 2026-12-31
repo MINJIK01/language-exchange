@@ -328,3 +328,25 @@ def test_mixed_text_has_no_lang_and_tab_counts_filled(login_as, db, fixed_clock)
         ">吃饭하다<" in text and 'lang="ko">吃饭' not in text and 'lang="zh-Hans">吃饭' not in text
     )
     assert '카드<span class="count">1</span>' in text
+
+
+def test_subject_creator_without_edit_rights_can_reach_delete(login_as, db, fixed_clock):
+    owner, _, sid, _, n = setup(login_as, db, fixed_clock, kind="together")
+    cid = one_card(db, fixed_clock, sid, n)
+    assert f"/cards/{cid}/edit" in owner.get(f"/subjects/{sid}/cards/{cid}").text
+    form = owner.get(f"/subjects/{sid}/cards/{cid}/edit").text
+    assert 'name="front"' not in form and 'name="back"' not in form
+    assert f"/cards/{cid}/delete" in form
+    r = owner.post(f"/subjects/{sid}/cards/{cid}/edit", data={"front": "x", "back": "y"})
+    assert r.status_code == 404
+    row = db.execute("SELECT front, back FROM cards").rows[0]
+    assert (row["front"], row["back"]) == ("舍不得", "아쉽다")
+
+
+def test_changing_front_clears_reading_edited(login_as, db, fixed_clock):
+    owner, _, sid, o, _ = setup(login_as, db, fixed_clock)
+    cid = one_card(db, fixed_clock, sid, o, front="很长", reading="hěn cháng")
+    db.execute("UPDATE cards SET reading_edited = 1")
+    data = {"front": "很短", "reading": "hěn cháng", "back": "아쉽다"}
+    owner.post(f"/subjects/{sid}/cards/{cid}/edit", data=data)
+    assert db.execute("SELECT reading_edited FROM cards").rows[0]["reading_edited"] == 0

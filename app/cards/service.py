@@ -215,9 +215,10 @@ def edit_card(
         sets += [
             "front = ?",
             "reading = ?",
-            "reading_edited = CASE WHEN reading <> ? THEN 1 ELSE reading_edited END",
+            "reading_edited = CASE WHEN reading <> ? THEN 1 WHEN front <> ? THEN 0"
+            " ELSE reading_edited END",
         ]
-        params += [clean_front, clean_reading, clean_reading]
+        params += [clean_front, clean_reading, clean_reading, clean_front]
         where = (
             " AND NOT EXISTS (SELECT 1 FROM cards WHERE subject_id = ? AND front = ? AND id <> ?)"
         )

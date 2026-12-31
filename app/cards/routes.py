@@ -150,6 +150,11 @@ def _card_page(
     ids = {int(card["created_by"])}  # type: ignore[arg-type]
     if card["filled_by"] is not None:
         ids.add(int(card["filled_by"]))  # type: ignore[arg-type]
+    can_delete = service.can_delete(
+        _uid(access),
+        card,
+        int(access.subject["created_by"]),  # type: ignore[arg-type]
+    )
     context = {
         "nav": "subjects",
         "subject": access.subject,
@@ -164,7 +169,7 @@ def _card_page(
         "taken": taken,
         "text_lang": view.text_lang,
         "long_front": len(str(card["front"])) > view.LONG_FRONT,
-        "can_edit": not access.is_archived and any(_can_edit(access, card)),
+        "can_edit": not access.is_archived and (any(_can_edit(access, card)) or can_delete),
     }
     return render(request, "cards/detail.html", context, status)
 
@@ -236,10 +241,11 @@ def _edit_page(
     return render(request, "cards/edit.html", context, status)
 
 
-def _editable(db: Database, access: SubjectAccess, raw_id: str):
+def _editable(db: Database, access: SubjectAccess, raw_id: str, for_save: bool = False):
     card = _find(db, access, raw_id)
     sides = _can_edit(access, card)
-    if not any(sides):
+    deletable = service.can_delete(_uid(access), card, int(access.subject["created_by"]))  # type: ignore[arg-type]
+    if not any(sides) and (for_save or not deletable):
         raise HTTPException(404)
     return card, sides
 
@@ -264,7 +270,7 @@ def edit(
     example: Annotated[str, Form()] = "",
     memo: Annotated[str, Form()] = "",
 ) -> Response:
-    card, sides = _editable(db, access, card_id)
+    card, sides = _editable(db, access, card_id, for_save=True)
     values = {"front": front, "reading": reading, "back": back, "example": example, "memo": memo}
     try:
         result = service.edit_card(

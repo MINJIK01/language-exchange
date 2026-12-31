@@ -7,6 +7,7 @@
   <h1>{{ t('cards.edit.title') }}</h1>
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
   {% if existing_id %}<p class="error" role="alert">{{ t('cards.exists') }} <a href="/subjects/{{ subject['id'] }}/cards/{{ existing_id }}">{{ t('cards.exists_link') }}</a></p>{% endif %}
+  {% if edit_front or edit_back %}
   <form method="post" action="/subjects/{{ subject['id'] }}/cards/{{ item['id'] }}/edit">
     {% call card() %}
     {% if edit_front %}
@@ -41,6 +42,7 @@
     {% endcall %}
     <div class="actions"><button class="btn btn-block" type="submit">{{ t('cards.edit.save') }}</button></div>
   </form>
+  {% endif %}
   {% if can_delete %}
   <div class="danger-zone">
     <a class="btn btn-secondary btn-danger" href="/subjects/{{ subject['id'] }}/cards/{{ item['id'] }}/delete">{{ t('cards.edit.delete') }}</a>
