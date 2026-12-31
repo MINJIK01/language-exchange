@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% from "_cards.html" import group, row, card, fold, top_row, add_button, stripe_of with context %}
+{% from "_cards.html" import group, row, card, fold, top_row, add_button, fab, stripe_of with context %}
 {% block title %}{{ subject['name'] }} - {{ t('app.name') }}{% endblock %}
-{% block body_class %}card-page{% endblock %}
+{% block body_class %}card-page{% if tab != 'members' and board.groups and not access.is_archived %} has-fab{% endif %}{% endblock %}
 {% macro sub_line(info) -%}
   {%- if info.waiting_names -%}
     {%- set names = info.waiting_names | join(', ') -%}
@@ -53,8 +53,9 @@
   {% set new_href = '/subjects/' ~ subject['id'] ~ '/tasks/new' %}
   {% if goal_card %}{% include "goals/_card.html" %}
   {% elif access.is_creator and not access.is_archived %}{% include "goals/_set_link.html" %}{% endif %}
+  {% if board.groups and not access.is_archived %}{{ fab(new_href, t('tasks.new.title')) }}{% endif %}
   {% for name, rows in board.groups %}
-  {% call group(bucket_titles[name], rows | length, add_href=(new_href if loop.first and not access.is_archived else none), add_label=t('tasks.new.title')) %}
+  {% call group(bucket_titles[name], rows | length) %}
   {% call card() %}{% for info in rows %}{{ task_row(info, true) }}{% endfor %}{% endcall %}
   {% endcall %}
   {% endfor %}

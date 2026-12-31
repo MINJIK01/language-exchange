@@ -154,7 +154,9 @@ def test_long_names_render_in_flexible_markup(login_as, db, fixed_clock):
 def test_no_fixed_width_that_can_overflow_a_phone():
     css = (ROOT / "app/core/static/style.css").read_text()
     assert "overflow-wrap: anywhere" in re.search(r"body\s*\{[^}]*\}", css).group(0)
-    for prop, value in re.findall(r"(?<![\w-])((?:min-)?width)\s*:\s*(\d+)px", css):
+    # the round add button is a fixed 56px circle
+    sized = re.sub(r"(?m:^\.fab)\s*\{[^}]*\}", "", css)
+    for prop, value in re.findall(r"(?<![\w-])((?:min-)?width)\s*:\s*(\d+)px", sized):
         assert int(value) <= 44 or prop == "max-width", (prop, value)
     # nowrap is only allowed for the ellipsized back-link label and tags
     allowed = re.sub(r"(\.back-label|\.row \.tag|(?m:^\.tag))\s*\{[^}]*\}", "", css)
