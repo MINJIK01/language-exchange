@@ -4,7 +4,7 @@
 <div class="card-answer">
   <p class="card-answer-head"><strong class="card-answer-front"{% if text_lang(a['front']) %} lang="{{ text_lang(a['front']) }}"{% endif %}>{{ a['front'] }}</strong>{% if review and a['reading'] %} <span class="card-answer-reading"{% if text_lang(a['reading']) %} lang="{{ text_lang(a['reading']) }}"{% endif %}>{{ a['reading'] }}</span>{% endif %}</p>
   <p class="pre-line card-answer-body"{% if text_lang(a['body']) %} lang="{{ text_lang(a['body']) }}"{% endif %}>{{ a['body'] }}</p>
-  {% if review and a['kind'] == 'meaning' and a['back'] is not none %}
+  {% if review and not hide_meaning and a['kind'] == 'meaning' and a['back'] is not none %}
   <p class="card-answer-note"{% if a['back'] and text_lang(a['back']) %} lang="{{ text_lang(a['back']) }}"{% endif %}>{% if a['back'] %}{{ t('tasks.card_homework.current_meaning', meaning=a['back']) }}{% else %}{{ t('tasks.card_homework.no_meaning') }}{% endif %}</p>
   {% endif %}
 </div>

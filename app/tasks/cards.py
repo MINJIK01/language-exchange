@@ -44,6 +44,7 @@ class Cards:
     submitted: int
     mine_first: bool
     can_redo: bool = True
+    hide_meaning: bool = False
 
 
 def build(
@@ -102,4 +103,5 @@ def build(
         submitted=sum(p.status in ("submitted", "approved") for p in people),
         mine_first=mine_status in MINE_FIRST,
         can_redo=can_redo,
+        hide_meaning=mine_status is not None and mine_status != "approved",
     )

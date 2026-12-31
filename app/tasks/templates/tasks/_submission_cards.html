@@ -5,7 +5,7 @@
 
 {% macro entry(s, note=true, review=false) %}
 <article class="submission">
-  {% with s = s, review = review %}{% include "tasks/_submission_text.html" %}{% endwith %}
+  {% with s = s, review = review, hide_meaning = cards.hide_meaning %}{% include "tasks/_submission_text.html" %}{% endwith %}
   <small class="submitted-on">{{ month_day(s['submitted_on']) }}</small>
   {% if note %}{% with s = s %}{% include "tasks/_review_note.html" %}{% endwith %}{% endif %}
 </article>

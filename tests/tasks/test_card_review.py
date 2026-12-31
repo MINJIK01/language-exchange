@@ -136,6 +136,14 @@ def test_review_screen_shows_cards_and_meaning_notes(world, db, fixed_clock):
     assert "카드의 뜻: 배" in html
 
 
+def test_unsubmitted_learner_does_not_see_meaning_notes(world, db, fixed_clock):
+    _, first, second, sid, _ = world
+    tid = make(db, fixed_clock, world, "meaning")
+    submit(db, first, sid, tid, ["사과", "새 배"])
+    html = second.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "카드의 뜻:" not in html and "카드에 뜻이 없어요" not in html
+
+
 def test_sentence_review_has_no_meaning_note(world, db, fixed_clock):
     teacher, first, _, sid, _ = world
     tid = make(db, fixed_clock, world, "sentence")
