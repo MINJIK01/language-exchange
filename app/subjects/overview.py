@@ -11,7 +11,8 @@ def list_user_subjects(db: Database, user_id: int) -> list[dict[str, Value]]:
     """Subjects the user currently takes part in with their role, newest first."""
     return db.execute(
         "SELECT s.id AS id, s.name AS name, s.kind AS kind, s.archived_at AS archived_at,"
-        " m.role AS role"
+        " m.role AS role, (SELECT COUNT(*) FROM subject_members x"
+        " WHERE x.subject_id = s.id AND x.left_at IS NULL) AS member_count"
         " FROM subject_members m JOIN subjects s ON s.id = m.subject_id"
         " WHERE m.user_id = ? AND m.left_at IS NULL ORDER BY s.id DESC",
         (user_id,),
