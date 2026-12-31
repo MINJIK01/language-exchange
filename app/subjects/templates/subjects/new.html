@@ -32,6 +32,10 @@
       </label>
       <small class="hint">{{ t('subjects.new.role_hint') }}</small>
     </p>
+    <p class="field">
+      <label class="check"><input type="checkbox" name="cards" value="1"{% if cards %} checked{% endif %}> {{ t('subjects.cards.create_label') }}</label>
+      <small class="hint">{{ t('subjects.cards.create_hint') }}</small>
+    </p>
     {% endcall %}
     {% call card() %}
     <h2 class="card-title">{{ t('goals.new.title') }}</h2>
