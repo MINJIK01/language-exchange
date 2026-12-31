@@ -556,3 +556,6 @@ comment = "{name}给你留言了"
 question = "{name}添加了问题"
 deadline = "今天有任务截止"
 body = "{subject} · {title}"
+
+[push.default]
+body = "有新消息"

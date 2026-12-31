@@ -556,3 +556,6 @@ comment = "{name}님이 댓글을 남겼어요"
 question = "{name}님이 질문을 붙였어요"
 deadline = "오늘까지 할 일이 있어요"
 body = "{subject} · {title}"
+
+[push.default]
+body = "새 소식이 있어요"
