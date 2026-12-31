@@ -1,4 +1,9 @@
+import json
+import shutil
+import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,3 +46,50 @@ def test_tasks_without_login_goes_to_login_with_next(client):
     r = client.get("/tasks?x=1", follow_redirects=False)
     assert r.status_code == 303
     assert r.headers["location"] == "/login?next=%2Ftasks%3Fx%3D1"
+
+
+def _node(script, *args):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node 없음")
+    return subprocess.run(
+        [node, "-e", script, *args], capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def test_notification_tag_keeps_different_tasks_apart(client):
+    text = client.get("/sw.js").text
+    script = """
+    const self = {location: {origin: 'https://app.test'}, addEventListener() {}};
+    eval(process.argv[1] + '; globalThis.t = notificationTag;');
+    const o = 'https://app.test';
+    console.log(JSON.stringify([
+      t('new_task', o + '/subjects/1/tasks/1'), t('new_task', o + '/subjects/1/tasks/2'),
+      t('deadline', o + '/subjects/1/tasks/2'), t('test', o + '/'),
+      t('', o + '/'), t(undefined, o + '/'),
+    ]));
+    """
+    tags = json.loads(_node(script, text))
+    assert tags == [
+        "new_task:/subjects/1/tasks/1",
+        "new_task:/subjects/1/tasks/2",
+        "deadline",
+        "test",
+        "",
+        "",
+    ]
+    assert "options.renotify = true" in text
+
+
+def test_push_is_on_only_with_subscription_and_registration():
+    script = (
+        "const {isOn} = require(process.argv[1]);"
+        "const r = [isOn({}, true), isOn({}, false), isOn(null, true), isOn(null, false)];"
+        "console.log(JSON.stringify(r))"
+    )
+    assert json.loads(_node(script, str(ROOT / "app/core/static/push.js"))) == [
+        True,
+        False,
+        False,
+        False,
+    ]

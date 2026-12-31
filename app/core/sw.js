@@ -19,6 +19,16 @@ function sameOriginUrl(value) {
   }
 }
 
+// Deadline and test pushes need only one; the others are one per kind and address, so a second task does not replace the first.
+const KIND_ONLY = ["deadline", "test"];
+
+function notificationTag(kind, href) {
+  if (typeof kind !== "string" || !kind) return "";
+  if (KIND_ONLY.indexOf(kind) >= 0) return kind;
+  const parsed = new URL(href);
+  return kind + ":" + parsed.pathname + parsed.search;
+}
+
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
@@ -31,8 +41,13 @@ self.addEventListener("push", (event) => {
   }
   if (!data || typeof data !== "object") data = {};
   const body = typeof data.body === "string" && data.body ? data.body : defaultBody();
-  const options = { body, data: { url: sameOriginUrl(data.url || "/") } };
-  if (typeof data.kind === "string" && data.kind) options.tag = data.kind;
+  const href = sameOriginUrl(data.url || "/");
+  const options = { body, data: { url: href } };
+  const tag = notificationTag(data.kind, href);
+  if (tag) {
+    options.tag = tag;
+    options.renotify = true;
+  }
   options.icon = "/static/icons/icon-192.png";
   const title = typeof data.title === "string" && data.title ? data.title : body;
   // A push must always show one notification, even when the payload could not be read.
