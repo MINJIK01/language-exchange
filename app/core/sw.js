@@ -8,12 +8,12 @@ function defaultBody() {
   return DEFAULT_BODY.ko;
 }
 
-// Only a path or address on this origin is opened; anything else becomes "/".
+// Only an address on this origin is opened (returned absolute, so "//host" cannot escape); anything else becomes "/".
 function sameOriginUrl(value) {
   try {
     const url = new URL(String(value), self.location.origin);
     if (url.origin !== self.location.origin) return "/";
-    return url.pathname + url.search + url.hash;
+    return url.href;
   } catch (e) {
     return "/";
   }
@@ -46,7 +46,10 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       for (const win of windows) {
         if (new URL(win.url).origin === self.location.origin && "navigate" in win) {
-          return win.navigate(target).then((w) => (w || win).focus());
+          return win
+            .focus()
+            .then((focused) => (focused || win).navigate(target))
+            .catch(() => self.clients.openWindow(target));
         }
       }
       return self.clients.openWindow(target);

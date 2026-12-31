@@ -24,6 +24,9 @@ def test_sw_default_text_and_same_origin_check(client):
         assert phrase in text
     assert "self.location.origin" in text
     assert "url.origin !== self.location.origin" in text
+    assert "return url.href;" in text
+    assert "url.pathname" not in text
+    assert ".catch(() => self.clients.openWindow(target))" in text
     assert "showNotification" in text and "openWindow" in text
 
 
