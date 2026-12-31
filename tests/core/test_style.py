@@ -227,7 +227,7 @@ def test_input_focus_ring_stays_clear_of_hint():
     assert width + offset < gap
     base = rule(".hint")
     assert "font-size: 13px" in base
-    assert "line-height: 1.35" in base
+    assert "line-height: 1.2" in base
     desc = rule('textarea[name="description"]')
     for decl in ("field-sizing: content", "min-height: 66px", "max-height: 240px"):
         assert decl in desc
