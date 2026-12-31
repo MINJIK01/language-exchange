@@ -548,6 +548,8 @@ label_plain = "已确认{done},等待确认{pending},{percent}%"
 label = "科目页签"
 tasks = "任务 {count}"
 tasks_none = "任务"
+cards = "卡片 {count}"
+cards_none = "卡片"
 members = "参与者 {count}"
 
 [subjects.bucket]
@@ -621,3 +623,48 @@ pref_failed = "保存失败。请再点一次。"
 [push.hint]
 text = "开启通知，就能马上知道有新任务"
 close = "关闭"
+
+[cards]
+add = "添加卡片"
+added = "已添加：{front}"
+exists = "这张卡片已经有了。"
+exists_link = "查看那张卡片"
+empty = "来收集单词和表达吧。不知道的词可以不填意思，对方会来解释。"
+submit = "添加"
+submit_more = "添加并再加一张"
+fill = "留下解释"
+taken = "刚才已有别人留下了解释。"
+taken_yours = "我写的内容"
+asked_by = "{name}请求了解释"
+
+[cards.group]
+to_explain = "待解释"
+waiting = "等待解释"
+cards = "卡片"
+
+[cards.row]
+asked = "{name} · {date}"
+mine = "我请求的 · {date}"
+
+[cards.field]
+front = "正面（想学的词）"
+back = "背面（意思）"
+back_hint = "不知道就留空，请对方来解释。"
+more = "也可以加例句或备注"
+example = "例句"
+memo = "备注"
+meaning = "意思"
+
+[cards.by]
+made = "{name}创建 · {date}"
+explained = "{asker}提问，{filler}解释 · {date}"
+
+[cards.error]
+front = "正面请写1~200字，只能一行。"
+back = "意思请写1~1,000字。"
+example = "例句最多1,000字。"
+memo = "备注最多1,000字。"
+reading = "读法最多200字。"
+
+[cards.saved]
+filled = "已留下解释。"

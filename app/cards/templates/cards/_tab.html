@@ -1,0 +1,39 @@
+{% from "_cards.html" import group, card, add_button with context %}
+{% macro card_row(c, sub=none) %}
+{%- set fl = text_lang(c['front']) -%}
+<a class="row card-row" href="/subjects/{{ subject['id'] }}/cards/{{ c['id'] }}">
+  <span class="row-main">
+    <span class="card-front"{% if fl %} lang="{{ fl }}"{% endif %}>{{ c['front'] }}</span>
+    {%- if c['reading'] %}<span class="card-reading"{% if text_lang(c['reading']) %} lang="{{ text_lang(c['reading']) }}"{% endif %}>{{ c['reading'] }}</span>{% endif %}
+    {%- if sub is not none %}<span class="card-sub">{{ sub }}</span>
+    {%- else %}{% set bl = text_lang(c['back']) %}<span class="card-back"{% if bl %} lang="{{ bl }}"{% endif %}>{{ c['back'] }}</span>{% endif %}
+  </span>
+</a>
+{% endmacro %}
+{% if lists.to_explain %}
+{% call group(t('cards.group.to_explain'), lists.to_explain | length) %}
+{% call card() %}{% for c in lists.to_explain %}{{ card_row(c, t('cards.row.asked', name=asker_names.get(c['created_by'], ''), date=month_day(created_days[c['id']]))) }}{% endfor %}{% endcall %}
+{% endcall %}
+{% endif %}
+{% if lists.waiting %}
+{% call group(t('cards.group.waiting'), lists.waiting | length) %}
+{% call card() %}{% for c in lists.waiting %}{{ card_row(c, t('cards.row.mine', date=month_day(created_days[c['id']]))) }}{% endfor %}{% endcall %}
+{% endcall %}
+{% endif %}
+{% if lists.cards %}
+{% call group(t('cards.group.cards'), none) %}
+{% call card() %}{% for c in lists.cards %}{{ card_row(c) }}{% endfor %}{% endcall %}
+{% endcall %}
+{% if page > 1 or lists.has_more %}
+<div class="actions">
+  {% if page > 1 %}<a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?tab=cards&page={{ page - 1 }}">{{ t('subjects.board.prev') }}</a>{% endif %}
+  {% if lists.has_more %}<a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?tab=cards&page={{ page + 1 }}">{{ t('subjects.board.next') }}</a>{% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% if not total %}
+{% call card() %}
+  <p class="empty-card">{{ t('cards.empty') }}</p>
+  {% if not access.is_archived %}<div class="actions">{{ add_button('/subjects/' ~ subject['id'] ~ '/cards/new', t('cards.add')) }}</div>{% endif %}
+{% endcall %}
+{% endif %}

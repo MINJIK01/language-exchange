@@ -1674,3 +1674,94 @@ button.pill {
   margin: 0 0 8px;
   font-size: 13px;
 }
+
+/* 공부 카드 */
+.card-row {
+  align-items: flex-start;
+  padding: 10px 0;
+  min-height: 0;
+}
+
+.card-front {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.card-reading {
+  margin-left: 7px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--soft);
+}
+
+.card-back,
+.card-sub {
+  display: block;
+  margin-top: 1px;
+}
+
+.card-back {
+  font-size: 15px;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.card-sub {
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.card-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.card-big {
+  text-align: center;
+  padding: 14px 0 16px;
+}
+
+.card-big-front {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.25;
+}
+
+.card-big-long .card-big-front {
+  font-size: 22px;
+}
+
+.card-big-reading {
+  margin: 4px 0 0;
+  font-size: 16px;
+  color: var(--soft);
+}
+
+.card-meaning {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.card-example {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--page);
+  font-size: 15px;
+}
+
+.card-by {
+  margin: 0 0 12px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.actions-pair > .btn {
+  flex: 1 1 0;
+}

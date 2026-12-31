@@ -548,6 +548,8 @@ label_plain = "확인된 {done}, 확인 기다리는 {pending}, {percent}%"
 label = "과목 화면 탭"
 tasks = "할 일 {count}"
 tasks_none = "할 일"
+cards = "카드 {count}"
+cards_none = "카드"
 members = "참여자 {count}"
 
 [subjects.bucket]
@@ -621,3 +623,48 @@ pref_failed = "저장하지 못했어요. 다시 눌러 주세요."
 [push.hint]
 text = "알림을 켜면 새 할 일을 바로 알 수 있어요"
 close = "닫기"
+
+[cards]
+add = "카드 추가"
+added = "추가했어요: {front}"
+exists = "이미 있는 카드예요."
+exists_link = "그 카드 보기"
+empty = "단어나 표현을 모아 보세요. 모르는 말은 뜻을 비워 두면 상대가 설명해 줘요."
+submit = "추가"
+submit_more = "추가하고 하나 더"
+fill = "설명 남기기"
+taken = "그사이 다른 사람이 설명을 남겼어요."
+taken_yours = "내가 쓴 글"
+asked_by = "{name}님이 설명을 부탁했어요"
+
+[cards.group]
+to_explain = "설명해 줄 것"
+waiting = "설명 기다리는 것"
+cards = "카드"
+
+[cards.row]
+asked = "{name} · {date}"
+mine = "내가 부탁함 · {date}"
+
+[cards.field]
+front = "앞면 (배우고 싶은 말)"
+back = "뒷면 (뜻)"
+back_hint = "모르면 비워 두세요. 상대에게 설명을 부탁해요."
+more = "예문이나 메모도 넣기"
+example = "예문"
+memo = "메모"
+meaning = "뜻"
+
+[cards.by]
+made = "{name}님이 만들었어요 · {date}"
+explained = "{asker}님이 물어보고 {filler}님이 설명했어요 · {date}"
+
+[cards.error]
+front = "앞면은 1~200자로 한 줄만 써 주세요."
+back = "뜻은 1~1,000자로 써 주세요."
+example = "예문은 1,000자까지 쓸 수 있어요."
+memo = "메모는 1,000자까지 쓸 수 있어요."
+reading = "읽는 법은 200자까지 쓸 수 있어요."
+
+[cards.saved]
+filled = "설명을 남겼어요."

@@ -58,6 +58,7 @@ def fill(path, sid, user_id):
         "submission_id": 1,
         "repeat_id": 1,
         "comment_id": 1,
+        "card_id": 1,
     }
     return re.sub(r"\{(\w+)(:[^}]*)?\}", lambda m: str(values[m.group(1)]), path)
 
