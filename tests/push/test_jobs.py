@@ -265,12 +265,20 @@ def test_out_of_time_leaves_the_day_untaken(pair, tr, sender):
 # --- held back at night ----------------------------------------------------
 
 
-def hold(w, user, kind, subject, task, comment=None):
+def hold(w, user, kind, subject, task, comment=None, goal=None, actor=None):
     w.db.execute(
-        "INSERT INTO push_pending (user_id, kind, subject_id, task_id, comment_id, created_at)"
-        " VALUES (?, ?, ?, ?, ?, 'x')",
-        (user, kind, subject, task, comment),
+        "INSERT INTO push_pending (user_id, kind, subject_id, task_id, comment_id, goal_id,"
+        " actor_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'x')",
+        (user, kind, subject, task, comment, goal, actor),
     )
+
+
+def add_goal(w, subject, creator):
+    return w.db.execute(
+        "INSERT INTO subject_goals (subject_id, text, created_by, created_at)"
+        " VALUES (?, '책 끝내기', ?, 'x') RETURNING id",
+        (subject, creator),
+    ).rows[0]["id"]
 
 
 def test_pending_one_goes_as_it_is_and_is_cleared(db, tr, sender):
@@ -280,9 +288,9 @@ def test_pending_one_goes_as_it_is_and_is_cleared(db, tr, sender):
     w.member(s, t, "helper")
     w.member(s, kid, "learner")
     task = w.task(s, t, [kid], title="읽기")
-    hold(w, kid, "new_task", s, task)
+    hold(w, kid, "new_task", s, task, actor=t)
     assert run(w, tr, sender) == 1
-    assert sender.calls[0][1]["title"] == "가온님이 할 일을 냈어요"
+    assert sender.calls[0][1]["title"] == "가온님이 할 일을 추가했어요"
     assert sender.calls[0][1]["url"] == f"/subjects/{s}/tasks/{task}"
     assert sender.calls[0][2] == 86400
     assert w.db.execute("SELECT * FROM push_pending").rows == []
@@ -435,3 +443,62 @@ def test_a_failing_send_does_not_stop_the_others(db, tr):
     # The failed one is not sent again.
     run(w, tr, sender)
     assert len(sender.calls) == 1
+
+
+def morning_world(db):
+    w = make(db, datetime(2026, 11, 2, 23, 0, tzinfo=UTC))
+    t, kid = w.user("가온"), w.user("나래")
+    s = w.subject(t)
+    w.member(s, t, "helper")
+    w.member(s, kid, "learner")
+    return w, t, kid, s
+
+
+def test_pending_redo_and_question_keep_who_did_it(db, tr, sender):
+    w, t, kid, s = morning_world(db)
+    task = w.task(s, t, [kid])
+    hold(w, kid, "redo", s, task, actor=t)
+    assert run(w, tr, sender) == 1
+    assert sender.calls[0][1]["title"] == tr.t("ko", "push.notify.redo", name="가온")
+    sender.calls.clear()
+    hold(w, kid, "question", s, task, w.comment(task, t), actor=t)
+    assert run(w, tr, sender) == 1
+    call = sender.calls[0][1]
+    assert call["title"] == tr.t("ko", "push.notify.question", name="가온")
+    assert call["url"] == f"/subjects/{s}/tasks/{task}"
+
+
+def test_pending_name_stays_when_the_sender_left_the_subject(db, tr, sender):
+    w, t, kid, s = morning_world(db)
+    hold(w, kid, "new_task", s, w.task(s, t, [kid]), actor=t)
+    w.leave(s, t)
+    assert run(w, tr, sender) == 1
+    assert sender.calls[0][1]["title"] == "가온님이 할 일을 추가했어요"
+
+
+def test_pending_goal_alone_and_among_many(db, tr, sender):
+    w, t, kid, s = morning_world(db)
+    goal = add_goal(w, s, t)
+    hold(w, t, "to_review", s, None, goal=goal, actor=kid)
+    assert run(w, tr, sender) == 1
+    call = sender.calls[0][1]
+    assert call["title"] == tr.t("ko", "push.notify.to_review", name="나래")
+    assert call["url"] == f"/subjects/{s}/goals/{goal}/achievement"
+    sender.calls.clear()
+    hold(w, t, "to_review", s, None, goal=goal, actor=kid)
+    hold(w, t, "to_review", s, None, goal=goal, actor=kid)
+    hold(w, t, "to_review", s, None, goal=999, actor=kid)
+    assert run(w, tr, sender) == 1
+    assert sender.calls[0][1]["title"] == "밤사이 알림이 2개 있어요"
+
+
+def test_pending_redo_follows_the_reviewed_switch(db, tr, sender):
+    w, t, kid, s = morning_world(db)
+    task = w.task(s, t, [kid])
+    hold(w, kid, "redo", s, task, actor=t)
+    hold(w, kid, "question", s, task, w.comment(task, t), actor=t)
+    w.db.execute(
+        "INSERT INTO push_prefs (user_id, kind, enabled) VALUES (?, 'reviewed', 0)", (kid,)
+    )
+    assert run(w, tr, sender) == 1
+    assert [c[1]["kind"] for c in sender.calls] == ["question"]

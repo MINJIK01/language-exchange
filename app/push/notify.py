@@ -251,7 +251,12 @@ def _deliver(
 
 
 def notify_task_created(
-    db: Database, clock: Clock, translator: Translator, sender: Sender | None, task_id: int, actor_id: int
+    db: Database,
+    clock: Clock,
+    translator: Translator,
+    sender: Sender | None,
+    task_id: int,
+    actor_id: int,
 ) -> int:
     if sender is None:
         return 0
@@ -260,7 +265,12 @@ def notify_task_created(
 
 
 def notify_task_question(
-    db: Database, clock: Clock, translator: Translator, sender: Sender | None, task_id: int, actor_id: int
+    db: Database,
+    clock: Clock,
+    translator: Translator,
+    sender: Sender | None,
+    task_id: int,
+    actor_id: int,
 ) -> int:
     if sender is None:
         return 0
@@ -269,7 +279,12 @@ def notify_task_question(
 
 
 def notify_goal_submitted(
-    db: Database, clock: Clock, translator: Translator, sender: Sender | None, goal_id: int, actor_id: int
+    db: Database,
+    clock: Clock,
+    translator: Translator,
+    sender: Sender | None,
+    goal_id: int,
+    actor_id: int,
 ) -> int:
     if sender is None:
         return 0
@@ -295,7 +310,12 @@ def notify_goal_reviewed(
 
 
 def notify_submitted(
-    db: Database, clock: Clock, translator: Translator, sender: Sender | None, task_id: int, actor_id: int
+    db: Database,
+    clock: Clock,
+    translator: Translator,
+    sender: Sender | None,
+    task_id: int,
+    actor_id: int,
 ) -> int:
     if sender is None:
         return 0
@@ -337,7 +357,12 @@ def notify_commented(
 
 
 def notify_deadline(
-    db: Database, clock: Clock, translator: Translator, sender: Sender | None, task_id: int, user_id: int
+    db: Database,
+    clock: Clock,
+    translator: Translator,
+    sender: Sender | None,
+    task_id: int,
+    user_id: int,
 ) -> int:
     if sender is None:
         return 0

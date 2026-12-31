@@ -117,80 +117,59 @@ def _send_deadlines(
     return sent
 
 
+def _live(db: Database, sql: str, ids: list[int], *params: Value) -> set[int]:
+    if not ids:
+        return set()
+    marks = ", ".join("?" * len(ids))
+    return {
+        int(r["id"])  # type: ignore[arg-type]
+        for r in db.execute(sql.format(marks=marks), (*ids, *params)).rows
+    }
+
+
 def _kept(db: Database, user_id: int, rows: list[dict[str, Value]]) -> list[dict[str, Value]]:
-    """Drop what was deleted since: tasks, comments, and subjects archived or left."""
-    task_ids = sorted({int(r["task_id"]) for r in rows if r["task_id"] is not None})  # type: ignore[arg-type]
+    """Drop what was switched off or deleted since, or whose subject is archived or left."""
     off = {
         str(r["kind"])
         for r in db.execute(
             "SELECT kind FROM push_prefs WHERE user_id = ? AND enabled = 0", (user_id,)
         ).rows
     }
-    rows = [r for r in rows if str(r["kind"]) not in off]
-    comment_ids = sorted({int(r["comment_id"]) for r in rows if r["comment_id"] is not None})  # type: ignore[arg-type]
-    live_tasks: set[int] = set()
-    if task_ids:
-        marks = ", ".join("?" * len(task_ids))
-        live_tasks = {
-            int(r["id"])  # type: ignore[arg-type]
-            for r in db.execute(
-                "SELECT t.id FROM tasks t JOIN subjects s ON s.id = t.subject_id"
-                f" WHERE t.id IN ({marks}) AND s.archived_at IS NULL AND EXISTS ("
-                "SELECT 1 FROM subject_members m WHERE m.subject_id = t.subject_id"
-                " AND m.user_id = ? AND m.left_at IS NULL)",
-                (*task_ids, user_id),
-            ).rows
-        }
-    live_comments: set[int] = set()
-    if comment_ids:
-        marks = ", ".join("?" * len(comment_ids))
-        live_comments = {
-            int(r["id"])  # type: ignore[arg-type]
-            for r in db.execute(
-                f"SELECT id FROM task_comments WHERE id IN ({marks})", tuple(comment_ids)
-            ).rows
-        }
+    rows = [r for r in rows if notify.SWITCH.get(str(r["kind"]), str(r["kind"])) not in off]
+    member = (
+        " AND s.archived_at IS NULL AND EXISTS (SELECT 1 FROM subject_members m"
+        " WHERE m.subject_id = s.id AND m.user_id = ? AND m.left_at IS NULL)"
+    )
+    live_tasks = _live(
+        db,
+        "SELECT t.id FROM tasks t JOIN subjects s ON s.id = t.subject_id"
+        " WHERE t.id IN ({marks})" + member,
+        sorted({int(r["task_id"]) for r in rows if r["task_id"] is not None}),  # type: ignore[arg-type]
+        user_id,
+    )
+    live_goals = _live(
+        db,
+        "SELECT g.id FROM subject_goals g JOIN subjects s ON s.id = g.subject_id"
+        " WHERE g.id IN ({marks})" + member,
+        sorted({int(r["goal_id"]) for r in rows if r["goal_id"] is not None}),  # type: ignore[arg-type]
+        user_id,
+    )
+    live_comments = _live(
+        db,
+        "SELECT id FROM task_comments WHERE id IN ({marks})",
+        sorted({int(r["comment_id"]) for r in rows if r["comment_id"] is not None}),  # type: ignore[arg-type]
+    )
     return [
         r
         for r in rows
-        if r["task_id"] is not None
-        and int(r["task_id"]) in live_tasks  # type: ignore[arg-type]
+        if (
+            r["goal_id"] is not None
+            and int(r["goal_id"]) in live_goals  # type: ignore[arg-type]
+            or r["task_id"] is not None
+            and int(r["task_id"]) in live_tasks  # type: ignore[arg-type]
+        )
         and (r["comment_id"] is None or int(r["comment_id"]) in live_comments)  # type: ignore[arg-type]
     ]
-
-
-def _actor_name(db: Database, user_id: int, item: dict[str, Value]) -> str | None:
-    """Who did it, found from the task, since a held-back notification does not keep it."""
-    kind, task_id = item["kind"], item["task_id"]
-    if kind == "new_task":
-        sql, params = (
-            "SELECT u.name FROM tasks t JOIN users u ON u.id = t.created_by WHERE t.id = ?",
-            (task_id,),
-        )
-    elif kind == "comment":
-        sql, params = (
-            "SELECT u.name FROM task_comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?",
-            (item["comment_id"],),
-        )
-    elif kind == "to_review":
-        sql, params = (
-            "SELECT u.name FROM task_submissions s"
-            " JOIN task_assignments a ON a.id = s.assignment_id"
-            " JOIN users u ON u.id = a.user_id WHERE a.task_id = ? ORDER BY s.id DESC LIMIT 1",
-            (task_id,),
-        )
-    elif kind == "reviewed":
-        sql, params = (
-            "SELECT u.name FROM task_reviews r JOIN users u ON u.id = r.reviewer_id"
-            " JOIN task_submissions s ON s.id = r.submission_id"
-            " JOIN task_assignments a ON a.id = s.assignment_id"
-            " WHERE a.task_id = ? AND a.user_id = ? ORDER BY r.id DESC LIMIT 1",
-            (task_id, user_id),
-        )
-    else:
-        return None
-    rows = db.execute(sql, params).rows
-    return str(rows[0]["name"]) if rows else None
 
 
 def _send_pending(
@@ -222,7 +201,7 @@ def _send_pending(
         # Taking the rows is what claims them: only the call that deletes them sends.
         rows = db.execute(
             "DELETE FROM push_pending WHERE user_id = ?"
-            " RETURNING kind, subject_id, task_id, comment_id, created_at",
+            " RETURNING kind, subject_id, task_id, comment_id, goal_id, actor_id",
             (uid,),
         ).rows
         items = _kept(db, uid, rows)
@@ -231,11 +210,19 @@ def _send_pending(
         person, devices = people[uid]
         lang = str(person["lang"])
         if len(items) == 1:
-            task = notify._task(db, int(items[0]["task_id"]))  # type: ignore[arg-type]
+            item = items[0]
+            if item["goal_id"] is not None:
+                task = notify._goal(db, int(item["goal_id"]))  # type: ignore[arg-type]
+            else:
+                task = notify._task(db, int(item["task_id"]))  # type: ignore[arg-type]
             if task is None:
                 continue
             payload = notify.payload_for(
-                translator, lang, str(items[0]["kind"]), task, _actor_name(db, uid, items[0])
+                translator,
+                lang,
+                str(item["kind"]),
+                task,
+                notify._name(db, item["actor_id"]),  # type: ignore[arg-type]
             )
         else:
             payload = json.dumps(
