@@ -11,7 +11,7 @@ from app.core.deps import get_clock, get_db, get_settings
 from app.core.templating import render
 from app.goals.achievements import pending_for_review
 from app.home.week import week_counts
-from app.me.routes import push_card
+from app.push.card import push_card
 from app.subjects.overview import list_user_subjects
 from app.tasks import buckets
 from app.tasks.list_routes import rows_of

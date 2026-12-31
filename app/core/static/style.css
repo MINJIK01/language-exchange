@@ -1512,6 +1512,7 @@ form:has(input[name="repeat"]:checked) .range-part,
 }
 
 .card:has(> details.fold.field:last-child:not([open])),
+.card:has(> form:last-child > details.fold.field:last-child:not([open])),
 .card:has(> .card-foot:last-child) {
   padding-bottom: 3px;
 }

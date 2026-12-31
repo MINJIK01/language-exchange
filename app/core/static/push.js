@@ -106,7 +106,8 @@
       Notification.requestPermission()
         .then((permission) => {
           if (permission !== "granted") {
-            setState("denied");
+            if (permission === "denied") setState("denied");
+            else setResult("enable_failed");
             return null;
           }
           return registration()
@@ -124,7 +125,11 @@
       currentSubscription()
         .then((sub) => (sub ? sub.unsubscribe() : null))
         .then(() => send("DELETE", "/push/devices"))
-        .then(() => setState("off"))
+        .then(() => {
+          setState("off");
+          // A device turned off on purpose is a decided one; the hint stays away.
+          closeHint();
+        })
         .catch(() => setResult("disable_failed"))
     );
   }
@@ -160,7 +165,7 @@
     try {
       localStorage.setItem(HINT_CLOSED, "1");
     } catch (e) {}
-    hint.hidden = true;
+    if (hint) hint.hidden = true;
   }
 
   if (card) {

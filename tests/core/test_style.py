@@ -203,6 +203,8 @@ def test_cards_that_start_or_end_with_a_button_or_fold_keep_14px_inside():
     )
     assert "margin-top: 0" in rule(".card > .comment-form:first-child > .comment-write:first-child")
     body = rule(
-        ".card:has(> details.fold.field:last-child:not([open])),\n.card:has(> .card-foot:last-child)"
+        ".card:has(> details.fold.field:last-child:not([open])),\n"
+        ".card:has(> form:last-child > details.fold.field:last-child:not([open])),\n"
+        ".card:has(> .card-foot:last-child)"
     )
     assert "padding-bottom: 3px" in body

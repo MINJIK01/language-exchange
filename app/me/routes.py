@@ -13,7 +13,7 @@ from app.core.i18n import LANGS
 from app.core.templating import render
 from app.me import service, timezones
 from app.push import service as push_service
-from app.push.keys import public_key
+from app.push.card import push_card
 
 router = APIRouter()
 
@@ -42,24 +42,18 @@ def _page(
         "tz_groups": timezones.timezone_groups(clock, str(user["timezone"])),
         "error": error,
         "saved": saved,
-        "push": push_card(request, settings, db, int(user["id"])),  # type: ignore[arg-type]
+        "push": _push(request, settings, db, int(user["id"])),  # type: ignore[arg-type]
     }
     return render(request, "me/index.html", context, status_code=status)
 
 
-def push_card(
+def _push(
     request: Request, settings: Settings, db: Database, user_id: int
 ) -> dict[str, object] | None:
-    """What the notification card needs; None (no card) when the server has no usable key."""
-    key = public_key(settings)
-    if key is None:
+    card = push_card(request, settings, db, user_id)
+    if card is None:
         return None
-    cookie = request.cookies.get(push_service.COOKIE_NAME)
-    return {
-        "key": key,
-        "registered": push_service.own_device(db, user_id, cookie) is not None,
-        "prefs": push_service.prefs(db, user_id),
-    }
+    return {**card, "prefs": push_service.prefs(db, user_id)}
 
 
 def _password_error(request: Request, user: dict[str, Value], error: str) -> HTMLResponse:
