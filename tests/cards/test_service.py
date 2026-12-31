@@ -81,8 +81,8 @@ def test_edit_back_side_only_for_filler_or_overseer(db, fixed_clock, world):
     sid, a, b = world
     cid = cards.add_card(db, fixed_clock, sid, b, "一", "하나").card_id
     with pytest.raises(cards.NotAllowed):
-        edit(db, fixed_clock, sid, cid, a, "learn", "learner", back="변경")
-    edit(db, fixed_clock, sid, cid, b, "learn", "learner", front="x", back="변경")
+        edit(db, fixed_clock, sid, cid, a, "learn", "learner", front="x", back="변경")
+    edit(db, fixed_clock, sid, cid, b, "learn", "learner", front="一", back="변경")
     card = cards.get_card(db, sid, cid)
     assert (card["front"], card["back"]) == ("一", "변경")
 
