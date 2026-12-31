@@ -173,3 +173,26 @@ def test_explain_query_count_is_flat(login_as, db, fixed_clock, app):
     for i in range(20):
         cards.add_card(db, fixed_clock, sid, s, f"more{i}")
     assert count() == few
+
+
+def test_explain_rows_have_lang_and_hide_reading_when_off(login_as, db, fixed_clock):
+    from app.subjects import service
+
+    teacher, _, sid, *_ = _explain_world(login_as, db, fixed_clock, n=0)
+    from app.cards import service as cards
+    from tests.cards.test_settings import uid
+
+    cards.add_card(db, fixed_clock, sid, uid(db, "나래"), "慢慢来")
+    service.set_cards(db, sid, True, "pinyin")
+    text = teacher.get("/").text
+    assert 'lang="zh-Hans">慢慢来' in text and "màn màn lái" in text
+    service.set_cards(db, sid, True, None)
+    assert "màn màn lái" not in teacher.get("/").text
+
+
+def test_explain_reads_only_the_first_rows_and_total(db, fixed_clock, login_as):
+    from app.cards import service as cards
+
+    _, _, sid, t, _ = _explain_world(login_as, db, fixed_clock, n=9)
+    found = cards.cards_to_explain_today(db, t)
+    assert (len(found.shown), found.total, found.next_subject_id) == (5, 9, sid)

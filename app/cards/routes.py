@@ -272,7 +272,8 @@ def _editable(db: Database, access: SubjectAccess, raw_id: str, for_save: bool =
 @router.get("/subjects/{subject_id}/cards/{card_id}/edit")
 def edit_form(request: Request, card_id: str, access: Editable, db: Db) -> HTMLResponse:
     card, sides = _editable(db, access, card_id)
-    values = {k: str(card[k]) for k in ("front", "reading", "back", "example", "memo")}
+    values = {k: str(card[k]) for k in ("front", "back", "example", "memo")}
+    values["reading"] = service.edit_reading(card, service.subject_reading(db, _sid(access)))
     return _edit_page(request, access, card, sides, values)
 
 

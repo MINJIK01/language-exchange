@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 
 from app.auth.session import current_user
-from app.cards.service import TODAY_SHOWN, cards_to_explain_today
+from app.cards.service import cards_to_explain_today
+from app.cards.view import text_lang
 from app.core.clock import Clock, local_today
 from app.core.config import Settings
 from app.core.db import Database, Value
@@ -48,13 +49,16 @@ def achievement_rows(db: Database, user_id: int) -> list[dict[str, Value | Tag]]
 
 
 def explain_context(db: Database, user_id: int) -> dict[str, object]:
-    """The first cards to explain, how many more there are, and the link to the first hidden one."""
+    """The first cards to explain, how many there are, and the link to the first hidden one."""
     found = cards_to_explain_today(db, user_id)
-    rest = found[TODAY_SHOWN:]
     return {
-        "to_explain": found[:TODAY_SHOWN],
-        "to_explain_more": len(rest),
-        "to_explain_more_href": f"/subjects/{rest[0]['subject_id']}?tab=cards" if rest else "",
+        "to_explain": found.shown,
+        "to_explain_total": found.total,
+        "to_explain_more": found.total - len(found.shown),
+        "to_explain_more_href": (
+            f"/subjects/{found.next_subject_id}?tab=cards" if found.next_subject_id else ""
+        ),
+        "text_lang": text_lang,
     }
 
 

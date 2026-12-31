@@ -4,6 +4,7 @@ import unicodedata
 from dataclasses import dataclass
 
 from app.auth.service import InvalidName, normalize_name
+from app.cards.reading import make_reading
 from app.core.clock import Clock
 from app.core.db import Database, DatabaseError, Value
 from app.subjects.service import _EMOJI_PARTS
@@ -102,6 +103,17 @@ def cards_enabled(db: Database, subject_id: int) -> bool:
     return bool(rows and rows[0]["cards_enabled"])
 
 
+def subject_reading(db: Database, subject_id: int) -> str | None:
+    """The subject's reading setting: 'pinyin', 'romaja' or None."""
+    rows = db.execute("SELECT card_reading FROM subjects WHERE id = ?", (subject_id,)).rows
+    return str(rows[0]["card_reading"]) if rows and rows[0]["card_reading"] else None
+
+
+def edit_reading(card: Card, setting: str | None) -> str:
+    """The reading the edit form starts with: also an edited one when the setting is off."""
+    return str(card["reading"]) if setting or card["reading_edited"] else ""
+
+
 def card_count(db: Database, subject_id: int) -> int:
     rows = db.execute("SELECT COUNT(*) AS n FROM cards WHERE subject_id = ?", (subject_id,)).rows
     return int(rows[0]["n"])  # type: ignore[arg-type]
@@ -135,12 +147,14 @@ def add_card(
     )
     now = clock.now().isoformat()
     filled = (user_id, now) if values[1] else (None, None)
+    edited = int(bool(values[4]))
+    made = values[4] or make_reading(subject_reading(db, subject_id), values[0])
     rows = db.execute(
-        "INSERT INTO cards (subject_id, front, back, example, memo, reading,"
+        "INSERT INTO cards (subject_id, front, back, example, memo, reading, reading_edited,"
         " created_by, created_at, filled_by, filled_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         " ON CONFLICT (subject_id, front) DO NOTHING RETURNING id",
-        (subject_id, *values, user_id, now, *filled),
+        (subject_id, *values[:4], made, edited, user_id, now, *filled),
     ).rows
     if rows:
         return AddResult(int(rows[0]["id"]), True)  # type: ignore[arg-type]
@@ -212,13 +226,15 @@ def edit_card(
     if can_edit_front(kind, role, user_id, card):
         clean_front = validate_front(front)
         clean_reading = validate_reading(reading)
-        sets += [
-            "front = ?",
-            "reading = ?",
-            "reading_edited = CASE WHEN reading <> ? THEN 1 WHEN front <> ? THEN 0"
-            " ELSE reading_edited END",
-        ]
-        params += [clean_front, clean_reading, clean_reading, clean_front]
+        setting = subject_reading(db, subject_id)
+        if clean_reading != edit_reading(card, setting):
+            new_reading, edited = clean_reading, 1
+        elif clean_front != card["front"]:
+            new_reading, edited = make_reading(setting, clean_front), 0
+        else:
+            new_reading, edited = card["reading"], card["reading_edited"]
+        sets += ["front = ?", "reading = ?", "reading_edited = ?"]
+        params += [clean_front, new_reading, edited]
         where = (
             " AND NOT EXISTS (SELECT 1 FROM cards WHERE subject_id = ? AND front = ? AND id <> ?)"
         )
@@ -312,14 +328,22 @@ def list_cards(db: Database, subject_id: int, user_id: int, page: int = 1) -> Ca
 TODAY_SHOWN = 5
 
 
-def cards_to_explain_today(db: Database, user_id: int) -> list[Card]:
+@dataclass(frozen=True)
+class TodayCards:
+    shown: list[Card]
+    total: int
+    next_subject_id: int | None  # the subject of the first card not shown
+
+
+def cards_to_explain_today(db: Database, user_id: int) -> TodayCards:
     """Empty backs others asked for in the user's active card subjects, oldest first, one query.
 
     A teacher or supervisor sees them; so does everyone else when the subject is 'together'
-    or has no teacher or supervisor.
+    or has no teacher or supervisor. Only the first few cards and the total are read.
     """
-    return db.execute(
-        "SELECT c.id, c.subject_id, c.front, c.reading, s.name AS subject_name, u.name AS asker"
+    rows = db.execute(
+        "SELECT c.id, c.subject_id, c.front, c.reading, s.card_reading, s.name AS subject_name,"
+        " u.name AS asker, COUNT(*) OVER () AS total"
         " FROM cards c"
         " JOIN subjects s ON s.id = c.subject_id"
         " JOIN subject_members m ON m.subject_id = s.id AND m.user_id = ? AND m.left_at IS NULL"
@@ -329,9 +353,17 @@ def cards_to_explain_today(db: Database, user_id: int) -> list[Card]:
         " AND (s.kind = 'together' OR m.role = 'helper'"
         " OR NOT EXISTS (SELECT 1 FROM subject_members h WHERE h.subject_id = s.id"
         " AND h.role = 'helper' AND h.left_at IS NULL))"
-        " ORDER BY c.id",
-        (user_id, user_id),
+        " ORDER BY c.id LIMIT ?",
+        (user_id, user_id, TODAY_SHOWN + 1),
     ).rows
+    if not rows:
+        return TodayCards([], 0, None)
+    hidden = rows[TODAY_SHOWN:]
+    return TodayCards(
+        rows[:TODAY_SHOWN],
+        int(rows[0]["total"]),  # type: ignore[arg-type]
+        int(hidden[0]["subject_id"]) if hidden else None,  # type: ignore[arg-type]
+    )
 
 
 def uses_cards(db: Database, user_id: int) -> bool:
