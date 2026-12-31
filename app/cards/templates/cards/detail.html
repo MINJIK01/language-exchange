@@ -19,10 +19,8 @@
     </div>
     {% if item['back'] %}{{ text(item['back'], 'card-meaning') }}{% endif %}
   {% endcall %}
-  {% if item['back'] %}
-    {% if item['example'] %}{% call card() %}<div class="card-example">{{ text(item['example'], 'card-example-text') }}</div>{% endcall %}{% endif %}
-    {% if item['memo'] %}{% call card() %}{{ text(item['memo'], 'card-memo') }}{% endcall %}{% endif %}
-  {% endif %}
+  {% if item['example'] %}{% call card() %}<div class="card-example">{{ text(item['example'], 'card-example-text') }}</div>{% endcall %}{% endif %}
+  {% if item['memo'] %}{% call card() %}{{ text(item['memo'], 'card-memo') }}{% endcall %}{% endif %}
   {% if taken and values %}
   {% call card() %}
     <p class="hint">{{ t('cards.taken_yours') }}</p>
@@ -40,12 +38,12 @@
     </p>
     <p class="field">
       <label>{{ t('cards.field.example') }}
-        <textarea class="input" name="example" rows="2" maxlength="1000">{{ values.get('example', '') }}</textarea>
+        <textarea class="input" name="example" rows="2" maxlength="1000">{{ values.get('example', item['example']) }}</textarea>
       </label>
     </p>
     <p class="field">
       <label>{{ t('cards.field.memo') }}
-        <textarea class="input" name="memo" rows="2" maxlength="1000">{{ values.get('memo', '') }}</textarea>
+        <textarea class="input" name="memo" rows="2" maxlength="1000">{{ values.get('memo', item['memo']) }}</textarea>
       </label>
     </p>
     {% endcall %}

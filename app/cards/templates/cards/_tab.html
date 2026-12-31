@@ -24,12 +24,12 @@
 {% call group(t('cards.group.cards'), none) %}
 {% call card() %}{% for c in lists.cards %}{{ card_row(c) }}{% endfor %}{% endcall %}
 {% endcall %}
+{% endif %}
 {% if page > 1 or lists.has_more %}
 <div class="actions">
   {% if page > 1 %}<a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?tab=cards&page={{ page - 1 }}">{{ t('subjects.board.prev') }}</a>{% endif %}
   {% if lists.has_more %}<a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}?tab=cards&page={{ page + 1 }}">{{ t('subjects.board.next') }}</a>{% endif %}
 </div>
-{% endif %}
 {% endif %}
 {% if not total %}
 {% call card() %}

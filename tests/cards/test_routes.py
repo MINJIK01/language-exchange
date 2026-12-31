@@ -104,16 +104,16 @@ def test_add_flow_and_ask(login_as, db, fixed_clock):
     form = other.get(f"/subjects/{sid}/cards/new").text
     assert "autofocus" in form and "예문이나 메모도 넣기" in form
     assert "추가하고 하나 더" in form and "모르면 비워 두세요" in form
-    r = other.post(f"/subjects/{sid}/cards/new", data={"front": "舍不得"}, follow_redirects=False)
+    r = other.post(f"/subjects/{sid}/cards/new", data={"front": "多谢"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == f"/subjects/{sid}?tab=cards"
     card = db.execute("SELECT * FROM cards").rows[0]
     assert card["back"] == "" and card["created_by"] == n
     r = other.post(
-        f"/subjects/{sid}/cards/new", data={"front": "多谢", "more": "1"}, follow_redirects=False
+        f"/subjects/{sid}/cards/new", data={"front": "舍不得", "more": "1"}, follow_redirects=False
     )
     assert r.status_code == 303 and "/cards/new?added=" in r.headers["location"]
     again = other.get(r.headers["location"]).text
-    assert "추가했어요: 多谢" in again and "autofocus" in again
+    assert "추가했어요: 舍不得" in again and "autofocus" in again
 
 
 def test_duplicate_front_keeps_input_and_links(login_as, db, fixed_clock):
@@ -194,3 +194,23 @@ def test_left_member_and_other_subject_get_404(login_as, db, fixed_clock):
     members.remove_member(db, fixed_clock, sid, o, n)
     assert other.get(f"/subjects/{sid}/cards/{cid}").status_code == 404
     assert other.get(f"/subjects/{sid}/cards/new").status_code == 404
+
+
+def test_asked_example_and_memo_survive_fill(login_as, db, fixed_clock):
+    owner, other, sid, o, n = setup(login_as, db, fixed_clock)
+    cards.add_card(db, fixed_clock, sid, n, "舍不得", "", example="我舍不得你", memo="메모예요")
+    cid = db.execute("SELECT id FROM cards").rows[0]["id"]
+    page = owner.get(f"/subjects/{sid}/cards/{cid}").text
+    assert "我舍不得你" in page and "메모예요" in page
+    assert "我舍不得你</textarea>" in page and "메모예요</textarea>" in page
+    data = {"back": "아쉽다", "example": "我舍不得你", "memo": "메모예요"}
+    owner.post(f"/subjects/{sid}/cards/{cid}/fill", data=data)
+    row = db.execute("SELECT example, memo FROM cards").rows[0]
+    assert (row["example"], row["memo"]) == ("我舍不得你", "메모예요")
+
+
+def test_page_past_end_keeps_prev_link(login_as, db, fixed_clock):
+    owner, _, sid, o, _ = setup(login_as, db, fixed_clock)
+    cards.add_card(db, fixed_clock, sid, o, "a", "b")
+    text = owner.get(f"/subjects/{sid}?tab=cards&page=9").text
+    assert "tab=cards&page=8" in text
