@@ -689,3 +689,7 @@ delete = "지우기"
 title = "카드 지우기"
 ask = "이 카드를 지울까요? 지운 카드는 되돌릴 수 없어요."
 submit = "지우기"
+
+[tasks.card_homework.title]
+sentence = "카드 {count}장으로 문장 쓰기"
+meaning = "카드 {count}장 뜻 적기"

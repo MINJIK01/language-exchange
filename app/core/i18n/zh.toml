@@ -689,3 +689,7 @@ delete = "删除"
 title = "删除卡片"
 ask = "要删除这张卡片吗？删除后无法恢复。"
 submit = "删除"
+
+[tasks.card_homework.title]
+sentence = "用{count}张卡片造句"
+meaning = "写出{count}张卡片的意思"

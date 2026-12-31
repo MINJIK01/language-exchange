@@ -223,6 +223,15 @@ def delete_task(db: Database, user_id: int, subject_id: int, task_id: int) -> No
                 (task_id, task_id),
             ),
             (
+                "DELETE FROM task_card_answers WHERE task_card_id IN"
+                f" (SELECT id FROM task_cards WHERE task_id = ?) AND {_NO_SUBMISSIONS}",
+                (task_id, task_id),
+            ),
+            (
+                f"DELETE FROM task_cards WHERE task_id = ? AND {_NO_SUBMISSIONS}",
+                (task_id, task_id),
+            ),
+            (
                 f"DELETE FROM task_assignments WHERE task_id = ? AND {_NO_SUBMISSIONS}",
                 (task_id, task_id),
             ),
@@ -233,7 +242,7 @@ def delete_task(db: Database, user_id: int, subject_id: int, task_id: int) -> No
             ),
         ]
     )
-    if results[3].rows_affected == 0:
+    if results[5].rows_affected == 0:
         if find_task(db, subject_id, task_id) is None:
             raise TaskNotFound(task_id)
         raise HasSubmissions(task_id)
