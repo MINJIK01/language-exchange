@@ -557,5 +557,10 @@ question = "{name}添加了问题"
 deadline = "今天有任务截止"
 body = "{subject} · {title}"
 
+[push.jobs]
+deadline = "今天截止的任务有 {count} 个"
+overnight = "夜里有 {count} 条通知"
+body = "打开应用看看"
+
 [push.default]
 body = "有新消息"

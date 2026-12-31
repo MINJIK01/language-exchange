@@ -153,7 +153,8 @@ def test_submission_goes_to_teachers_only_in_learn(w, learn):
     s, t, a, b, task = learn
     assert notify.recipients_submitted(w.db, task, a) == [t]
     w.leave(s, t)
-    assert notify.recipients_submitted(w.db, task, a) == []
+    # Nobody is left to check, so the other participants can.
+    assert notify.recipients_submitted(w.db, task, a) == [b]
 
 
 def test_submission_in_together_goes_to_all_other_participants(w):
@@ -491,3 +492,37 @@ def test_mixed_languages_wait_three_seconds_in_total(w, tr, noon):
     started = time.monotonic()
     notify.notify_task_created(w.db, noon, tr, Slow(), task, t)
     assert time.monotonic() - started < senders.SEND_TIMEOUT + 1.5
+
+
+def test_no_sender_does_nothing_and_asks_nothing(w, learn, tr):
+    s, t, a, b, task = learn
+
+    class Counting:
+        def __init__(self, db):
+            self.db, self.n = db, 0
+
+        def execute(self, sql, params=()):
+            self.n += 1
+            return self.db.execute(sql, params)
+
+    db = Counting(w.db)
+    assert notify.notify_task_created(db, w.clock, tr, None, task, t) == 0
+    assert db.n == 0
+
+
+def test_delivery_reads_users_and_devices_in_one_query(w, learn, tr, sender):
+    s, t, a, b, task = learn
+
+    class Counting:
+        def __init__(self, db):
+            self.db, self.sql = db, []
+
+        def execute(self, sql, params=()):
+            self.sql.append(sql)
+            return self.db.execute(sql, params)
+
+    db = Counting(w.db)
+    notify._deliver(db, w.clock, tr, sender, "new_task", task, [a, b], t)
+    assert sum("push_devices" in q and "JOIN" in q for q in db.sql) == 1
+    assert not any(q.startswith("SELECT * FROM") for q in db.sql)
+    assert len(sender.calls) == 2

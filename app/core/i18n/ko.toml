@@ -557,5 +557,10 @@ question = "{name}님이 질문을 붙였어요"
 deadline = "오늘까지 할 일이 있어요"
 body = "{subject} · {title}"
 
+[push.jobs]
+deadline = "오늘까지인 할 일이 {count}개 있어요"
+overnight = "밤사이 알림이 {count}개 있어요"
+body = "앱에서 확인해 보세요"
+
 [push.default]
 body = "새 소식이 있어요"
