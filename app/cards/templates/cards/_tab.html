@@ -1,16 +1,18 @@
 {% from "_cards.html" import group, card, add_button, card_row with context %}
+{% set homework = ('/subjects/' ~ subject['id'] ~ '/cards/homework', t('cards.homework_link')) if total and not access.is_archived else none %}
+{% set link_in = 'cards' if lists.cards else 'to_explain' if lists.to_explain else 'waiting' if lists.waiting else '' %}
 {% if lists.to_explain %}
-{% call group(t('cards.group.to_explain'), lists.to_explain | length) %}
+{% call group(t('cards.group.to_explain'), lists.to_explain | length, homework if link_in == 'to_explain') %}
 {% call card() %}{% for c in lists.to_explain %}{{ card_row(c, '/subjects/' ~ subject['id'] ~ '/cards/' ~ c['id'], t('cards.row.asked', name=asker_names.get(c['created_by'], ''), date=month_day(created_days[c['id']])), subject['card_reading']) }}{% endfor %}{% endcall %}
 {% endcall %}
 {% endif %}
 {% if lists.waiting %}
-{% call group(t('cards.group.waiting'), lists.waiting | length) %}
+{% call group(t('cards.group.waiting'), lists.waiting | length, homework if link_in == 'waiting') %}
 {% call card() %}{% for c in lists.waiting %}{{ card_row(c, '/subjects/' ~ subject['id'] ~ '/cards/' ~ c['id'], t('cards.row.mine', date=month_day(created_days[c['id']])), subject['card_reading']) }}{% endfor %}{% endcall %}
 {% endcall %}
 {% endif %}
 {% if lists.cards %}
-{% call group(t('cards.group.cards'), filled_total) %}
+{% call group(t('cards.group.cards'), filled_total, homework if link_in == 'cards') %}
 {% call card() %}{% for c in lists.cards %}{{ card_row(c, '/subjects/' ~ subject['id'] ~ '/cards/' ~ c['id'], none, subject['card_reading']) }}{% endfor %}{% endcall %}
 {% endcall %}
 {% endif %}
