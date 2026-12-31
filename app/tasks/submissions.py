@@ -125,7 +125,7 @@ def submit(
         clean_body = normalize_body(body)
     else:
         clean_body = normalize_optional_body(body)
-    clean_link = normalize_link(link)
+    clean_link = "" if answers is not None else normalize_link(link)
     user = get_user(db, user_id)
     if user is None:
         raise NotAssigned(task_id)

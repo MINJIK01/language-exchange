@@ -128,3 +128,26 @@ def test_deleted_card_still_shows_front_and_answer(world, db, fixed_clock):
     db.execute("DELETE FROM cards WHERE id = ?", (ids[0],))
     html = learner.get(f"/subjects/{sid}/tasks/{tid}").text
     assert "apple" in html and "사과" in html
+
+
+def test_card_homework_has_no_question_link_and_rejects_it(world, db, fixed_clock, login_as):
+    tid = make(db, fixed_clock, world, "meaning")
+    _, _, sid, _ = world
+    helper = login_as("다온")
+    members.add_member(db, fixed_clock, sid, uid(db, "다온"), "helper")
+    url = f"/subjects/{sid}/tasks/{tid}"
+    assert f"{url}/question" not in helper.get(url).text
+    assert helper.get(f"{url}/question").status_code == 404
+    r = helper.post(f"{url}/question", data={"question": "왜?"}, follow_redirects=False)
+    assert r.status_code == 404
+    assert db.execute("SELECT question FROM tasks WHERE id = ?", (tid,)).rows[0]["question"] is None
+
+
+def test_card_homework_ignores_link(world, db, fixed_clock):
+    tid = make(db, fixed_clock, world, "meaning")
+    _, learner, sid, _ = world
+    first, other = lines(db, tid)
+    data = {f"answer_{first}": "a", f"answer_{other}": "b", "link": "notalink"}
+    r = learner.post(f"/subjects/{sid}/tasks/{tid}/submit", data=data, follow_redirects=False)
+    assert r.status_code == 303
+    assert db.execute("SELECT link FROM task_submissions").rows[0]["link"] == ""
