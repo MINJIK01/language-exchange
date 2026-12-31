@@ -1822,12 +1822,12 @@ body.card-page .card-big-long .card-big-front {
   color: var(--soft);
 }
 
-.card-answer-body {
+.card-answer .card-answer-body {
   margin-top: 6px;
   font-size: 16px;
 }
 
-.card-answer-note {
+.card-answer .card-answer-note {
   margin-top: 3px;
   font-size: 13px;
   color: var(--soft);
