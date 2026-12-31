@@ -155,6 +155,19 @@ member_removed = "참여자를 내보냈어요."
 invite_revoked = "초대 링크를 껐어요."
 archived = "과목을 보관했어요."
 unarchived = "보관을 풀었어요."
+cards = "공부 카드 설정을 저장했어요."
+
+[subjects.cards]
+create_label = "공부 카드도 쓰기"
+create_hint = "단어나 표현을 함께 모아요. 나중에 켜도 돼요."
+title = "공부 카드"
+enabled = "이 과목에서 카드 쓰기"
+reading = "읽는 법"
+reading_none = "없음"
+reading_pinyin = "병음"
+reading_romaja = "로마자"
+keep = "꺼도 카드 {count}장은 지워지지 않아요."
+save = "저장"
 
 [subjects.members]
 title = "참여자"

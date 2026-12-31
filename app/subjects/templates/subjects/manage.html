@@ -102,6 +102,26 @@
 {% endcall %}
 {% endif %}
 {% call card() %}
+<h2 class="card-title">{{ t('subjects.cards.title') }}</h2>
+<form method="post" action="/subjects/{{ subject['id'] }}/cards/settings">
+  <p class="field">
+    <label class="check"><input type="checkbox" name="enabled" value="1"{% if subject['cards_enabled'] %} checked{% endif %}> {{ t('subjects.cards.enabled') }}</label>
+    {% if card_count %}<small class="hint">{{ t('subjects.cards.keep', count=card_count) }}</small>{% endif %}
+  </p>
+  <p class="field">
+    <label>{{ t('subjects.cards.reading') }}
+      <select class="input" name="reading">
+        <option value=""{% if not subject['card_reading'] %} selected{% endif %}>{{ t('subjects.cards.reading_none') }}</option>
+        {% for r in readings %}
+        <option value="{{ r }}"{% if subject['card_reading'] == r %} selected{% endif %}>{{ t(readings[r]) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </p>
+  <button class="btn" type="submit">{{ t('subjects.cards.save') }}</button>
+</form>
+{% endcall %}
+{% call card() %}
 <h2 class="card-title">{{ t('subjects.rename.title') }}</h2>
 <form method="post" action="/subjects/{{ subject['id'] }}/rename">
   <p class="field">

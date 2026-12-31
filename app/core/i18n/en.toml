@@ -155,6 +155,19 @@ member_removed = "Member removed."
 invite_revoked = "Invite link turned off."
 archived = "Subject archived."
 unarchived = "Subject unarchived."
+cards = "Saved the study card settings."
+
+[subjects.cards]
+create_label = "Use study cards too"
+create_hint = "Collect words and expressions together. You can turn it on later."
+title = "Study cards"
+enabled = "Use cards in this subject"
+reading = "Reading"
+reading_none = "None"
+reading_pinyin = "Pinyin"
+reading_romaja = "Romanization"
+keep = "Even if you turn it off, your {count} cards are not deleted."
+save = "Save"
 
 [subjects.members]
 title = "Members"

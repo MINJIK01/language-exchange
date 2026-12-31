@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.auth.service import InvalidName
 from app.auth.session import current_user
+from app.cards import service as card_service
 from app.core.clock import Clock, local_today
 from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db
@@ -45,6 +46,7 @@ MANAGE_SAVED = {
     "goal_new": "goals.saved.new",
     "archived": "subjects.saved.archived",
     "unarchived": "subjects.saved.unarchived",
+    "cards": "subjects.saved.cards",
 }
 KIND_KEYS = {
     "learn": "subjects.kind.learn",
@@ -57,6 +59,11 @@ SAVED_KEYS = {
     "recurrence_created": "subjects.saved.recurrence_created",
     "recurrence_edited": "subjects.saved.recurrence_edited",
     "recurrence_stopped": "subjects.saved.recurrence_stopped",
+}
+
+READING_KEYS = {
+    "pinyin": "subjects.cards.reading_pinyin",
+    "romaja": "subjects.cards.reading_romaja",
 }
 
 User = Annotated[dict[str, Value], Depends(current_user)]
@@ -121,8 +128,10 @@ def _new_page(
     role: str = "learner",
     status: int = 200,
     goal: dict[str, str] | None = None,
+    cards: bool = False,
 ) -> HTMLResponse:
     context = {
+        "cards": cards,
         "goal": goal or {"text": "", "date": "", "total": "", "unit": ""},
         "nav": "subjects",
         "kind_keys": KIND_KEYS,
@@ -240,6 +249,8 @@ def _manage_page(
         ],
         "error": error,
         "name": access.subject["name"] if name is None else name,
+        "card_count": card_service.card_count(db, subject_id),
+        "readings": READING_KEYS,
     }
     return render(request, "subjects/manage.html", context, status_code=status)
 
@@ -272,6 +283,7 @@ def create(
     goal_date: Annotated[str, Form()] = "",
     goal_total: Annotated[str, Form()] = "",
     goal_unit: Annotated[str, Form()] = "",
+    cards: Annotated[str, Form()] = "",
 ) -> Response:
     shown_goal = {"text": goal_text, "date": goal_date, "total": goal_total, "unit": goal_unit}
     shown_kind = kind if kind in service.KINDS else "learn"
@@ -290,6 +302,7 @@ def create(
             kind,
             role or None,
             goal,
+            cards_enabled=cards == "1",
         )
     except InvalidName:
         key = "subjects.name.invalid"
@@ -301,7 +314,7 @@ def create(
         key = e.key
     else:
         return RedirectResponse(f"/subjects/{subject['id']}?saved=created", status_code=303)
-    return _new_page(request, key, name, shown_kind, shown_role, 400, shown_goal)
+    return _new_page(request, key, name, shown_kind, shown_role, 400, shown_goal, cards == "1")
 
 
 @router.get("/subjects/{subject_id}")
@@ -346,3 +359,22 @@ def rename(
     except service.SubjectNotFound:
         raise HTTPException(404) from None
     return RedirectResponse(f"/subjects/{subject_id}/manage?saved=rename", status_code=303)
+
+
+@router.post("/subjects/{subject_id}/cards/settings")
+def card_settings(
+    access: Annotated[SubjectAccess, Depends(writable_subject_creator)],
+    db: Annotated[Database, Depends(get_db)],
+    enabled: Annotated[str, Form()] = "",
+    reading: Annotated[str, Form()] = "",
+) -> Response:
+    subject_id = int(access.subject["id"])  # type: ignore[arg-type]
+    try:
+        service.set_cards(db, subject_id, enabled == "1", reading or None)
+    except service.InvalidReading:
+        raise HTTPException(400) from None
+    except service.SubjectArchived:
+        raise HTTPException(409) from None
+    except service.SubjectNotFound:
+        raise HTTPException(404) from None
+    return RedirectResponse(f"/subjects/{subject_id}/manage?saved=cards", status_code=303)

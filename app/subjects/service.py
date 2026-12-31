@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 SUBJECT_NAME_MAX_LENGTH = 40
 KINDS = ("learn", "solo", "together")
 ROLES = ("learner", "helper")
+CARD_READINGS = ("pinyin", "romaja")
 # Emoji variation selectors and the zero width joiner, found inside common emoji.
 _EMOJI_PARTS = frozenset("\ufe0e\ufe0f\u200d")
 
@@ -22,6 +23,10 @@ class InvalidKind(ValueError):
 
 class InvalidRole(ValueError):
     """The role is not one of ROLES."""
+
+
+class InvalidReading(ValueError):
+    """The reading is not one of CARD_READINGS."""
 
 
 class SubjectNotFound(Exception):
@@ -56,6 +61,7 @@ def create_subject(
     kind: str,
     role: str | None = None,
     goal: "GoalInput | None" = None,
+    cards_enabled: bool = False,
 ) -> dict[str, Value]:
     """Create a subject, its creator's member row and optionally a goal; return the subject."""
     stored_role = creator_role(kind, role)
@@ -63,9 +69,9 @@ def create_subject(
     now = clock.now().isoformat()
     statements = [
         (
-            "INSERT INTO subjects (created_by, name, kind, created_at)"
-            " VALUES (?, ?, ?, ?) RETURNING *",
-            (user_id, clean, kind, now),
+            "INSERT INTO subjects (created_by, name, kind, created_at, cards_enabled)"
+            " VALUES (?, ?, ?, ?, ?) RETURNING *",
+            (user_id, clean, kind, now, int(cards_enabled)),
         ),
         (
             "INSERT INTO subject_members (subject_id, user_id, role, joined_at)"
@@ -118,3 +124,21 @@ def unarchive_subject(db: Database, clock: Clock, subject_id: int) -> None:
     ).rows
     if not rows:
         raise SubjectNotFound(subject_id)
+
+
+def set_cards(
+    db: Database, subject_id: int, enabled: bool, reading: str | None
+) -> dict[str, Value]:
+    """Turn cards on or off and pick the reading; existing cards stay either way."""
+    if reading is not None and reading not in CARD_READINGS:
+        raise InvalidReading(reading)
+    rows = db.execute(
+        "UPDATE subjects SET cards_enabled = ?, card_reading = ?"
+        " WHERE id = ? AND archived_at IS NULL RETURNING *",
+        (int(enabled), reading, subject_id),
+    ).rows
+    if rows:
+        return rows[0]
+    if get_subject(db, subject_id) is None:
+        raise SubjectNotFound(subject_id)
+    raise SubjectArchived(subject_id)

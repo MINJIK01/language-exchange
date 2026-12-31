@@ -155,6 +155,19 @@ member_removed = "已移出参与者。"
 invite_revoked = "已关闭邀请链接。"
 archived = "已归档科目。"
 unarchived = "已取消归档。"
+cards = "已保存学习卡片设置。"
+
+[subjects.cards]
+create_label = "也使用学习卡片"
+create_hint = "一起收集单词或表达。以后也可以再开启。"
+title = "学习卡片"
+enabled = "在本科目中使用卡片"
+reading = "读音标注"
+reading_none = "无"
+reading_pinyin = "拼音"
+reading_romaja = "罗马字"
+keep = "即使关闭，{count}张卡片也不会被删除。"
+save = "保存"
 
 [subjects.members]
 title = "参与者"
