@@ -554,3 +554,6 @@ reviewed = "{name}님이 확인했어요"
 comment = "{name}님이 댓글을 남겼어요"
 deadline = "오늘까지 할 일이 있어요"
 body = "{subject} · {title}"
+
+[push.default]
+body = "새 소식이 있어요"
