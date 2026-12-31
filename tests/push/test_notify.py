@@ -240,6 +240,46 @@ def test_deadline_goes_to_that_learner_unless_off_or_left(w, learn, tr, sender):
     assert notify.notify_deadline(w.db, w.clock, tr, sender, task, b) == 0
 
 
+def test_deadline_url_is_today(w, learn, tr, sender):
+    s, t, a, b, task = learn
+    notify.notify_deadline(w.db, w.clock, tr, sender, task, a)
+    assert sender.calls[-1][1]["url"] == "/today"
+
+
+def _goal(w, subject, creator):
+    return int(
+        w.db.execute(
+            "INSERT INTO subject_goals (subject_id, text, created_by, created_at)"
+            " VALUES (?, '책 끝내기', ?, 'x') RETURNING id",
+            (subject, creator),
+        ).rows[0]["id"]
+    )
+
+
+def test_goal_submission_goes_to_helpers_and_review_to_learner(w, learn, tr, sender):
+    s, t, a, b, task = learn
+    g = _goal(w, s, t)
+    assert notify.recipients_goal_submitted(w.db, g, a) == [t]
+    assert notify.recipients_goal_reviewed(w.db, g, a, t) == [a]
+    assert notify.recipients_goal_reviewed(w.db, 999, a, t) == []
+    assert notify.notify_goal_submitted(w.db, w.clock, tr, sender, g, a) == 1
+    payload = sender.calls[-1][1]
+    assert payload["url"] == f"/subjects/{s}/goals/{g}/achievement"
+    assert "책 끝내기" in payload["body"]
+
+
+def test_goal_notification_held_at_night_keeps_the_goal_id(db, tr, sender):
+    clock = FixedClock(datetime(2026, 11, 2, 14, 0, tzinfo=UTC))
+    w = World(db, clock)
+    a, t = w.user("나래"), w.user("가온")
+    s = w.subject(t)
+    w.member(s, t, "helper")
+    w.member(s, a, "learner")
+    g = _goal(w, s, t)
+    notify.notify_goal_submitted(db, clock, tr, sender, g, a)
+    assert [(r["user_id"], r["task_id"], r["goal_id"]) for r in pending(w)] == [(t, None, g)]
+
+
 @pytest.mark.parametrize(
     ("lang", "title", "body"),
     [
@@ -374,5 +414,5 @@ def test_notify_keys_match_in_all_languages():
     assert keys["ko"] == keys["zh"] == keys["en"]
     assert keys["ko"] >= {
         f"push.notify.{k}"
-        for k in ("new_task", "to_review", "reviewed", "comment", "deadline", "body")
+        for k in ("new_task", "to_review", "reviewed", "comment", "question", "deadline", "body")
     }

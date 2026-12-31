@@ -872,8 +872,9 @@ def question_save(
         return _question_page(
             request, access, task, str(task["question"] or ""), None, 409, locked=True
         )
-    if question.strip() and question.strip() != str(task["question"] or "").strip():
-        _notify(request, db, clock, notify.notify_task_created, parsed, access.user["id"])
+    clean = service.normalize_question(question)
+    if clean is not None and clean != task["question"]:
+        _notify(request, db, clock, notify.notify_task_question, parsed, access.user["id"])
     return RedirectResponse(
         f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=edited", status_code=303
     )

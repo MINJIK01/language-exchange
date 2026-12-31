@@ -35,6 +35,18 @@ def _task(db: Database, task_id: int) -> dict[str, Value] | None:
     return rows[0] if rows else None
 
 
+def _goal(db: Database, goal_id: int) -> dict[str, Value] | None:
+    """The goal shaped like a task (its text as the title), None for a missing or archived one."""
+    rows = db.execute(
+        "SELECT NULL AS id, g.subject_id, g.text AS title, g.id AS goal_id, g.created_by,"
+        " s.name AS subject_name, s.kind"
+        " FROM subject_goals g JOIN subjects s ON s.id = g.subject_id"
+        " WHERE g.id = ? AND s.archived_at IS NULL",
+        (goal_id,),
+    ).rows
+    return rows[0] if rows else None
+
+
 def _members(db: Database, subject_id: int, role: str | None = None) -> set[int]:
     sql = "SELECT user_id FROM subject_members WHERE subject_id = ? AND left_at IS NULL"
     params: tuple[Value, ...] = (subject_id,)
@@ -77,6 +89,28 @@ def recipients_submitted(db: Database, task_id: int, actor_id: int) -> list[int]
         else _members(db, subject_id, "helper")
     )
     return _finish(db, task, found, actor_id, "to_review")
+
+
+def recipients_goal_submitted(db: Database, goal_id: int, actor_id: int) -> list[int]:
+    goal = _goal(db, goal_id)
+    if goal is None:
+        return []
+    subject_id = int(goal["subject_id"])  # type: ignore[arg-type]
+    found = (
+        _members(db, subject_id)
+        if goal["kind"] == "together"
+        else _members(db, subject_id, "helper")
+    )
+    return _finish(db, goal, found, actor_id, "to_review")
+
+
+def recipients_goal_reviewed(
+    db: Database, goal_id: int, learner_id: int, actor_id: int
+) -> list[int]:
+    goal = _goal(db, goal_id)
+    if goal is None:
+        return []
+    return _finish(db, goal, {learner_id}, actor_id, "reviewed")
 
 
 def recipients_reviewed(db: Database, task_id: int, learner_id: int, actor_id: int) -> list[int]:
@@ -129,9 +163,14 @@ def _payload(
     lang = str(user["lang"])
     title = translator.t(lang, f"push.notify.{kind}", name=_name(db, actor_id))
     body = translator.t(lang, "push.notify.body", subject=task["subject_name"], title=task["title"])
-    url = f"/subjects/{task['subject_id']}/tasks/{task['id']}"
-    if kind == "comment":
-        url += "#comments"
+    if task.get("goal_id") is not None:
+        url = f"/subjects/{task['subject_id']}/goals/{task['goal_id']}/achievement"
+    elif kind == "deadline":
+        url = "/today"
+    else:
+        url = f"/subjects/{task['subject_id']}/tasks/{task['id']}"
+        if kind == "comment":
+            url += "#comments"
     return json.dumps({"kind": kind, "title": title, "body": body, "url": url}, ensure_ascii=False)
 
 
@@ -141,13 +180,14 @@ def _deliver(
     translator: Translator,
     sender: Sender,
     kind: str,
-    task_id: int,
+    task_id: int | None,
     user_ids: list[int],
     actor_id: int | None,
     comment_id: int | None = None,
+    goal_id: int | None = None,
 ) -> int:
     """Send now, or keep in push_pending when it is night for the receiver. Returns the count."""
-    task = _task(db, task_id)
+    task = _goal(db, goal_id) if goal_id is not None else _task(db, task_id)  # type: ignore[arg-type]
     if task is None:
         return 0
     handled = 0
@@ -162,8 +202,16 @@ def _deliver(
         if is_night(clock, str(user["timezone"])):
             db.execute(
                 "INSERT INTO push_pending (user_id, kind, subject_id, task_id, comment_id,"
-                " created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (user_id, kind, task["subject_id"], task_id, comment_id, clock.now().isoformat()),
+                " goal_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    user_id,
+                    kind,
+                    task["subject_id"],
+                    task_id,
+                    comment_id,
+                    goal_id,
+                    clock.now().isoformat(),
+                ),
             )
         else:
             payload = _payload(db, translator, user, kind, task, actor_id)
@@ -178,6 +226,33 @@ def notify_task_created(
 ) -> int:
     ids = recipients_task_created(db, task_id, actor_id)
     return _deliver(db, clock, translator, sender, "new_task", task_id, ids, actor_id)
+
+
+def notify_task_question(
+    db: Database, clock: Clock, translator: Translator, sender: Sender, task_id: int, actor_id: int
+) -> int:
+    ids = recipients_task_created(db, task_id, actor_id)
+    return _deliver(db, clock, translator, sender, "question", task_id, ids, actor_id)
+
+
+def notify_goal_submitted(
+    db: Database, clock: Clock, translator: Translator, sender: Sender, goal_id: int, actor_id: int
+) -> int:
+    ids = recipients_goal_submitted(db, goal_id, actor_id)
+    return _deliver(db, clock, translator, sender, "to_review", None, ids, actor_id, None, goal_id)
+
+
+def notify_goal_reviewed(
+    db: Database,
+    clock: Clock,
+    translator: Translator,
+    sender: Sender,
+    goal_id: int,
+    learner_id: int,
+    actor_id: int,
+) -> int:
+    ids = recipients_goal_reviewed(db, goal_id, learner_id, actor_id)
+    return _deliver(db, clock, translator, sender, "reviewed", None, ids, actor_id, None, goal_id)
 
 
 def notify_submitted(

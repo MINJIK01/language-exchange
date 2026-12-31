@@ -141,6 +141,7 @@ def test_question_attach_notifies_but_clear_and_delete_do_not(world, sender, db,
     path = f"/subjects/{sid}/tasks/{tid}/question"
     assert teacher.post(path, data={"question": "왜?"}, follow_redirects=False).status_code == 303
     assert len(sender.to("나래")) == 1
+    assert sender.to("나래")[0]["kind"] == "question"
     teacher.post(path, data={"question": "왜?"}, follow_redirects=False)
     teacher.post(path, data={"question": ""}, follow_redirects=False)
     assert len(sender.to("나래")) == 1
@@ -181,3 +182,62 @@ def test_without_key_nothing_is_sent_and_responses_match(world, app, db, fixed_c
     r = _submit(learner, sid, tid)
     assert r.status_code == 303
     assert r.headers["location"] == f"/subjects/{sid}/tasks/{tid}?saved=submitted"
+
+
+def test_question_that_normalizes_to_the_saved_one_sends_nothing(world, sender, db, fixed_clock):
+    teacher, _, sid = world
+    tid = create_task(db, fixed_clock, uid(db, "나래"), sid, "숙제", "", date(2026, 11, 10))["id"]
+    path = f"/subjects/{sid}/tasks/{tid}/question"
+    teacher.post(path, data={"question": "왜 그래?"}, follow_redirects=False)
+    teacher.post(path, data={"question": "왜  그래?"}, follow_redirects=False)
+    assert len(sender.to("나래")) == 1
+
+
+def _goal(teacher, db, sid):
+    teacher.post(
+        f"/subjects/{sid}/goal",
+        data={"mode": "edit", "goal_text": "책 끝내기"},
+        follow_redirects=False,
+    )
+    return db.execute("SELECT MAX(id) AS i FROM subject_goals").rows[0]["i"]
+
+
+def test_goal_achievement_submit_and_review_notify(world, sender, db):
+    teacher, learner, sid = world
+    gid = _goal(teacher, db, sid)
+    url = f"/subjects/{sid}/goals/{gid}/achievement"
+    assert (
+        learner.post(url, data={"body": "다 읽었어요"}, follow_redirects=False).status_code == 303
+    )
+    assert [(p["kind"], p["url"]) for p in sender.to("가온")] == [("to_review", url)]
+    assert sender.to("나래") == []
+    sub = db.execute("SELECT MAX(id) AS i FROM goal_achievement_submissions").rows[0]["i"]
+    base = f"/subjects/{sid}/goals/{gid}/achievements/{sub}"
+    assert teacher.post(f"{base}/approve", follow_redirects=False).status_code == 303
+    assert [(p["kind"], p["url"]) for p in sender.to("나래")] == [("reviewed", url)]
+    assert teacher.post(f"{base}/approve", follow_redirects=False).status_code == 409
+    assert len(sender.to("나래")) == 1
+
+
+def test_goal_redo_notifies_and_failing_sender_keeps_it_ok(world, app, sender, db):
+    teacher, learner, sid = world
+    gid = _goal(teacher, db, sid)
+    url = f"/subjects/{sid}/goals/{gid}/achievement"
+    app.state.push_sender = Recorder(error=RuntimeError("x"))
+    assert learner.post(url, data={"body": "했어요"}, follow_redirects=False).status_code == 303
+    sub = db.execute("SELECT MAX(id) AS i FROM goal_achievement_submissions").rows[0]["i"]
+    r = teacher.post(
+        f"/subjects/{sid}/goals/{gid}/achievements/{sub}/redo",
+        data={"comment": "다시"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    assert len(app.state.push_sender.to("나래")) == 1
+
+
+def test_goal_notifications_without_key_send_nothing(world, app, db):
+    teacher, learner, sid = world
+    app.state.push_sender = None
+    gid = _goal(teacher, db, sid)
+    url = f"/subjects/{sid}/goals/{gid}/achievement"
+    assert learner.post(url, data={"body": "했어요"}, follow_redirects=False).status_code == 303

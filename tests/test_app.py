@@ -57,7 +57,7 @@ def test_failed_migration_returns_503_and_is_retried(settings, fixed_clock, tmp_
 
 def test_db_fixture_is_migrated_and_not_migrated_again(db, app):
     assert db is app.state.db and app.state.migrated is True
-    assert db.execute("SELECT count(*) AS c FROM schema_migrations").rows == [{"c": 9}]
+    assert db.execute("SELECT count(*) AS c FROM schema_migrations").rows == [{"c": 10}]
     assert get_db(Request({"type": "http", "app": app})) is db
 
 

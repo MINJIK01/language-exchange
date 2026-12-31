@@ -1,5 +1,6 @@
 """Setting and changing the final goal of a subject (creator only)."""
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -10,6 +11,7 @@ from app.core.db import Database
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
 from app.goals import achievements, service
+from app.push import notify
 from app.subjects.access import (
     SubjectAccess,
     parse_subject_id,
@@ -21,6 +23,8 @@ from app.tasks import cards, submissions
 from app.tasks.tags import Tag, compute_tag
 
 router = APIRouter()
+
+logger = logging.getLogger(__name__)
 
 Creator = Annotated[SubjectAccess, Depends(writable_subject_creator)]
 
@@ -95,6 +99,17 @@ def set_goal(
 
 Member = Annotated[SubjectAccess, Depends(subject_member)]
 Writable = Annotated[SubjectAccess, Depends(writable_subject_member)]
+
+
+def _notify(request: Request, db: Database, clock: Clock, send, *args) -> None:
+    """Notify after a saved change; with no key, or on any failure, do nothing."""
+    sender = request.app.state.push_sender
+    if sender is None:
+        return
+    try:
+        send(db, clock, request.app.state.translator, sender, *args)
+    except Exception as exc:
+        logger.warning("Notification failed: %s", type(exc).__name__)
 
 
 def _goal_id(access: SubjectAccess, db: Database, raw: str) -> int:
@@ -215,6 +230,7 @@ def achievement_submit(
     except achievements.InvalidLink:
         key = "goals.achievement.error_link"
     else:
+        _notify(request, db, clock, notify.notify_goal_submitted, gid, access.user["id"])
         return RedirectResponse(f"/subjects/{subject_id}/goals/{gid}/achievement", status_code=303)
     return _achievement_page(request, access, db, clock, gid, key, (body, link), status=400)
 
@@ -245,6 +261,7 @@ def _achievement_review(
         )
     except achievements.Stale:
         return _achievement_page(request, access, db, clock, gid, "tasks.review.stale", status=409)
+    _notify(request, db, clock, notify.notify_goal_reviewed, gid, found["user_id"], viewer_id)
     return RedirectResponse(f"/subjects/{subject_id}/goals/{gid}/achievement", status_code=303)
 
 
