@@ -649,6 +649,17 @@ def submit(
     blank: frozenset[int] = frozenset()
     key = ""
     if kind and kind[0]["homework_kind"]:
+        try:
+            own = submissions.find_assignment(
+                db,
+                parsed,
+                int(access.subject["id"]),  # type: ignore[arg-type]
+                int(access.user["id"]),  # type: ignore[arg-type]
+            )
+        except submissions.NotAssigned:
+            raise HTTPException(404) from None
+        if own["status"] not in submissions.SUBMITTABLE:
+            raise HTTPException(409)
         card_form = {}
         for name, value in card_raw.items():
             suffix = name.removeprefix(card_homework.ANSWER_PREFIX)

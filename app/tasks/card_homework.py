@@ -159,9 +159,11 @@ def check_answers(
 def answers_by_submission(db: Database, task_id: int) -> dict[int, list[dict[str, Value]]]:
     """Every answer of the task as front and answer pairs, by submission, in card order."""
     rows = db.execute(
-        "SELECT a.submission_id, a.task_card_id, tc.front, tc.reading, a.body"
+        "SELECT a.submission_id, a.task_card_id, tc.front, tc.reading, a.body,"
+        " (SELECT c.back FROM cards c WHERE c.id = tc.card_id) AS back, t.homework_kind AS kind"
         " FROM task_card_answers a JOIN task_cards tc ON tc.id = a.task_card_id"
-        " WHERE tc.task_id = ? ORDER BY a.submission_id, tc.position",
+        " JOIN tasks t ON t.id = tc.task_id WHERE tc.task_id = ?"
+        " ORDER BY a.submission_id, tc.position",
         (task_id,),
     ).rows
     grouped: dict[int, list[dict[str, Value]]] = {}

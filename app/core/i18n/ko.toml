@@ -696,6 +696,10 @@ tag_sentence = "카드 {count}장 · 문장 쓰기"
 tag_meaning = "카드 {count}장 · 뜻 적기"
 meaning = "뜻"
 sentence = "이 말을 넣어 문장을 써 보세요"
+current_meaning = "카드의 뜻: {meaning}"
+no_meaning = "카드에 뜻이 없어요. 확인하면 이 답이 카드의 뜻이 돼요."
+label_sentence = "문장"
+label_meaning = "뜻"
 submit = "제출"
 
 [tasks.card_homework.title]
