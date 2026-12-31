@@ -554,3 +554,6 @@ reviewed = "{name}已确认"
 comment = "{name}留下了评论"
 deadline = "今天有任务截止"
 body = "{subject} · {title}"
+
+[push.default]
+body = "有新消息"

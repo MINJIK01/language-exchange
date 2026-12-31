@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.auth import join as join_routes
 from app.auth import routes as auth_routes
 from app.auth.session import refresh_session_middleware
-from app.core import health
+from app.core import health, sw
 from app.core.clock import Clock, SystemClock
 from app.core.config import VAPID_SUBJECT, Settings
 from app.core.db import open_database
@@ -54,6 +54,7 @@ def create_app(
 
     app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
     app.include_router(health.router)
+    app.include_router(sw.router)
     # Feature routers are added here with include_router, starting with G1.
     app.include_router(auth_routes.router)
     app.include_router(join_routes.router)

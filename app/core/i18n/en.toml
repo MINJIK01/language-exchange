@@ -554,3 +554,6 @@ reviewed = "{name} reviewed your work"
 comment = "{name} left a comment"
 deadline = "A task is due today"
 body = "{subject} · {title}"
+
+[push.default]
+body = "You have news"
