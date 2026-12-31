@@ -1,6 +1,6 @@
 from app.core.clock import local_today
 from app.subjects import members, service
-from app.subjects.overview import subject_counts
+from app.subjects.overview import list_user_subjects, subject_counts
 from app.tasks.service import ensure_assignments
 from tests.tasks.test_lists import add_task, uid
 
@@ -121,3 +121,27 @@ def test_my_subject_rows_have_no_stripe(login_as, db, fixed_clock):
     login_as("나래")
     _subject(db, fixed_clock, "수학")
     assert "row-stripe" not in c.get("/subjects").text
+
+
+def test_member_count_excludes_left_and_includes_me(login_as, db, fixed_clock):
+    login_as("가온")
+    login_as("나래")
+    shared = _subject(db, fixed_clock, "수학")
+    alone = service.create_subject(db, fixed_clock, uid(db, "가온"), "혼자", "learn", "helper")[
+        "id"
+    ]
+    gone = _subject(db, fixed_clock, "영어")
+    members.leave_subject(db, fixed_clock, gone, uid(db, "나래"))
+    counts = {r["id"]: r["member_count"] for r in list_user_subjects(db, uid(db, "가온"))}
+    assert counts == {shared: 2, alone: 1, gone: 1}
+
+
+def test_list_user_subjects_uses_one_query(login_as, db, fixed_clock):
+    login_as("가온")
+    login_as("나래")
+    for n in range(5):
+        _subject(db, fixed_clock, f"과목{n}")
+    counting = Counting(db)
+    rows = list_user_subjects(counting, uid(db, "가온"))  # type: ignore[arg-type]
+    assert counting.calls == 1 and len(rows) == 5
+    assert [r["id"] for r in rows] == sorted((r["id"] for r in rows), reverse=True)
