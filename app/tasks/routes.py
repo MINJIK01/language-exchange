@@ -519,7 +519,16 @@ def _review(
         return page_400(error=key, status=400)
     except reviews.Stale:
         return page(error="tasks.review.stale", comment="", status=409)
-    _notify(request, db, clock, notify.notify_reviewed, task, found["user_id"], viewer_id)
+    _notify(
+        request,
+        db,
+        clock,
+        notify.notify_reviewed,
+        task,
+        found["user_id"],
+        viewer_id,
+        action == "redo",
+    )
     return RedirectResponse(target, status_code=303)
 
 

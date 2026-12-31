@@ -240,10 +240,54 @@ def test_deadline_goes_to_that_learner_unless_off_or_left(w, learn, tr, sender):
     assert notify.notify_deadline(w.db, w.clock, tr, sender, task, b) == 0
 
 
-def test_deadline_url_is_today(w, learn, tr, sender):
+def test_deadline_url_is_the_today_page(w, learn, tr, sender, app):
     s, t, a, b, task = learn
     notify.notify_deadline(w.db, w.clock, tr, sender, task, a)
-    assert sender.calls[-1][1]["url"] == "/today"
+    url = sender.calls[-1][1]["url"]
+    assert url == "/"
+    from fastapi.testclient import TestClient
+
+    c = TestClient(app, raise_server_exceptions=False)
+    c.post("/login", data={"name": "나래", "password": "password1"})
+    assert c.get(url).status_code == 200
+
+
+def test_redo_text_differs_from_reviewed_in_every_language(w, tr, sender, noon):
+    m = load_messages(MESSAGES_DIR)
+    assert m["ko"]["push.notify.redo"] == "{name}님이 다시 해 달라고 했어요"
+    assert m["zh"]["push.notify.redo"] == "{name}请你重做"
+    assert m["en"]["push.notify.redo"] == "{name} asked you to try again"
+    s = w.subject(w.user("가온"))
+    a = w.user("나래")
+    w.member(s, a, "learner")
+    g = _goal(w, s, 1)
+    notify.notify_goal_reviewed(w.db, noon, tr, sender, g, a, 1, redo=True)
+    assert sender.calls[-1][1]["title"] == "가온님이 다시 해 달라고 했어요"
+    assert sender.calls[-1][1]["kind"] == "redo"
+
+
+def test_question_goes_to_assignees_and_creator_by_the_comment_switch(w, learn):
+    s, t, a, b, task = learn
+    assert notify.recipients_question(w.db, task, t) == [a, b]
+    w.pref_off(a, "comment")
+    assert notify.recipients_question(w.db, task, t) == [b]
+    assert notify.recipients_question(w.db, task, b) == [t]
+
+
+def test_held_lines_keep_who_did_it_and_the_result(db, tr, sender):
+    clock = FixedClock(datetime(2026, 11, 2, 14, 0, tzinfo=UTC))
+    w = World(db, clock)
+    a, t = w.user("나래"), w.user("가온")
+    s = w.subject(t)
+    w.member(s, t, "helper")
+    w.member(s, a, "learner")
+    task = w.task(s, t, [a])
+    notify.notify_reviewed(db, clock, tr, sender, task, a, t, redo=True)
+    notify.notify_task_question(db, clock, tr, sender, task, t)
+    assert [(r["user_id"], r["kind"], r["actor_id"]) for r in pending(w)] == [
+        (a, "redo", t),
+        (a, "question", t),
+    ]
 
 
 def _goal(w, subject, creator):
@@ -284,8 +328,8 @@ def test_goal_notification_held_at_night_keeps_the_goal_id(db, tr, sender):
     ("lang", "title", "body"),
     [
         ("ko", "나래님이 제출했어요", "영어 · 읽기"),
-        ("zh", "나래提交了作业", "영어 · 읽기"),
-        ("en", "나래 turned something in", "영어 · 읽기"),
+        ("zh", "나래提交了", "영어 · 읽기"),
+        ("en", "나래 submitted their work", "영어 · 읽기"),
     ],
 )
 def test_text_is_in_the_receivers_language(w, tr, sender, noon, lang, title, body):
@@ -414,5 +458,36 @@ def test_notify_keys_match_in_all_languages():
     assert keys["ko"] == keys["zh"] == keys["en"]
     assert keys["ko"] >= {
         f"push.notify.{k}"
-        for k in ("new_task", "to_review", "reviewed", "comment", "question", "deadline", "body")
+        for k in (
+            "new_task",
+            "to_review",
+            "reviewed",
+            "redo",
+            "comment",
+            "question",
+            "deadline",
+            "body",
+        )
     }
+
+
+def test_mixed_languages_wait_three_seconds_in_total(w, tr, noon):
+    import time
+
+    from app.push import sender as senders
+
+    class Slow:
+        def send(self, subscription, payload, ttl=86400):
+            time.sleep(10)
+            return 201
+
+    t = w.user("가온")
+    s = w.subject(t)
+    w.member(s, t, "helper")
+    learners = [w.user(f"학생{lang}", lang=lang) for lang in ("ko", "zh", "en")]
+    for u in learners:
+        w.member(s, u, "learner")
+    task = w.task(s, t, learners)
+    started = time.monotonic()
+    notify.notify_task_created(w.db, noon, tr, Slow(), task, t)
+    assert time.monotonic() - started < senders.SEND_TIMEOUT + 1.5

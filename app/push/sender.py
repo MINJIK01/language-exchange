@@ -1,6 +1,7 @@
 """Sending web pushes: a small interface, the pywebpush implementation, and the fan-out."""
 
 import logging
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from typing import Protocol
@@ -79,13 +80,14 @@ def host_of(endpoint: str) -> str:
 def send_all(
     sender: Sender,
     targets: list[tuple[int, Subscription]],
-    payload: str,
+    payload: str | Mapping[int, str],
     timeout: float | None = None,
     ttl: int = DEFAULT_TTL,
 ) -> dict[int, int | None]:
     """Send to every target at once and return {id: status}; None for a failure or a late one.
 
-    Never raises, and never waits longer than the timeout in total.
+    The payload is one text for everyone, or a text for each target id. Never raises, and
+    never waits longer than the timeout in total.
     """
     if not targets:
         return {}
@@ -93,7 +95,10 @@ def send_all(
     executor = ThreadPoolExecutor(max_workers=len(targets))
     try:
         futures = {
-            executor.submit(sender.send, sub, payload, ttl): (key, sub) for key, sub in targets
+            executor.submit(
+                sender.send, sub, payload if isinstance(payload, str) else payload[key], ttl
+            ): (key, sub)
+            for key, sub in targets
         }
         done, _ = wait(futures, timeout=limit)
     finally:

@@ -121,7 +121,20 @@ def test_redo_notifies_submitter(world, sender, db, fixed_clock):
         follow_redirects=False,
     )
     assert r.status_code == 303
-    assert [p["kind"] for p in sender.to("나래")] == ["reviewed"]
+    assert [p["kind"] for p in sender.to("나래")] == ["redo"]
+    assert sender.to("나래")[0]["title"] == "가온님이 다시 해 달라고 했어요"
+
+
+def test_question_follows_the_comment_switch(world, sender, db, fixed_clock):
+    teacher, _, sid = world
+    tid = create_task(db, fixed_clock, uid(db, "나래"), sid, "숙제", "", date(2026, 11, 10))["id"]
+    db.execute(
+        "INSERT INTO push_prefs (user_id, kind, enabled) VALUES (?, 'comment', 0)",
+        (uid(db, "나래"),),
+    )
+    path = f"/subjects/{sid}/tasks/{tid}/question"
+    assert teacher.post(path, data={"question": "왜?"}, follow_redirects=False).status_code == 303
+    assert sender.calls == []
 
 
 def test_comment_notifies_with_anchor(world, sender, db, fixed_clock):
@@ -232,7 +245,9 @@ def test_goal_redo_notifies_and_failing_sender_keeps_it_ok(world, app, sender, d
         follow_redirects=False,
     )
     assert r.status_code == 303
-    assert len(app.state.push_sender.to("나래")) == 1
+    assert [p["title"] for p in app.state.push_sender.to("나래")] == [
+        "가온님이 다시 해 달라고 했어요"
+    ]
 
 
 def test_goal_notifications_without_key_send_nothing(world, app, db):

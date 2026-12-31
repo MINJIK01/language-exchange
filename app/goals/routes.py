@@ -261,7 +261,16 @@ def _achievement_review(
         )
     except achievements.Stale:
         return _achievement_page(request, access, db, clock, gid, "tasks.review.stale", status=409)
-    _notify(request, db, clock, notify.notify_goal_reviewed, gid, found["user_id"], viewer_id)
+    _notify(
+        request,
+        db,
+        clock,
+        notify.notify_goal_reviewed,
+        gid,
+        found["user_id"],
+        viewer_id,
+        action == "redo",
+    )
     return RedirectResponse(f"/subjects/{subject_id}/goals/{gid}/achievement", status_code=303)
 
 
