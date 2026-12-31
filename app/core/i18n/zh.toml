@@ -344,6 +344,7 @@ edit = "修改"
 delete = "删除"
 
 [tasks.nudge]
+mark = "{name}催了你一下"
 aria = "催促{name}"
 button = "催一下"
 once = "今天催了1次"

@@ -14,14 +14,18 @@
 <a class="fab" href="{{ href }}" aria-label="{{ label }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
 {% endmacro %}
 
+{# bell and "{name} nudged you" in bold yellow text #}
+{% macro nudge_mark(name) %}<span class="nudge-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7z"/><path d="M10 20.5h4"/></svg><span>{{ t('tasks.nudge.mark', name=name) }}</span></span>{% endmacro %}
+
 {# tag: app.tasks.tags.Tag (colored, with icon) or plain text (gray tag); chevron: row opens another screen; soft: quiet title; stripe: yellow, red, blue or gray color band at the card's left edge #}
 {# repeat: weekday numbers when the task comes from a repeat; comments: how many comments the task has (shown only when above 0) #}
-{% macro row(href, title, sub=none, tag=none, chevron=false, soft=false, stripe=none, repeat=none, comments=0) %}
+{% macro row(href, title, sub=none, tag=none, chevron=false, soft=false, stripe=none, repeat=none, comments=0, nudger='') %}
 <a class="row{% if stripe %} row-stripe stripe-{{ stripe }}{% endif %}" href="{{ href }}">
-  <span class="row-main"><span class="row-title{% if soft %} row-soft{% endif %}">{{ title }}</span>{% if sub and not repeat and not comments %}<span class="row-sub">{{ sub }}</span>{% elif repeat or comments %}<span class="row-sub">
+  <span class="row-main"><span class="row-title{% if soft %} row-soft{% endif %}">{{ title }}</span>{% if sub and not repeat and not comments and not nudger %}<span class="row-sub">{{ sub }}</span>{% elif repeat or comments or nudger %}<span class="row-sub">
     {%- if sub %}<span class="meta-part">{{ sub }}</span>{% endif %}
     {%- if repeat %}{% if sub %} · {% endif %}<span class="meta-part repeat-mark">{% with days=repeat %}{% include "_repeat_mark.html" %}{% endwith %}</span>{% endif %}
     {%- if comments %}{% if sub or repeat %} · {% endif %}<span class="meta-part">{{ t('tasks.comments.title_count', count=comments) }}</span>{% endif %}
+    {%- if nudger %}{% if sub or repeat or comments %} · {% endif %}{{ nudge_mark(nudger) }}{% endif %}
   </span>{% endif %}</span>
   {%- if tag is string %}<span class="tag tag-gray">{{ tag }}</span>
   {%- elif tag %}{% with tag=tag %}{% include "tasks/_tag.html" %}{% endwith %}{% endif %}
@@ -51,9 +55,9 @@
 {%- set stripe = stripe_of(r['tag']) | trim if striped else '' -%}
 {%- if r['names'] -%}
 {%- set names = t('subjects.board.and_more', names=r['names'], count=r['more']) if r['more'] else r['names'] -%}
-{{ row(r['href'], r['title'], names ~ ' · ' ~ r['subject'], r['tag'], stripe=stripe or none, repeat=r['repeat'], comments=r['comments']) }}
+{{ row(r['href'], r['title'], names ~ ' · ' ~ r['subject'], r['tag'], stripe=stripe or none, repeat=r['repeat'], comments=r['comments'], nudger=r['nudger']) }}
 {%- else -%}
-{{ row(r['href'], r['title'], r['subject'], r['tag'], stripe=stripe or none, repeat=r['repeat'], comments=r['comments']) }}
+{{ row(r['href'], r['title'], r['subject'], r['tag'], stripe=stripe or none, repeat=r['repeat'], comments=r['comments'], nudger=r['nudger']) }}
 {%- endif -%}
 {% endmacro %}
 

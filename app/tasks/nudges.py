@@ -152,3 +152,29 @@ def _why_not(
     if rows[0]["status"] not in NUDGEABLE:
         return NudgeResult.ALREADY_SUBMITTED
     return NudgeResult.LIMIT
+
+
+# The name of whoever nudged the assignment `a` last, while it is open (to do or redo) and the
+# nudge is newer than its last submission; empty when there is none. The name stays even after
+# the sender left the subject.
+NUDGER_SQL = (
+    "(SELECT nu.name FROM task_nudges n JOIN users nu ON nu.id = n.sender_id"
+    " WHERE n.task_id = a.task_id AND n.recipient_id = a.user_id"
+    f" AND a.status IN ({', '.join(repr(s) for s in NUDGEABLE)})"
+    " AND n.created_at > COALESCE((SELECT MAX(ns.created_at) FROM task_submissions ns"
+    " WHERE ns.assignment_id = a.id), '')"
+    " ORDER BY n.created_at DESC, n.id DESC LIMIT 1)"
+)
+
+
+def nudged_by(
+    db: Database, recipient_id: int, subject_id: int | None = None, task_id: int | None = None
+) -> dict[int, str]:
+    """Task id to the name of whoever nudged the recipient last, in one query."""
+    rows = db.execute(
+        f"SELECT a.task_id AS task_id, {NUDGER_SQL} AS name FROM task_assignments a"
+        " JOIN tasks t ON t.id = a.task_id"
+        " WHERE a.user_id = ? AND (? IS NULL OR t.subject_id = ?) AND (? IS NULL OR t.id = ?)",
+        (recipient_id, subject_id, subject_id, task_id, task_id),
+    ).rows
+    return {int(r["task_id"]): str(r["name"]) for r in rows if r["name"]}  # type: ignore[arg-type]

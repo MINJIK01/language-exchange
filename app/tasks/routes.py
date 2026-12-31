@@ -31,6 +31,7 @@ from app.tasks import (
     service,
     submissions,
 )
+from app.tasks.nudges import nudged_by
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import compute_tag, late_days
 
@@ -422,6 +423,7 @@ def _detail_page(
             "question": task["question"],
             "asker": task["asker_name"] or task["creator_name"],
             "open": bool(form[0] or form[1]),
+            "nudger": nudged_by(db, viewer_id, task_id=task_id).get(task_id, ""),
         }
     path = _task_path(access, task_id)
     target = _safe_next(next_url, access, task_id)

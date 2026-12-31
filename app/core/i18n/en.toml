@@ -344,6 +344,7 @@ edit = "Edit"
 delete = "Delete"
 
 [tasks.nudge]
+mark = "{name} nudged you"
 aria = "Nudge {name}"
 button = "Nudge"
 once = "Nudged once today"

@@ -344,6 +344,7 @@ edit = "고치기"
 delete = "지우기"
 
 [tasks.nudge]
+mark = "{name}님이 재촉했어요"
 aria = "{name}님 재촉하기"
 button = "재촉하기"
 once = "오늘 1번 재촉함"

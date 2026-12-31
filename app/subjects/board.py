@@ -1,6 +1,6 @@
 """The task groups of the subject screen, built for one viewer."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from math import ceil
 
@@ -8,6 +8,7 @@ from app.core.db import Database
 from app.subjects.access import SubjectAccess
 from app.tasks import buckets
 from app.tasks.buckets import Person, RowInfo, TaskView
+from app.tasks.nudges import nudged_by
 from app.tasks.recurrence_dates import parse_weekdays
 from app.tasks.service import VISIBLE_ASSIGNMENT
 from app.tasks.tags import Tag
@@ -32,6 +33,7 @@ class Board:
     expanded: bool = False
     has_more: bool = False
     open_count: int = 0
+    nudges: dict[int, str] = field(default_factory=dict)
 
 
 def parse_page(raw: str) -> int:
@@ -102,6 +104,7 @@ def build_board(
     """
     views, titles, repeats, counts = _views(db, access)
     grouped = buckets.group_tasks(views, today)
+    nudges = nudged_by(db, int(access.user["id"]), int(access.subject["id"]))  # type: ignore[arg-type]
     expanded = more or page > 1
     last = today + timedelta(days=AHEAD_DAYS)
     groups = []
@@ -131,6 +134,7 @@ def build_board(
             False,
             bool(hidden) or len(done) > RECENT_DONE,
             open_count,
+            nudges,
         )
     page = min(page, max(1, ceil(len(done) / PAGE_SIZE)))
     start = (page - 1) * PAGE_SIZE
@@ -145,6 +149,7 @@ def build_board(
         counts,
         True,
         open_count=open_count,
+        nudges=nudges,
     )
 
 
