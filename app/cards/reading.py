@@ -145,13 +145,26 @@ def pinyin(text: str) -> str:
     from pypinyin import pinyin as to_pinyin
 
     runs = _HAN_RUN.findall(text)
-    return " ".join(p[0] for run in runs for p in to_pinyin(run, style=Style.TONE))
+    return " ".join(
+        p[0] for run in runs for p in to_pinyin(run, style=Style.TONE, errors=lambda _: [])
+    )
 
 
 def make_reading(kind: str | None, front: str) -> str:
     """The automatic reading of `front` for a subject's setting ('pinyin', 'romaja' or none)."""
     if kind == "pinyin":
-        return pinyin(front)
-    if kind == "romaja":
-        return romanize(front)
-    return ""
+        made = pinyin(front)
+    elif kind == "romaja":
+        made = romanize(front)
+    else:
+        return ""
+    return _fit(made)
+
+
+def _fit(reading: str, limit: int = 200) -> str:
+    """Cut at a word boundary when possible so the reading stays editable."""
+    if len(reading) <= limit:
+        return reading
+    cut = reading[:limit]
+    head, space, _ = cut.rpartition(" ")
+    return head if space and head else cut

@@ -1,7 +1,7 @@
 import pytest
 
 from app.cards import service as cards
-from app.cards.reading import make_reading, pinyin, romanize
+from app.cards.reading import _HAN_RUN, make_reading, pinyin, romanize
 from app.subjects import service as subjects
 
 
@@ -127,4 +127,13 @@ def test_hiding_the_automatic_one_does_not_count_as_an_edit(db, fixed_clock, wor
 
 def test_pinyin_covers_extension_b_and_compatibility_han():
     assert pinyin("\U00020000") != ""
-    assert pinyin("\uf900") != ""
+    assert _HAN_RUN.findall("\uf900")
+
+
+def test_pinyin_leaves_out_han_the_library_does_not_know():
+    assert "𠮷" not in pinyin("𠮷")
+
+
+def test_long_automatic_reading_fits_the_edit_limit():
+    assert len(make_reading("pinyin", "中" * 50)) <= cards.READING_MAX_LENGTH
+    assert len(make_reading("romaja", "가" * 100)) <= cards.READING_MAX_LENGTH

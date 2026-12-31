@@ -94,7 +94,7 @@ def test_card_text_is_in_every_language():
     m = load_messages(MESSAGES_DIR)
     keys = [k for k in m["ko"] if k.startswith("push.card.") or k.startswith("push.kind.")]
     keys += [k for k in m["ko"] if k.startswith(("push.result.", "push.hint."))]
-    assert len(keys) == 7 + 6 + 7 + 2
+    assert len(keys) == 7 + 7 + 7 + 2
     for lang in ("zh", "en"):
         assert all(k in m[lang] for k in keys)
 
@@ -122,3 +122,19 @@ def test_today_hint_only_with_key(keyed, plain):
     assert "<svg" in html.split("data-push-hint-close")[1]
     other = plain.get("/").text
     assert "data-push" not in other and "push.js" not in other
+
+
+def test_card_switch_shows_only_for_people_in_a_card_subject(keyed, keyed_app, fixed_clock):
+    from app.subjects import service as subjects
+
+    db = keyed_app.state.db
+    uid = db.execute("SELECT id FROM users WHERE name = '가온'").rows[0]["id"]
+    assert 'data-push-kind="card"' not in keyed.get("/me").text
+    subject = subjects.create_subject(db, fixed_clock, uid, "중국어", "learn", "helper")
+    assert 'data-push-kind="card"' not in keyed.get("/me").text
+    db.execute("UPDATE subjects SET cards_enabled = 1 WHERE id = ?", (subject["id"],))
+    html = keyed.get("/me").text
+    assert re.findall(r'data-push-kind="(\w+)"', html)[-1] == "card"
+    assert ">카드<" in html
+    db.execute("UPDATE subjects SET archived_at = 'x' WHERE id = ?", (subject["id"],))
+    assert 'data-push-kind="card"' not in keyed.get("/me").text

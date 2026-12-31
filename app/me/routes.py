@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.auth.service import InvalidPassword
 from app.auth.session import current_user, set_session_cookie
+from app.cards import service as cards_service
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.db import Database, Value
@@ -53,7 +54,11 @@ def _push(
     card = push_card(request, settings, db, user_id)
     if card is None:
         return None
-    return {**card, "prefs": push_service.prefs(db, user_id)}
+    prefs = push_service.prefs(db, user_id)
+    # The card switch is for people in a subject that uses cards.
+    if not cards_service.uses_cards(db, user_id):
+        del prefs["card"]
+    return {**card, "prefs": prefs}
 
 
 def _password_error(request: Request, user: dict[str, Value], error: str) -> HTMLResponse:

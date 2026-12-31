@@ -586,6 +586,8 @@ comment = "{name}님이 댓글을 남겼어요"
 question = "{name}님이 질문을 붙였어요"
 deadline = "오늘까지 할 일이 있어요"
 nudge = "{name}님이 재촉했어요"
+card_ask = "{name}님이 설명을 부탁했어요"
+card_explained = "{name}님이 설명을 남겼어요"
 body = "{subject} · {title}"
 
 [push.jobs]
@@ -612,6 +614,7 @@ reviewed = "확인 결과"
 comment = "댓글과 질문"
 deadline = "마감 알림"
 nudge = "재촉"
+card = "카드"
 
 [push.result]
 slow = "잠시만요…"
