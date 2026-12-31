@@ -542,3 +542,7 @@ next = "Next"
 
 [subjects.members_tab]
 me = "Me"
+
+[push.test]
+title = "Study reminder test"
+body = "The notification arrived."

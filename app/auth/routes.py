@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -10,6 +11,9 @@ from app.core.config import Settings
 from app.core.db import Database, Value
 from app.core.deps import get_clock, get_db, get_settings
 from app.core.templating import render
+from app.push import service as push_service
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -55,7 +59,19 @@ def login(
 
 
 @router.post("/logout")
-def logout() -> Response:
+def logout(
+    request: Request,
+    db: Annotated[Database, Depends(get_db)],
+    user: Annotated[dict[str, Value] | None, Depends(optional_user)],
+) -> Response:
+    cookie = request.cookies.get(push_service.COOKIE_NAME)
+    if user is not None:
+        # A failure here must not keep the user signed in.
+        try:
+            push_service.unregister_this_device(db, int(user["id"]), cookie)  # type: ignore[arg-type]
+        except Exception:
+            logger.warning("Could not delete the push registration on logout")
     response = RedirectResponse("/login", status_code=303)
     clear_session_cookie(response)
+    response.delete_cookie(push_service.COOKIE_NAME, path="/")
     return response

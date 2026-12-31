@@ -12,6 +12,7 @@ from app.core.deps import get_clock, get_db, get_settings
 from app.core.i18n import LANGS
 from app.core.templating import render
 from app.me import service, timezones
+from app.push import service as push_service
 
 router = APIRouter()
 
@@ -90,8 +91,16 @@ def change_password(
     current_password: Annotated[str, Form()] = "",
     new_password: Annotated[str, Form()] = "",
 ) -> Response:
+    cookie = request.cookies.get(push_service.COOKIE_NAME)
     try:
-        updated = service.change_password(db, clock, user, current_password, new_password)
+        updated = service.change_password(
+            db,
+            clock,
+            user,
+            current_password,
+            new_password,
+            push_service.device_hash(cookie) if cookie else None,
+        )
     except service.WrongPassword:
         return _password_error(request, user, "me.password.wrong")
     except InvalidPassword:
