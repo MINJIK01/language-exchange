@@ -46,6 +46,10 @@ body.has-nav main {
   padding-bottom: calc(var(--nav-height) + 1rem);
 }
 
+body.has-nav.has-fab main {
+  padding-bottom: calc(var(--nav-height) + 88px);
+}
+
 main {
   max-width: 640px;
   margin: 0 auto;
@@ -501,25 +505,38 @@ form .btn-danger {
   line-height: 20px;
 }
 
-.group-title.has-action {
-  margin-top: 12px;
-}
-
-.group-title .group-action {
-  margin-left: auto;
-}
-
-.title-row {
+.fab {
+  position: fixed;
+  bottom: calc(var(--nav-height) + 16px);
+  right: max(16px, calc((100vw - 640px) / 2 + 16px));
+  z-index: 5;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--on-green);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.22);
 }
 
-.title-row h1 {
-  min-width: 0;
-  margin-bottom: 0;
+.fab:active {
+  filter: brightness(0.8);
+}
+
+.fab:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.fab svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }
 
 .group-title .count {

@@ -3,10 +3,15 @@
 <a class="pill" href="{{ href }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>{{ label }}</span></a>
 {% endmacro %}
 
-{# count: none leaves the number out; add_href/add_label: optional create button at the right end of the title #}
-{% macro group(title, count, add_href=none, add_label=none) %}
-<h2 class="group-title{% if add_href %} has-action{% endif %}">{{ title }}{% if count is not none %}<span class="count">{{ count }}</span>{% endif %}{% if add_href %}<span class="group-action">{{ add_button(add_href, add_label) }}</span>{% endif %}</h2>
+{# count: none leaves the number out #}
+{% macro group(title, count) %}
+<h2 class="group-title">{{ title }}{% if count is not none %}<span class="count">{{ count }}</span>{% endif %}</h2>
 {{ caller() }}
+{% endmacro %}
+
+{# round add button fixed at the bottom right; put it right after the title and give main the has-fab class #}
+{% macro fab(href, label) %}
+<a class="fab" href="{{ href }}" aria-label="{{ label }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
 {% endmacro %}
 
 {# tag: app.tasks.tags.Tag (colored, with icon) or plain text (gray tag); chevron: row opens another screen; soft: quiet title; stripe: yellow, red, blue or gray color band at the card's left edge #}
