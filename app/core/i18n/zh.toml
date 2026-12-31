@@ -586,6 +586,8 @@ comment = "{name}给你留言了"
 question = "{name}添加了问题"
 deadline = "今天有任务截止"
 nudge = "{name}催了你一下"
+card_ask = "{name}请你解释一下"
+card_explained = "{name}留下了解释"
 body = "{subject} · {title}"
 
 [push.jobs]
@@ -612,6 +614,7 @@ reviewed = "确认结果"
 comment = "评论和提问"
 deadline = "截止提醒"
 nudge = "催促"
+card = "卡片"
 
 [push.result]
 slow = "请稍等…"

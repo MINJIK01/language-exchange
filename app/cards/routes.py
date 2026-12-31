@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 from urllib.parse import quote
 
@@ -9,8 +10,11 @@ from app.core.clock import Clock
 from app.core.db import Database
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
+from app.push import notify
 from app.subjects.access import SubjectAccess, parse_subject_id, subject_member
 from app.tasks.times import local_date
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -25,6 +29,17 @@ ERROR_KEYS = {
     "reading": "cards.error.reading",
 }
 SAVED_KEYS = {"filled": "cards.saved.filled", "edited": "cards.saved.edited"}
+
+
+def _notify(request: Request, db: Database, clock: Clock, send, *args) -> None:
+    """Notify after a saved change; with no key, or on any failure, do nothing."""
+    sender = request.app.state.push_sender
+    if sender is None:
+        return
+    try:
+        send(db, clock, request.app.state.translator, sender, *args)
+    except Exception as exc:
+        logger.warning("Notification failed: %s", type(exc).__name__)
 
 
 def card_subject(
@@ -110,6 +125,8 @@ def create(
         return _new_page(request, access, values, ERROR_KEYS[e.field], status=400)
     if not result.created:
         return _new_page(request, access, values, existing_id=result.card_id)
+    if result.created and not service.validate_back(back):
+        _notify(request, db, clock, notify.notify_card_asked, result.card_id, _uid(access))
     base = f"/subjects/{_sid(access)}"
     if more:
         return RedirectResponse(
@@ -214,6 +231,8 @@ def fill(
     if filled is None:
         current = _find(db, access, card_id)
         return _card_page(request, access, db, current, values=values, taken=True)
+    if card["created_by"] != _uid(access):
+        _notify(request, db, clock, notify.notify_card_explained, int(card["id"]), _uid(access))  # type: ignore[arg-type]
     return RedirectResponse(f"/subjects/{_sid(access)}/cards/{card['id']}?saved=filled", 303)
 
 

@@ -172,17 +172,28 @@ def _kept(db: Database, user_id: int, rows: list[dict[str, Value]]) -> list[dict
         "SELECT id FROM task_comments WHERE id IN ({marks})",
         sorted({int(r["comment_id"]) for r in rows if r["comment_id"] is not None}),  # type: ignore[arg-type]
     )
-    return [
-        r
-        for r in rows
-        if (
-            r["goal_id"] is not None
-            and int(r["goal_id"]) in live_goals  # type: ignore[arg-type]
-            or r["task_id"] is not None
-            and int(r["task_id"]) in live_tasks  # type: ignore[arg-type]
-        )
-        and (r["comment_id"] is None or int(r["comment_id"]) in live_comments)  # type: ignore[arg-type]
-    ]
+    card_ids = sorted({int(r["card_id"]) for r in rows if r["card_id"] is not None})  # type: ignore[arg-type]
+    live_cards = _live(
+        db,
+        "SELECT c.id FROM cards c JOIN subjects s ON s.id = c.subject_id"
+        " WHERE c.id IN ({marks}) AND s.cards_enabled = 1" + member,
+        card_ids,
+        user_id,
+    )
+    empty_cards = _live(db, "SELECT id FROM cards WHERE id IN ({marks}) AND back = ''", card_ids)
+
+    def alive(r: dict[str, Value]) -> bool:
+        if r["card_id"] is not None:
+            card_id = int(r["card_id"])  # type: ignore[arg-type]
+            # An ask is moot once someone has filled the card.
+            return card_id in live_cards and (r["kind"] != "card_ask" or card_id in empty_cards)
+        if r["comment_id"] is not None and int(r["comment_id"]) not in live_comments:  # type: ignore[arg-type]
+            return False
+        if r["goal_id"] is not None:
+            return int(r["goal_id"]) in live_goals  # type: ignore[arg-type]
+        return r["task_id"] is not None and int(r["task_id"]) in live_tasks  # type: ignore[arg-type]
+
+    return [r for r in rows if alive(r)]
 
 
 def _send_pending(
@@ -214,7 +225,7 @@ def _send_pending(
         # Taking the rows is what claims them: only the call that deletes them sends.
         rows = db.execute(
             "DELETE FROM push_pending WHERE user_id = ?"
-            " RETURNING kind, subject_id, task_id, comment_id, goal_id, actor_id",
+            " RETURNING kind, subject_id, task_id, comment_id, goal_id, card_id, actor_id",
             (uid,),
         ).rows
         items = _kept(db, uid, rows)
@@ -224,7 +235,9 @@ def _send_pending(
         lang = str(person["lang"])
         if len(items) == 1:
             item = items[0]
-            if item["goal_id"] is not None:
+            if item["card_id"] is not None:
+                task = notify._card(db, int(item["card_id"]))  # type: ignore[arg-type]
+            elif item["goal_id"] is not None:
                 task = notify._goal(db, int(item["goal_id"]))  # type: ignore[arg-type]
             else:
                 task = notify._task(db, int(item["task_id"]))  # type: ignore[arg-type]
