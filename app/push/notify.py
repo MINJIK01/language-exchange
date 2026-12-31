@@ -66,17 +66,16 @@ def recipients_task_created(db: Database, task_id: int, actor_id: int) -> list[i
 
 
 def recipients_submitted(db: Database, task_id: int, actor_id: int) -> list[int]:
-    """Teachers of a learn subject; every other participant of a together one."""
+    """Teachers or supervisors of a learn or solo subject; every participant of a together one."""
     task = _task(db, task_id)
     if task is None:
         return []
     subject_id = int(task["subject_id"])  # type: ignore[arg-type]
-    if task["kind"] == "together":
-        found = _members(db, subject_id)
-    elif task["kind"] == "learn":
-        found = _members(db, subject_id, "helper")
-    else:
-        found = set()
+    found = (
+        _members(db, subject_id)
+        if task["kind"] == "together"
+        else _members(db, subject_id, "helper")
+    )
     return _finish(db, task, found, actor_id, "to_review")
 
 
@@ -150,6 +149,7 @@ def _deliver(
     if task is None:
         return 0
     handled = 0
+    by_payload: dict[str, list[dict]] = {}
     for user_id in user_ids:
         rows = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).rows
         devices = db.execute("SELECT * FROM push_devices WHERE user_id = ?", (user_id,)).rows
@@ -165,7 +165,9 @@ def _deliver(
             )
         else:
             payload = _payload(db, translator, user, kind, task, actor_id)
-            service.deliver(db, sender, devices, payload)
+            by_payload.setdefault(payload, []).extend(devices)
+    for payload, devices in by_payload.items():
+        service.deliver(db, sender, devices, payload)
     return handled
 
 

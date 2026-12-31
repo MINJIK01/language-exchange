@@ -175,6 +175,15 @@ def test_solo_submission_notifies_nobody(w):
     assert notify.recipients_submitted(w.db, w.task(s, x, [x]), x) == []
 
 
+def test_solo_submission_goes_to_the_helper(w):
+    x = w.user("가온")
+    h = w.user("나래")
+    s = w.subject(x, "solo")
+    w.member(s, x, "learner")
+    w.member(s, h, "helper")
+    assert notify.recipients_submitted(w.db, w.task(s, x, [x]), x) == [h]
+
+
 def test_reviewed_goes_to_the_learner_only(w, learn):
     s, t, a, b, task = learn
     assert notify.recipients_reviewed(w.db, task, a, t) == [a]
