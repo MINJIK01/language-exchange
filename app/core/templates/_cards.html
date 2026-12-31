@@ -15,7 +15,7 @@
 {% endmacro %}
 
 {# bell and "{name} nudged you" in bold yellow text #}
-{% macro nudge_mark(name) %}<span class="nudge-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span>{{ t('tasks.nudge.mark', name=name) }}</span></span>{% endmacro %}
+{% macro nudge_mark(name) %}<span class="nudge-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7z"/><path d="M10 20.5h4"/></svg><span>{{ t('tasks.nudge.mark', name=name) }}</span></span>{% endmacro %}
 
 {# tag: app.tasks.tags.Tag (colored, with icon) or plain text (gray tag); chevron: row opens another screen; soft: quiet title; stripe: yellow, red, blue or gray color band at the card's left edge #}
 {# repeat: weekday numbers when the task comes from a repeat; comments: how many comments the task has (shown only when above 0) #}

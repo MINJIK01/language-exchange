@@ -770,7 +770,7 @@ body.card-page h1 {
   font-size: 23px;
 }
 
-.card:has(> .row, > details.fold:not(.field), > form > .row-button):not(:has(> .comment)) {
+.card:has(> .row, > details.fold:not(.field), > form > .row-button):not(:has(> .comment, > .card-title:first-child)) {
   padding-top: 3px;
   padding-bottom: 3px;
 }
@@ -781,6 +781,10 @@ body.card-page h1 {
   justify-content: space-between;
   gap: 8px;
   min-height: 44px;
+}
+
+.card.card:has(> .card-title:first-child) {
+  padding-top: 14px;
 }
 
 .card-title {
@@ -1603,6 +1607,48 @@ form:has(input[name="repeat"]:checked) .range-part,
 
 .subject-tag:empty {
   display: none;
+}
+
+/* 재촉하기 줄 */
+.nudge-row {
+  align-items: flex-start;
+  padding: 0;
+}
+
+.nudge-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.nudge-head {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 6px 0;
+}
+
+.nudge-row .row-title,
+.nudge-row .row-sub {
+  overflow-wrap: anywhere;
+}
+
+.nudge-side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  margin: 0;
+}
+
+button.pill {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.nudge-later {
+  color: var(--soft);
+  font-size: 13px;
 }
 
 .nudge-mark {

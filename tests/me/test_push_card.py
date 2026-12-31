@@ -41,15 +41,15 @@ def plain(login_as):
     return login_as("나래")
 
 
-def test_card_has_five_switches_when_key_exists(keyed):
+def test_card_has_six_switches_when_key_exists(keyed):
     html = keyed.get("/me").text
     assert 'data-push=""' in html and 'data-push-key="' in html
     assert re.search(r'<section class="card push-card"[^>]* hidden', html)
     assert 'data-push-registered="0"' in html
     kinds = re.findall(r'data-push-kind="(\w+)"', html)
-    assert kinds == ["new_task", "to_review", "reviewed", "comment", "deadline"]
-    assert html.count(" checked>") == 5
-    for label in ("새 할 일", "확인해 줄 것", "확인 결과", "댓글과 질문", "마감 알림"):
+    assert kinds == ["new_task", "to_review", "reviewed", "comment", "deadline", "nudge"]
+    assert html.count(" checked>") == 6
+    for label in ("새 할 일", "확인해 줄 것", "확인 결과", "댓글과 질문", "마감 알림", "재촉"):
         assert label in html
     assert "data-push-enable" in html and "data-push-test" in html and "data-push-disable" in html
     assert "/static/push.js" in html
@@ -84,7 +84,7 @@ def test_saved_switch_is_off_and_registered_flag(keyed_app, keyed, fixed_clock):
     keyed.cookies.set(push_service.COOKIE_NAME, cookie)
     html = keyed.get("/me").text
     assert 'data-push-registered="1"' in html
-    assert html.count(" checked>") == 4
+    assert html.count(" checked>") == 5
     assert re.search(r'data-push-kind="comment">', html)
 
 
@@ -94,7 +94,7 @@ def test_card_text_is_in_every_language():
     m = load_messages(MESSAGES_DIR)
     keys = [k for k in m["ko"] if k.startswith("push.card.") or k.startswith("push.kind.")]
     keys += [k for k in m["ko"] if k.startswith(("push.result.", "push.hint."))]
-    assert len(keys) == 7 + 5 + 7 + 2
+    assert len(keys) == 7 + 6 + 7 + 2
     for lang in ("zh", "en"):
         assert all(k in m[lang] for k in keys)
 

@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 COOKIE_NAME = "device_key"
 MAX_DEVICES = 10
-KINDS = ("new_task", "to_review", "reviewed", "comment", "deadline")
+KINDS = ("new_task", "to_review", "reviewed", "comment", "deadline", "nudge")
 DEFAULT_TTL = 86400
 TEST_TTL = 60
 TEST_LIMIT = 5

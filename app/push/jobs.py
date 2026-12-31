@@ -13,6 +13,7 @@ from app.core.db import Database, Value
 from app.core.i18n import Translator
 from app.push import notify, service
 from app.push.sender import Sender
+from app.tasks.nudges import NUDGEABLE
 from app.tasks.service import VISIBLE_ASSIGNMENT
 
 logger = logging.getLogger(__name__)
@@ -136,6 +137,18 @@ def _kept(db: Database, user_id: int, rows: list[dict[str, Value]]) -> list[dict
         ).rows
     }
     rows = [r for r in rows if notify.SWITCH.get(str(r["kind"]), str(r["kind"])) not in off]
+    # A nudge is moot once the person has submitted since.
+    marks = ", ".join("?" * len(NUDGEABLE))
+    nudged = sorted({int(r["task_id"]) for r in rows if r["kind"] == "nudge"})  # type: ignore[arg-type]
+    still_open = _live(
+        db,
+        "SELECT a.task_id AS id FROM task_assignments a"
+        f" WHERE a.task_id IN ({{marks}}) AND a.user_id = ? AND a.status IN ({marks})",
+        nudged,
+        user_id,
+        *NUDGEABLE,
+    )
+    rows = [r for r in rows if r["kind"] != "nudge" or int(r["task_id"]) in still_open]  # type: ignore[arg-type]
     member = (
         " AND s.archived_at IS NULL AND EXISTS (SELECT 1 FROM subject_members m"
         " WHERE m.subject_id = s.id AND m.user_id = ? AND m.left_at IS NULL)"

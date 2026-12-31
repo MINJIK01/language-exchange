@@ -23,6 +23,7 @@ from app.tasks import (
     cards,
     comments,
     manage,
+    nudges,
     ranges,
     recurrence,
     recurrence_manage,
@@ -47,7 +48,13 @@ SAVED_KEYS = {
     "created": "tasks.saved.created",
     "submitted": "tasks.saved.submitted",
     "edited": "tasks.saved.edited",
+    "nudged": "tasks.saved.nudged",
+    "nudged_night": "tasks.saved.nudged_night",
+    "nudge_limit": "tasks.saved.nudge_limit",
+    "nudge_done": "tasks.saved.nudge_done",
 }
+# These two carry who was nudged as `-<user id>` after the key.
+NUDGE_NAMED = ("nudged", "nudged_night")
 
 
 def _notify(request: Request, db: Database, clock: Clock, send, *args) -> None:
@@ -319,6 +326,19 @@ def _safe_next(raw: str | None, access: SubjectAccess, task_id: int) -> str:
     return raw if raw in ("/", task_path) else task_path
 
 
+def _saved_notice(
+    saved: str | None, people: list[cards.Person]
+) -> tuple[str | None, dict[str, str]]:
+    """The notice key for `?saved=`, with the nudged person's name when the key has one."""
+    key, _, who = (saved or "").partition("-")
+    if key not in SAVED_KEYS:
+        return None, {}
+    if key not in NUDGE_NAMED:
+        return (key, {}) if not who else (None, {})
+    person = next((p for p in people if who.isdigit() and p.user_id == int(who)), None)
+    return (key, {"name": person.name}) if person else (None, {})
+
+
 def _detail_page(
     request: Request,
     access: SubjectAccess,
@@ -356,6 +376,8 @@ def _detail_page(
         f" WHERE a.task_id = ? AND {VISIBLE_ASSIGNMENT} ORDER BY a.id",
         (task_id,),
     ).rows
+    can_nudge = nudges.nudgeable_user_ids(db, viewer_id, subject_id, task_id)
+    nudged = nudges.nudged_today(db, clock, subject_id, can_nudge)
     people = []
     for a in assignments:
         first = a["first_submitted_on"]
@@ -367,8 +389,13 @@ def _detail_page(
                 state,
                 compute_tag(state, due, today, mine=a["user_id"] == viewer_id),
                 late_days(due, date.fromisoformat(str(first))) if first else 0,
+                int(a["user_id"]) in can_nudge,  # type: ignore[arg-type]
+                nudged.get(int(a["user_id"]), 0) >= nudges.DAILY_LIMIT,  # type: ignore[arg-type]
+                nudged.get(int(a["user_id"]), 0),  # type: ignore[arg-type]
+                f"{_task_path(access, task_id)}/nudge/{a['user_id']}",
             )
         )
+    saved_key, saved_params = _saved_notice(saved, people)
     others = db.execute(
         "SELECT COUNT(*) AS n FROM subject_members WHERE subject_id = ? AND user_id != ?"
         " AND left_at IS NULL",
@@ -458,8 +485,9 @@ def _detail_page(
             mine,
             me.status if me else None,
         ),
-        "saved": saved if saved in SAVED_KEYS else None,
+        "saved": saved_key,
         "saved_keys": SAVED_KEYS,
+        "saved_params": saved_params,
         "error": error,
         "no_other_members": not others,
         "next_url": target,
@@ -602,6 +630,30 @@ def submit(
     return _detail_page(
         request, access, db, clock, parsed, error=key, form=(body, link), status=400
     )
+
+
+@router.post("/subjects/{subject_id}/tasks/{task_id}/nudge/{user_id}")
+def nudge(
+    request: Request, task_id: str, user_id: str, access: Member, db: Db, clock: Clk
+) -> Response:
+    task = parse_subject_id(task_id)
+    recipient = parse_subject_id(user_id)
+    if task is None or recipient is None:
+        raise HTTPException(404)
+    sender_id = int(access.user["id"])  # type: ignore[arg-type]
+    result = nudges.nudge(db, clock, sender_id, int(access.subject["id"]), task, recipient)  # type: ignore[arg-type]
+    if result.result is nudges.NudgeResult.NOT_FOUND:
+        raise HTTPException(404)
+    saved = {
+        nudges.NudgeResult.LIMIT: "nudge_limit",
+        nudges.NudgeResult.ALREADY_SUBMITTED: "nudge_done",
+    }.get(result.result)
+    if saved is None:
+        _notify(request, db, clock, notify.notify_nudged, task, recipient, sender_id)
+        zone = db.execute("SELECT timezone FROM users WHERE id = ?", (recipient,)).rows[0]
+        night = notify.is_night(clock, str(zone["timezone"]))
+        saved = f"{'nudged_night' if night else 'nudged'}-{recipient}"
+    return RedirectResponse(f"{_task_path(access, task)}?saved={saved}", status_code=303)
 
 
 def _comments_url(access: SubjectAccess, task_id: int) -> str:

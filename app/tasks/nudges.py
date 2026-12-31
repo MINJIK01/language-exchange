@@ -6,6 +6,7 @@ from enum import Enum
 from app.core.clock import Clock, local_today
 from app.core.db import Database
 from app.push.notify import checker_ids
+from app.tasks.service import VISIBLE_ASSIGNMENT
 
 DAILY_LIMIT = 2
 NUDGEABLE = ("todo", "redo")
@@ -40,11 +41,37 @@ def nudgeable_user_ids(db: Database, sender_id: int, subject_id: int, task_id: i
         "SELECT a.user_id FROM task_assignments a JOIN tasks t ON t.id = a.task_id"
         " JOIN subject_members m ON m.subject_id = t.subject_id AND m.user_id = a.user_id"
         " AND m.left_at IS NULL"
-        " WHERE t.id = ? AND t.subject_id = ? AND a.user_id != ?"
+        f" WHERE t.id = ? AND t.subject_id = ? AND a.user_id != ? AND {VISIBLE_ASSIGNMENT}"
         f" AND a.status IN ({', '.join('?' * len(NUDGEABLE))})",
         (task_id, subject_id, sender_id, *NUDGEABLE),
     ).rows
     return {int(r["user_id"]) for r in rows}  # type: ignore[arg-type]
+
+
+def nudged_today(
+    db: Database, clock: Clock, subject_id: int, recipient_ids: set[int]
+) -> dict[int, int]:
+    """How many nudges each recipient got today (their own day) in this subject."""
+    if not recipient_ids:
+        return {}
+    marks = ", ".join("?" * len(recipient_ids))
+    ids = tuple(sorted(recipient_ids))
+    zones = {
+        int(r["id"]): str(r["timezone"])  # type: ignore[arg-type]
+        for r in db.execute(f"SELECT id, timezone FROM users WHERE id IN ({marks})", ids).rows
+    }
+    counts = {
+        (int(r["recipient_id"]), str(r["local_date"])): int(r["n"])  # type: ignore[arg-type]
+        for r in db.execute(
+            "SELECT recipient_id, local_date, COUNT(*) AS n FROM task_nudges"
+            f" WHERE subject_id = ? AND recipient_id IN ({marks})"
+            " GROUP BY recipient_id, local_date",
+            (subject_id, *ids),
+        ).rows
+    }
+    return {
+        uid: counts.get((uid, local_today(clock, tz).isoformat()), 0) for uid, tz in zones.items()
+    }
 
 
 def nudge(
@@ -64,6 +91,7 @@ def nudge(
     if not users:
         return Nudge(NudgeResult.NOT_FOUND)
     day = local_today(clock, str(users[0]["timezone"])).isoformat()
+    # The sender condition (the EXISTS below) is the same rule as notify.checker_ids: change both.
     rows = db.execute(
         "INSERT INTO task_nudges"
         " (subject_id, task_id, sender_id, recipient_id, local_date, created_at)"
@@ -73,6 +101,7 @@ def nudge(
         " JOIN subject_members rm ON rm.subject_id = t.subject_id AND rm.user_id = a.user_id"
         " AND rm.left_at IS NULL"
         " WHERE t.id = ? AND t.subject_id = ? AND s.archived_at IS NULL AND a.user_id != ?"
+        f" AND {VISIBLE_ASSIGNMENT}"
         f" AND a.status IN ({', '.join('?' * len(NUDGEABLE))})"
         " AND EXISTS (SELECT 1 FROM subject_members sm WHERE sm.subject_id = t.subject_id"
         " AND sm.user_id = ? AND sm.left_at IS NULL AND ("
@@ -115,7 +144,7 @@ def _why_not(
         "SELECT a.status FROM task_assignments a JOIN tasks t ON t.id = a.task_id"
         " JOIN subject_members m ON m.subject_id = t.subject_id AND m.user_id = a.user_id"
         " AND m.left_at IS NULL"
-        " WHERE t.id = ? AND t.subject_id = ? AND a.user_id = ?",
+        f" WHERE t.id = ? AND t.subject_id = ? AND a.user_id = ? AND {VISIBLE_ASSIGNMENT}",
         (task_id, subject_id, recipient_id),
     ).rows
     if not rows:

@@ -145,9 +145,37 @@
 {% endmacro %}
 
 {# a person who has submitted opens to their writing and its reviews #}
+{% macro nudge_main(p) %}
+  <span class="row-main"><span class="row-title">{{ p.name }}</span>
+    <span class="row-sub">{{ t(p.tag.key, **p.tag.params) }}{% if p.late_days > 0 %} · {{ t('tasks.tag.late', days=p.late_days) }}{% endif %}{% if p.nudged %} · {{ t('tasks.nudge.once' if p.nudged == 1 else 'tasks.nudge.twice') }}{% endif %}</span></span>
+{% endmacro %}
+
+{# someone the viewer may nudge: the bell is next to the details, not in its summary #}
+{% macro nudge_line(p) %}
+<div class="row nudge-row">
+  {% if p.submissions %}
+  <details class="line nudge-main">
+    <summary class="nudge-head">{{ nudge_main(p) }}</summary>
+    {% for s in p.submissions %}{{ entry(s) }}{% endfor %}
+  </details>
+  {% else %}
+  <div class="nudge-main nudge-head">{{ nudge_main(p) }}</div>
+  {% endif %}
+  {% if p.nudge_full %}
+  <span class="nudge-side nudge-later">{{ t('tasks.nudge.tomorrow') }}</span>
+  {% else %}
+  <form class="nudge-side" method="post" action="{{ p.nudge_url }}">
+    <button class="pill" type="submit" aria-label="{{ t('tasks.nudge.aria', name=p.name) }}"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7z"/><path d="M10 20.5h4"/></svg><span>{{ t('tasks.nudge.button') }}</span></button>
+  </form>
+  {% endif %}
+</div>
+{% endmacro %}
+
 {% macro rest_lines(people) %}
 {% for p in people %}
-{% if p.submissions %}
+{% if p.nudgeable %}
+{{ nudge_line(p) }}
+{% elif p.submissions %}
 <details class="line">
   <summary class="row">{{ line(p) }}</summary>
   {% for s in p.submissions %}{{ entry(s) }}{% endfor %}
@@ -162,7 +190,7 @@
 {% if cards.rest %}
 {% set title = t('tasks.list.count', total=cards.total, submitted=cards.submitted) %}
 {% call card() %}
-  {% if cards.waiting %}
+  {% if cards.waiting or cards.rest | selectattr('nudgeable') | list %}
   <h2 class="card-title">{{ title }}</h2>
   {{ rest_lines(cards.rest) }}
   {% else %}

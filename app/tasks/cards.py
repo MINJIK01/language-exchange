@@ -15,6 +15,10 @@ class Person:
     status: str
     tag: Tag
     late_days: int = 0
+    nudgeable: bool = False
+    nudge_full: bool = False
+    nudged: int = 0
+    nudge_url: str = ""
     submissions: list[dict[str, object]] = field(default_factory=list)
 
 
