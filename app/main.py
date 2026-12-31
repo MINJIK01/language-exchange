@@ -9,7 +9,7 @@ from app.auth import routes as auth_routes
 from app.auth.session import refresh_session_middleware
 from app.core import health
 from app.core.clock import Clock, SystemClock
-from app.core.config import Settings
+from app.core.config import VAPID_SUBJECT, Settings
 from app.core.db import open_database
 from app.core.errors import register_error_handlers
 from app.core.i18n import MESSAGES_DIR, Translator, load_messages
@@ -18,6 +18,8 @@ from app.core.templating import TEMPLATE_DIRS, make_templates
 from app.goals import routes as goals_routes
 from app.home import routes as home_routes
 from app.me import routes as me_routes
+from app.push import routes as push_routes
+from app.push.sender import PywebpushSender
 from app.subjects import invite_routes
 from app.subjects import manage_routes as subject_manage_routes
 from app.subjects import routes as subjects_routes
@@ -42,6 +44,11 @@ def create_app(
     app.state.translator = Translator(load_messages(MESSAGES_DIR))
     app.state.templates = make_templates(TEMPLATE_DIRS)
     app.state.migrations_dir = migrations_dir
+    app.state.push_sender = (
+        PywebpushSender(settings.vapid_private_key, VAPID_SUBJECT)
+        if settings.vapid_private_key
+        else None
+    )
     app.state.migrated = False
 
     app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
@@ -51,6 +58,7 @@ def create_app(
     app.include_router(join_routes.router)
     app.include_router(home_routes.router)
     app.include_router(me_routes.router)
+    app.include_router(push_routes.router)
     app.include_router(subjects_routes.router)
     app.include_router(subject_manage_routes.router)
     app.include_router(goals_routes.router)

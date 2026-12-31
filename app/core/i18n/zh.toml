@@ -542,3 +542,7 @@ next = "下一页"
 
 [subjects.members_tab]
 me = "我"
+
+[push.test]
+title = "学习提醒测试"
+body = "提醒已成功送达。"

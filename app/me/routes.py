@@ -12,6 +12,7 @@ from app.core.deps import get_clock, get_db, get_settings
 from app.core.i18n import LANGS
 from app.core.templating import render
 from app.me import service, timezones
+from app.push import service as push_service
 
 router = APIRouter()
 
@@ -96,6 +97,11 @@ def change_password(
         return _password_error(request, user, "me.password.wrong")
     except InvalidPassword:
         return _password_error(request, user, "auth.join.invalid_password")
+    push_service.unregister_other_devices(
+        db,
+        int(user["id"]),  # type: ignore[arg-type]
+        request.cookies.get(push_service.COOKIE_NAME),
+    )
     response = RedirectResponse("/me?saved=password", status_code=303)
     set_session_cookie(response, request, settings, clock, updated)
     return response

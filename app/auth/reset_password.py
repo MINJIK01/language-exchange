@@ -59,6 +59,7 @@ def main(
                     "DELETE FROM login_attempts WHERE name_key = ?",
                     (str(user["name_key"])[:100],),
                 ),
+                ("DELETE FROM push_devices WHERE user_id = ?", (user["id"],)),
             ]
         )
     except (ConfigError, DatabaseError) as exc:

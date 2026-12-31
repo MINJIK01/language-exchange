@@ -542,3 +542,7 @@ next = "다음"
 
 [subjects.members_tab]
 me = "나"
+
+[push.test]
+title = "공부 알림 시험"
+body = "알림이 잘 도착했어요."
