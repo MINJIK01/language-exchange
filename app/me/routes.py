@@ -13,6 +13,7 @@ from app.core.i18n import LANGS
 from app.core.templating import render
 from app.me import service, timezones
 from app.push import service as push_service
+from app.push.card import push_card
 
 router = APIRouter()
 
@@ -28,6 +29,8 @@ def _page(
     request: Request,
     user: dict[str, Value],
     clock: Clock,
+    settings: Settings,
+    db: Database,
     error: str | None = None,
     saved: str | None = None,
     status: int = 200,
@@ -39,8 +42,18 @@ def _page(
         "tz_groups": timezones.timezone_groups(clock, str(user["timezone"])),
         "error": error,
         "saved": saved,
+        "push": _push(request, settings, db, int(user["id"])),  # type: ignore[arg-type]
     }
     return render(request, "me/index.html", context, status_code=status)
+
+
+def _push(
+    request: Request, settings: Settings, db: Database, user_id: int
+) -> dict[str, object] | None:
+    card = push_card(request, settings, db, user_id)
+    if card is None:
+        return None
+    return {**card, "prefs": push_service.prefs(db, user_id)}
 
 
 def _password_error(request: Request, user: dict[str, Value], error: str) -> HTMLResponse:
@@ -52,10 +65,12 @@ def _password_error(request: Request, user: dict[str, Value], error: str) -> HTM
 def me(
     request: Request,
     user: User,
+    db: Annotated[Database, Depends(get_db)],
     clock: Annotated[Clock, Depends(get_clock)],
+    settings: Annotated[Settings, Depends(get_settings)],
     saved: str | None = None,
 ) -> HTMLResponse:
-    return _page(request, user, clock, saved=saved if saved in SAVED else None)
+    return _page(request, user, clock, settings, db, saved=saved if saved in SAVED else None)
 
 
 @router.post("/me/settings")
@@ -64,15 +79,16 @@ def change_settings(
     user: User,
     db: Annotated[Database, Depends(get_db)],
     clock: Annotated[Clock, Depends(get_clock)],
+    settings: Annotated[Settings, Depends(get_settings)],
     lang: Annotated[str, Form()] = "",
     timezone: Annotated[str, Form()] = "",
 ) -> Response:
     try:
         service.set_display(db, int(user["id"]), lang, timezone)  # type: ignore[arg-type]
     except service.InvalidLanguage:
-        return _page(request, user, clock, "me.lang.invalid", status=400)
+        return _page(request, user, clock, settings, db, "me.lang.invalid", status=400)
     except service.InvalidTimezone:
-        return _page(request, user, clock, "me.timezone.invalid", status=400)
+        return _page(request, user, clock, settings, db, "me.timezone.invalid", status=400)
     return RedirectResponse("/me?saved=settings", status_code=303)
 
 

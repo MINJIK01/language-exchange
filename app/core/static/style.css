@@ -1367,3 +1367,152 @@ form:has(input[name="repeat"]:checked) .range-part,
 .card-foot-links a.link-danger {
   color: var(--tag-red-fg);
 }
+
+/* 알림 카드: 처음에는 숨겨 두고 push.js가 상태를 정하면 보여 준다 */
+.push-part,
+.push-msg {
+  display: none;
+}
+
+.push-card[data-push-state="off"] .push-off,
+.push-card[data-push-state="on"] .push-on,
+.push-card[data-push-state="denied"] .push-denied,
+.push-card[data-push-state="ios"] .push-ios {
+  display: block;
+}
+
+.push-card[data-push-slow] .push-msg-slow,
+.push-card[data-push-result="sent"] [data-push-msg="sent"],
+.push-card[data-push-result="too_many"] [data-push-msg="too_many"],
+.push-card[data-push-result="test_failed"] [data-push-msg="test_failed"],
+.push-card[data-push-result="enable_failed"] [data-push-msg="enable_failed"],
+.push-card[data-push-result="disable_failed"] [data-push-msg="disable_failed"],
+.push-card[data-push-result="pref_failed"] [data-push-msg="pref_failed"] {
+  display: block;
+}
+
+.push-result {
+  display: none;
+  margin: 8px 0 0;
+}
+
+.push-card[data-push-slow] .push-result,
+.push-card[data-push-result] .push-result {
+  display: block;
+}
+
+.push-kinds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.push-kinds li + li {
+  border-top: 1px solid var(--line);
+}
+
+.push-kind {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.push-switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 13px;
+  background: var(--nav-gray);
+  cursor: pointer;
+}
+
+.push-switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.push-switch:checked {
+  background: var(--green);
+}
+
+.push-switch:checked::before {
+  left: 21px;
+}
+
+.push-switch:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.push-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.push-hint[hidden] {
+  display: none;
+}
+
+.push-hint-text {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.push-hint-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  cursor: pointer;
+}
+
+.push-hint-close svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  fill: none;
+}
+
+/* 카드 안쪽 위아래를 14px로 맞춘다: 버튼·입력 칸의 위 여백은 카드 맨 위에서 0, 44px 줄은 아래 3px만 더한다 */
+.card > .actions:first-child,
+.card > form:first-child > .actions:first-child {
+  margin-top: 0;
+}
+
+.card > .comment-form:first-child > .comment-write:first-child {
+  margin-top: 0;
+}
+
+.card:has(> details.fold.field:last-child:not([open])),
+.card:has(> form:last-child > details.fold.field:last-child:not([open])),
+.card:has(> .card-foot:last-child) {
+  padding-bottom: 3px;
+}

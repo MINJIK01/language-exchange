@@ -52,8 +52,9 @@
 </div>
 {% endmacro %}
 
-{% macro card() %}
-<section class="card">{{ caller() }}</section>
+{# cls: extra class; attrs: extra attributes, a name-to-value dict #}
+{% macro card(cls='', attrs={}) %}
+<section class="card{% if cls %} {{ cls }}{% endif %}"{{ attrs | xmlattr }}>{{ caller() }}</section>
 {% endmacro %}
 
 {% macro fold(title) %}

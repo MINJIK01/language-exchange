@@ -564,3 +564,32 @@ body = "Open the app to see"
 
 [push.default]
 body = "You have news"
+
+[push.card]
+title = "Notifications"
+hint = "Get news on this device right away."
+enable = "Turn on notifications on this device"
+disable = "Turn off on this device"
+test = "Send a test notification"
+denied = "Notifications are blocked in this browser. Allow them in the browser settings."
+ios = "Tap the Share button, choose 'Add to Home Screen', then turn them on in that app."
+
+[push.kind]
+new_task = "New tasks"
+to_review = "To check"
+reviewed = "Check results"
+comment = "Comments and questions"
+deadline = "Deadline reminders"
+
+[push.result]
+slow = "One moment…"
+sent = "Sent. It arrives within a few seconds."
+too_many = "Up to five times a minute."
+test_failed = "Could not send. Turn it off and on again."
+enable_failed = "Could not turn on. Tap again."
+disable_failed = "Could not turn off. Tap again."
+pref_failed = "Could not save. Tap again."
+
+[push.hint]
+text = "Turn on notifications to know about new tasks right away"
+close = "Close"
