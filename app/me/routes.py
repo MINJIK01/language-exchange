@@ -53,7 +53,17 @@ def _push(
     card = push_card(request, settings, db, user_id)
     if card is None:
         return None
-    return {**card, "prefs": push_service.prefs(db, user_id)}
+    prefs = push_service.prefs(db, user_id)
+    # The card switch is for people in a subject that uses cards.
+    uses_cards = db.execute(
+        "SELECT 1 FROM subject_members m JOIN subjects s ON s.id = m.subject_id"
+        " WHERE m.user_id = ? AND m.left_at IS NULL AND s.cards_enabled = 1"
+        " AND s.archived_at IS NULL LIMIT 1",
+        (user_id,),
+    ).rows
+    if not uses_cards:
+        del prefs["card"]
+    return {**card, "prefs": prefs}
 
 
 def _password_error(request: Request, user: dict[str, Value], error: str) -> HTMLResponse:

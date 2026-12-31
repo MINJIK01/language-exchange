@@ -1,7 +1,7 @@
 """Making notifications: who gets one, what it says, and holding it back at night."""
 
 import json
-from datetime import time
+from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from app.core.clock import Clock
@@ -13,7 +13,15 @@ from app.push.sender import Sender
 NIGHT_START = time(22, 0)
 NIGHT_END = time(8, 0)
 # The text kinds that have no switch of their own follow another kind's switch.
-SWITCH = {"redo": "reviewed", "question": "comment"}
+SWITCH = {
+    "redo": "reviewed",
+    "question": "comment",
+    "card_ask": "card",
+    "card_explained": "card",
+}
+# Card notices go to a person at most once an hour per subject and kind.
+CARD_KINDS = ("card_ask", "card_explained")
+CARD_INTERVAL = timedelta(hours=1)
 
 
 def is_night(clock: Clock, tz_name: str) -> bool:
@@ -45,6 +53,19 @@ def _goal(db: Database, goal_id: int) -> dict[str, Value] | None:
         " FROM subject_goals g JOIN subjects s ON s.id = g.subject_id"
         " WHERE g.id = ? AND s.archived_at IS NULL",
         (goal_id,),
+    ).rows
+    return rows[0] if rows else None
+
+
+def _card(db: Database, card_id: int) -> dict[str, Value] | None:
+    """The card shaped like a task (its front as the title), None for a missing card or a
+    subject that is archived or has cards switched off."""
+    rows = db.execute(
+        "SELECT NULL AS id, c.subject_id, c.front AS title, c.id AS card_id, c.created_by,"
+        " c.filled_by, c.back, s.name AS subject_name, s.kind"
+        " FROM cards c JOIN subjects s ON s.id = c.subject_id"
+        " WHERE c.id = ? AND s.archived_at IS NULL AND s.cards_enabled = 1",
+        (card_id,),
     ).rows
     return rows[0] if rows else None
 
@@ -188,7 +209,9 @@ def payload_for(
     """Only the sender's name, the action, the subject and the task title: nothing written."""
     title = translator.t(lang, f"push.notify.{kind}", name=actor_name)
     body = translator.t(lang, "push.notify.body", subject=task["subject_name"], title=task["title"])
-    if task.get("goal_id") is not None:
+    if task.get("card_id") is not None:
+        url = f"/subjects/{task['subject_id']}/cards/{task['card_id']}"
+    elif task.get("goal_id") is not None:
         url = f"/subjects/{task['subject_id']}/goals/{task['goal_id']}/achievement"
     elif kind == "deadline":
         url = "/"
@@ -197,6 +220,26 @@ def payload_for(
         if kind == "comment":
             url += "#comments"
     return json.dumps({"kind": kind, "title": title, "body": body, "url": url}, ensure_ascii=False)
+
+
+def _stamp(moment: datetime) -> str:
+    """A fixed-width UTC text, so that comparing the texts compares the moments."""
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _take_card_slot(
+    db: Database, clock: Clock, user_id: int, card: dict[str, Value], kind: str
+) -> bool:
+    """Claim the hour for this person, subject and kind in one statement; False if it is taken."""
+    now = clock.now()
+    rows = db.execute(
+        "INSERT INTO card_notice_log (recipient_id, subject_id, kind, sent_at)"
+        " VALUES (?, ?, ?, ?)"
+        " ON CONFLICT (recipient_id, subject_id, kind) DO UPDATE SET sent_at = excluded.sent_at"
+        " WHERE card_notice_log.sent_at <= ? RETURNING id",
+        (user_id, card["subject_id"], kind, _stamp(now), _stamp(now - CARD_INTERVAL)),
+    ).rows
+    return bool(rows)
 
 
 def _deliver(
@@ -210,9 +253,15 @@ def _deliver(
     actor_id: int | None,
     comment_id: int | None = None,
     goal_id: int | None = None,
+    card_id: int | None = None,
 ) -> int:
     """Send now, or keep in push_pending when it is night for the receiver. Returns the count."""
-    task = _goal(db, goal_id) if goal_id is not None else _task(db, task_id)  # type: ignore[arg-type]
+    if card_id is not None:
+        task = _card(db, card_id)
+    elif goal_id is not None:
+        task = _goal(db, goal_id)
+    else:
+        task = _task(db, task_id)  # type: ignore[arg-type]
     if task is None:
         return 0
     if not user_ids:
@@ -238,11 +287,13 @@ def _deliver(
         if user_id not in people:
             continue
         user, devices = people[user_id]
+        if kind in CARD_KINDS and not _take_card_slot(db, clock, user_id, task, kind):
+            continue
         handled += 1
         if is_night(clock, str(user["timezone"])):
             db.execute(
                 "INSERT INTO push_pending (user_id, kind, subject_id, task_id, comment_id,"
-                " goal_id, actor_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                " goal_id, card_id, actor_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     user_id,
                     kind,
@@ -250,6 +301,7 @@ def _deliver(
                     task_id,
                     comment_id,
                     goal_id,
+                    card_id,
                     actor_id,
                     clock.now().isoformat(),
                 ),
@@ -400,3 +452,50 @@ def notify_deadline(
         return 0
     ids = _finish(db, task, {user_id}, None, "deadline")
     return _deliver(db, clock, translator, sender, "deadline", task_id, ids, None)
+
+
+def recipients_card_asked(db: Database, card_id: int, actor_id: int) -> list[int]:
+    """Whoever sees "to explain" for the card: the teachers or supervisors, else everyone."""
+    card = _card(db, card_id)
+    if card is None or card["back"] != "":
+        return []
+    found = checker_ids(db, int(card["subject_id"]), str(card["kind"]))  # type: ignore[arg-type]
+    return _finish(db, card, found, actor_id, "card_ask")
+
+
+def recipients_card_explained(db: Database, card_id: int, actor_id: int) -> list[int]:
+    """The one who asked, when someone else filled the card."""
+    card = _card(db, card_id)
+    if card is None:
+        return []
+    return _finish(db, card, {int(card["created_by"])}, actor_id, "card_explained")  # type: ignore[arg-type]
+
+
+def notify_card_asked(
+    db: Database,
+    clock: Clock,
+    translator: Translator,
+    sender: Sender | None,
+    card_id: int,
+    actor_id: int,
+) -> int:
+    if sender is None:
+        return 0
+    ids = recipients_card_asked(db, card_id, actor_id)
+    return _deliver(db, clock, translator, sender, "card_ask", None, ids, actor_id, card_id=card_id)
+
+
+def notify_card_explained(
+    db: Database,
+    clock: Clock,
+    translator: Translator,
+    sender: Sender | None,
+    card_id: int,
+    actor_id: int,
+) -> int:
+    if sender is None:
+        return 0
+    ids = recipients_card_explained(db, card_id, actor_id)
+    return _deliver(
+        db, clock, translator, sender, "card_explained", None, ids, actor_id, card_id=card_id
+    )

@@ -350,3 +350,21 @@ def test_changing_front_clears_reading_edited(login_as, db, fixed_clock):
     data = {"front": "很短", "reading": "hěn cháng", "back": "아쉽다"}
     owner.post(f"/subjects/{sid}/cards/{cid}/edit", data=data)
     assert db.execute("SELECT reading_edited FROM cards").rows[0]["reading_edited"] == 0
+
+
+def test_push_failure_does_not_lose_the_card(login_as, db, fixed_clock, monkeypatch):
+    from app.push import notify
+
+    owner, other, sid, o, n = setup(login_as, db, fixed_clock)
+
+    class Boom:
+        def send(self, *args, **kwargs):
+            raise RuntimeError("down")
+
+    other.app.state.push_sender = Boom()
+    monkeypatch.setattr(
+        notify, "notify_card_asked", lambda *a: (_ for _ in ()).throw(RuntimeError("x"))
+    )
+    r = other.post(f"/subjects/{sid}/cards/new", data={"front": "舍不得"})
+    assert r.status_code == 200
+    assert db.execute("SELECT front FROM cards").rows[0]["front"] == "舍不得"

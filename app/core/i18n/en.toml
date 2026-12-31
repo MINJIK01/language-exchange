@@ -586,6 +586,8 @@ comment = "{name} left a comment"
 question = "{name} added a question"
 deadline = "A task is due today"
 nudge = "{name} nudged you"
+card_ask = "{name} asked for an explanation"
+card_explained = "{name} left an explanation"
 body = "{subject} · {title}"
 
 [push.jobs]
@@ -612,6 +614,7 @@ reviewed = "Check results"
 comment = "Comments and questions"
 deadline = "Deadline reminders"
 nudge = "Nudges"
+card = "Cards"
 
 [push.result]
 slow = "One moment…"
