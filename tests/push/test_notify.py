@@ -274,7 +274,7 @@ def test_comment_text_is_left_out_of_the_push(w, learn, tr, sender, noon):
     ((_, payload),) = sender.calls
     assert "abc" not in json.dumps(payload, ensure_ascii=False)
     assert payload["kind"] == "comment"
-    assert payload["url"] == f"/subjects/{s}/tasks/{task}"
+    assert payload["url"] == f"/subjects/{s}/tasks/{task}#comments"
 
 
 def test_one_push_per_person_even_with_two_devices(w, learn, tr, sender, noon):

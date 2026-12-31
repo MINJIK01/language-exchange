@@ -130,6 +130,8 @@ def _payload(
     title = translator.t(lang, f"push.notify.{kind}", name=_name(db, actor_id))
     body = translator.t(lang, "push.notify.body", subject=task["subject_name"], title=task["title"])
     url = f"/subjects/{task['subject_id']}/tasks/{task['id']}"
+    if kind == "comment":
+        url += "#comments"
     return json.dumps({"kind": kind, "title": title, "body": body, "url": url}, ensure_ascii=False)
 
 

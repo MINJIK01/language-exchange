@@ -1,3 +1,4 @@
+import logging
 from datetime import date, timedelta
 from functools import partial
 from typing import Annotated
@@ -10,6 +11,7 @@ from app.core.clock import Clock, local_today
 from app.core.db import Database
 from app.core.deps import get_clock, get_db
 from app.core.templating import render
+from app.push import notify
 from app.subjects.access import (
     SubjectAccess,
     parse_subject_id,
@@ -33,6 +35,8 @@ from app.tasks.tags import compute_tag, late_days
 
 router = APIRouter()
 
+logger = logging.getLogger(__name__)
+
 Db = Annotated[Database, Depends(get_db)]
 Clk = Annotated[Clock, Depends(get_clock)]
 Writable = Annotated[SubjectAccess, Depends(writable_subject_member)]
@@ -43,6 +47,17 @@ SAVED_KEYS = {
     "submitted": "tasks.saved.submitted",
     "edited": "tasks.saved.edited",
 }
+
+
+def _notify(request: Request, db: Database, clock: Clock, send, *args) -> None:
+    """Notify after a saved change; with no key, or on any failure, do nothing."""
+    sender = request.app.state.push_sender
+    if sender is None:
+        return
+    try:
+        send(db, clock, request.app.state.translator, sender, *args)
+    except Exception as exc:
+        logger.warning("Notification failed: %s", type(exc).__name__)
 
 
 def _today(clock: Clock, access: SubjectAccess) -> date:
@@ -191,6 +206,7 @@ def create(
     except SubjectNotFound:
         raise HTTPException(404) from None
     else:
+        _notify(request, db, clock, notify.notify_task_created, task["id"], access.user["id"])
         url = f"/subjects/{access.subject['id']}/tasks/{task['id']}?saved=created"
         return RedirectResponse(url, status_code=303)
     return _new_page(
@@ -503,6 +519,7 @@ def _review(
         return page_400(error=key, status=400)
     except reviews.Stale:
         return page(error="tasks.review.stale", comment="", status=409)
+    _notify(request, db, clock, notify.notify_reviewed, task, found["user_id"], viewer_id)
     return RedirectResponse(target, status_code=303)
 
 
@@ -568,6 +585,7 @@ def submit(
     except submissions.InvalidLink:
         key = "tasks.error.link"
     else:
+        _notify(request, db, clock, notify.notify_submitted, parsed, access.user["id"])
         url = f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=submitted"
         return RedirectResponse(url, status_code=303)
     return _detail_page(
@@ -606,8 +624,9 @@ def add_comment(
             request, access, db, clock, parsed, new_comment=body,
             comment_error="tasks.comments.error", status=400,
         )  # fmt: skip
-    if not saved:
+    if saved is None:
         raise HTTPException(404)
+    _notify(request, db, clock, notify.notify_commented, parsed, saved)
     return RedirectResponse(_comments_url(access, parsed), status_code=303)
 
 
@@ -833,6 +852,7 @@ def question_save(
     task_id: str,
     access: Writable,
     db: Db,
+    clock: Clk,
     question: Annotated[str, Form()] = "",
 ) -> Response:
     parsed, task = _helper_task(db, access, task_id)
@@ -852,6 +872,8 @@ def question_save(
         return _question_page(
             request, access, task, str(task["question"] or ""), None, 409, locked=True
         )
+    if question.strip() and question.strip() != str(task["question"] or "").strip():
+        _notify(request, db, clock, notify.notify_task_created, parsed, access.user["id"])
     return RedirectResponse(
         f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=edited", status_code=303
     )
