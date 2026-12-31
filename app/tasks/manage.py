@@ -155,7 +155,7 @@ def can_attach_question(
     db: Database, user_id: int, subject_id: int, task: dict[str, Value]
 ) -> bool:
     """A helper of a non-together subject may attach a question to somebody else's task."""
-    if task["created_by"] == user_id:
+    if task["created_by"] == user_id or task["homework_kind"]:
         return False
     rows = db.execute(
         "SELECT 1 FROM subject_members m JOIN subjects s ON s.id = m.subject_id"

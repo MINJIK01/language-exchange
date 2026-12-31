@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.auth.service import InvalidName
+from app.cards.view import text_lang
 from app.core.clock import Clock, local_today
 from app.core.db import Database
 from app.core.deps import get_clock, get_db
@@ -20,6 +21,7 @@ from app.subjects.access import (
 )
 from app.subjects.service import SubjectNotFound
 from app.tasks import (
+    card_homework,
     cards,
     comments,
     manage,
@@ -354,6 +356,8 @@ def _detail_page(
     new_comment: str = "",
     comment_error: str | None = None,
     status: int = 200,
+    card_form: dict[int, str] | None = None,
+    blank: frozenset[int] = frozenset(),
 ) -> HTMLResponse:
     subject_id = int(access.subject["id"])  # type: ignore[arg-type]
     viewer_id = int(access.user["id"])  # type: ignore[arg-type]
@@ -402,15 +406,29 @@ def _detail_page(
         (subject_id, viewer_id),
     ).rows[0]["n"]
     me = next((p for p in people if p.user_id == viewer_id), None)
+    kind = task["homework_kind"]
+    lines = card_homework.task_cards(db, task_id, kind) if kind else []
+    others_subs = reviews.others_submissions(db, task_id, viewer_id, str(access.user["timezone"]))
     mine = None
     if me is not None:
         own = submissions.find_assignment(db, task_id, subject_id, viewer_id)
+        history = submissions.list_submissions(
+            db,
+            int(own["id"]),  # type: ignore[arg-type]
+            str(access.user["timezone"]),
+        )
+        if kind:
+            card_homework.attach_answers(db, task_id, history)
+        previous = {
+            int(a["task_card_id"]): str(a["body"])  # type: ignore[arg-type]
+            for a in (history[-1]["answers"] if kind and history else [])  # type: ignore[attr-defined]
+        }
         mine = {
-            "history": submissions.list_submissions(
-                db,
-                int(own["id"]),  # type: ignore[arg-type]
-                str(access.user["timezone"]),
-            ),
+            "history": history,
+            "card_kind": kind,
+            "card_lines": lines,
+            "card_values": card_form if card_form is not None else previous,
+            "card_blank": blank,
             "can_submit": own["status"] in submissions.SUBMITTABLE and not access.is_archived,
             "action": f"{_task_path(access, task_id)}/submit",
             "body": form[0],
@@ -425,6 +443,13 @@ def _detail_page(
             "open": bool(form[0] or form[1]),
             "nudger": nudged_by(db, viewer_id, task_id=task_id).get(task_id, ""),
         }
+    if kind:
+        card_homework.attach_answers(
+            db,
+            task_id,
+            [s for g in others_subs for s in g["submissions"]],
+            "submission_id",  # type: ignore[misc]
+        )
     path = _task_path(access, task_id)
     target = _safe_next(next_url, access, task_id)
     repeat_days: frozenset[int] = frozenset()
@@ -467,6 +492,8 @@ def _detail_page(
         "subject": access.subject,
         "access": access,
         "task": task,
+        "card_count": len(lines),
+        "text_lang": text_lang,
         "due": due,
         "can_manage": task["created_by"] == viewer_id and not access.is_archived,
         "can_attach": not access.is_archived
@@ -476,7 +503,7 @@ def _detail_page(
         "my_late_days": me.late_days if me else 0,
         "cards": cards.build(
             people,
-            reviews.others_submissions(db, task_id, viewer_id, str(access.user["timezone"])),
+            others_subs,
             viewer_id,
             not access.is_archived,
             lambda submission_id, action: f"{path}/submissions/{submission_id}/{action}",
@@ -590,6 +617,15 @@ def redo(
     return _review(request, "redo", task_id, submission_id, access, db, clock, comment, next)
 
 
+async def _answer_fields(request: Request) -> dict[str, str]:
+    form = await request.form()
+    return {
+        k: v
+        for k, v in form.items()
+        if k.startswith(card_homework.ANSWER_PREFIX) and isinstance(v, str)
+    }
+
+
 @router.post("/subjects/{subject_id}/tasks/{task_id}/submit")
 def submit(
     request: Request,
@@ -597,38 +633,74 @@ def submit(
     access: Writable,
     db: Db,
     clock: Clk,
+    card_raw: Annotated[dict[str, str], Depends(_answer_fields)],
     body: Annotated[str, Form()] = "",
     link: Annotated[str, Form()] = "",
 ) -> Response:
     parsed = parse_subject_id(task_id)
     if parsed is None:
         raise HTTPException(404)
-    try:
-        submissions.submit(
-            db,
-            clock,
-            int(access.user["id"]),  # type: ignore[arg-type]
-            int(access.subject["id"]),  # type: ignore[arg-type]
-            parsed,
-            body,
-            link,
-        )
-    except submissions.NotAssigned:
-        raise HTTPException(404) from None
-    except submissions.NotSubmittable:
-        raise HTTPException(409) from None
-    except submissions.AnswerRequired:
-        key = "tasks.error.answer"
-    except submissions.InvalidBody:
-        key = "tasks.error.body"
-    except submissions.InvalidLink:
-        key = "tasks.error.link"
-    else:
-        _notify(request, db, clock, notify.notify_submitted, parsed, access.user["id"])
-        url = f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=submitted"
-        return RedirectResponse(url, status_code=303)
+    kind = db.execute(
+        "SELECT homework_kind FROM tasks WHERE id = ? AND subject_id = ?",
+        (parsed, int(access.subject["id"])),  # type: ignore[arg-type]
+    ).rows
+    answers = None
+    card_form: dict[int, str] | None = None
+    blank: frozenset[int] = frozenset()
+    key = ""
+    if kind and kind[0]["homework_kind"]:
+        card_form = {}
+        for name, value in card_raw.items():
+            suffix = name.removeprefix(card_homework.ANSWER_PREFIX)
+            if not suffix.isascii() or not suffix.isdigit():
+                raise HTTPException(404)
+            card_form[int(suffix)] = value
+        try:
+            answers = card_homework.check_answers(
+                db, parsed, str(kind[0]["homework_kind"]), card_form
+            )
+        except card_homework.UnknownCard:
+            raise HTTPException(404) from None
+        except card_homework.InvalidAnswers as e:
+            key = "tasks.error.card_answers"
+            blank = frozenset(e.blank)
+    if not key:
+        try:
+            submissions.submit(
+                db,
+                clock,
+                int(access.user["id"]),  # type: ignore[arg-type]
+                int(access.subject["id"]),  # type: ignore[arg-type]
+                parsed,
+                body,
+                link,
+                answers,
+            )
+        except submissions.NotAssigned:
+            raise HTTPException(404) from None
+        except submissions.NotSubmittable:
+            raise HTTPException(409) from None
+        except submissions.AnswerRequired:
+            key = "tasks.error.answer"
+        except submissions.InvalidBody:
+            key = "tasks.error.body"
+        except submissions.InvalidLink:
+            key = "tasks.error.link"
+        else:
+            _notify(request, db, clock, notify.notify_submitted, parsed, access.user["id"])
+            url = f"/subjects/{access.subject['id']}/tasks/{parsed}?saved=submitted"
+            return RedirectResponse(url, status_code=303)
     return _detail_page(
-        request, access, db, clock, parsed, error=key, form=(body, link), status=400
+        request,
+        access,
+        db,
+        clock,
+        parsed,
+        error=key,
+        form=(body, link),
+        status=400,
+        card_form=card_form,
+        blank=blank,
     )
 
 

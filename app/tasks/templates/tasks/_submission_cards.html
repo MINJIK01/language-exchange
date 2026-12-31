@@ -36,13 +36,39 @@
 </p>
 {% endmacro %}
 
+{% macro card_fields(m) %}
+{% for line in m['card_lines'] %}
+{% set fl = text_lang(line['front']) %}
+{% set rl = text_lang(line['reading']) %}
+<div class="card-write">
+  <p class="card-write-head"><strong class="card-write-front"{% if fl %} lang="{{ fl }}"{% endif %}>{{ line['front'] }}</strong>{% if line['reading'] %} <span class="card-write-reading"{% if rl %} lang="{{ rl }}"{% endif %}>{{ line['reading'] }}</span>{% endif %}</p>
+  {% if m['card_kind'] == 'sentence' and line['back'] %}{% set bl = text_lang(line['back']) %}<p class="card-write-meaning"{% if bl %} lang="{{ bl }}"{% endif %}>{{ line['back'] }}</p>{% endif %}
+  <label class="card-write-label">{{ t('tasks.card_homework.sentence' if m['card_kind'] == 'sentence' else 'tasks.card_homework.meaning') }}
+    <textarea class="input card-write-input" name="answer_{{ line['id'] }}" maxlength="{{ 1000 if m['card_kind'] == 'meaning' else 500 }}" rows="{{ 1 if m['card_kind'] == 'meaning' else 2 }}" required{% if line['id'] in m['card_blank'] %} aria-invalid="true"{% endif %}>{{ m['card_values'].get(line['id'], '') }}</textarea>
+  </label>
+</div>
+{% endfor %}
+<div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.card_homework.submit') }}</button></div>
+{% endmacro %}
+
 {% macro mine_card(m) %}
 {% call card() %}
   {% if m['nudger'] %}<p class="nudge-line">{{ nudge_mark(m['nudger']) }}</p>{% endif %}
   {% if m['history'] or not m['simple'] %}<h2 class="card-title">{{ t('tasks.submit.mine') }}</h2>{% endif %}
   {% if m['done'] %}<p>{{ t('goals.achievement.done') }}</p>{% endif %}
   {% if m['history'] %}{{ entry(m['history'][-1]) }}{% elif not m['simple'] %}<p class="hint">{{ t('tasks.submit.none') }}</p>{% endif %}
-  {% if m['can_submit'] and m['simple'] %}
+  {% if m['can_submit'] and m['card_kind'] %}
+  <form method="post" action="{{ m['action'] }}">
+    {% if m['status'] == 'submitted' %}
+    <details class="fold field"{% if m['open'] or error %} open{% endif %}>
+      <summary><span>{{ t('tasks.submit.change_answer') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      {{ card_fields(m) }}
+    </details>
+    {% else %}
+    {{ card_fields(m) }}
+    {% endif %}
+  </form>
+  {% elif m['can_submit'] and m['simple'] %}
   {% set again = t('tasks.submit.resubmit') if m['history'] else none %}
   {% set waiting = m['status'] == 'submitted' %}
   {% if m['question'] %}{{ question_box(m) }}{% endif %}
