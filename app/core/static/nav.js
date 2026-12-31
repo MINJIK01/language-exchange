@@ -166,13 +166,14 @@
     if (e.persisted || (nav && nav.type === "back_forward")) location.reload();
   });
 
-  // 안내가 화면에 그려진 뒤 주소에서 saved만 지워, 새로고침·되돌아왔을 때 안내가 다시 나오지 않게 한다.
+  // 안내가 화면에 그려진 뒤 주소에서 saved·added만 지워, 새로고침·되돌아왔을 때 안내가 다시 나오지 않게 한다.
   // page 같은 다른 쿼리는 그대로 둔다.
   function clearSaved() {
     if (!window.URLSearchParams || !history.replaceState) return;
     var url = new URL(location.href);
-    if (!url.searchParams.has("saved")) return;
+    if (!url.searchParams.has("saved") && !url.searchParams.has("added")) return;
     url.searchParams.delete("saved");
+    url.searchParams.delete("added");
     history.replaceState(history.state, "", url.pathname + url.search + url.hash);
   }
 

@@ -21,7 +21,7 @@
 {% endcall %}
 {% endif %}
 {% if lists.cards %}
-{% call group(t('cards.group.cards'), none) %}
+{% call group(t('cards.group.cards'), filled_total) %}
 {% call card() %}{% for c in lists.cards %}{{ card_row(c) }}{% endfor %}{% endcall %}
 {% endcall %}
 {% endif %}

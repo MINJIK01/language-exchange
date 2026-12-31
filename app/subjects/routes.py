@@ -34,6 +34,7 @@ router = APIRouter()
 SAVED = (
     "created",
     "task_deleted",
+    "card_deleted",
     "recurrence_created",
     "recurrence_edited",
     "recurrence_stopped",
@@ -57,6 +58,7 @@ KIND_KEYS = {
 SAVED_KEYS = {
     "created": "subjects.saved.created",
     "task_deleted": "subjects.saved.task_deleted",
+    "card_deleted": "subjects.saved.card_deleted",
     "recurrence_created": "subjects.saved.recurrence_created",
     "recurrence_edited": "subjects.saved.recurrence_edited",
     "recurrence_stopped": "subjects.saved.recurrence_stopped",

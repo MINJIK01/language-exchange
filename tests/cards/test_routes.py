@@ -214,3 +214,139 @@ def test_page_past_end_keeps_prev_link(login_as, db, fixed_clock):
     cards.add_card(db, fixed_clock, sid, o, "a", "b")
     text = owner.get(f"/subjects/{sid}?tab=cards&page=9").text
     assert "tab=cards&page=8" in text
+
+
+def one_card(db, clock, sid, who, front="舍不得", back="아쉽다", **kw):
+    cards.add_card(db, clock, sid, who, front, back, **kw)
+    return db.execute("SELECT id FROM cards WHERE front = ?", (front,)).rows[0]["id"]
+
+
+def test_edit_link_and_fields_follow_permissions(login_as, db, fixed_clock):
+    owner, other, sid, o, n = setup(login_as, db, fixed_clock)
+    cid = one_card(db, fixed_clock, sid, n, back="")
+    cards.fill_card(db, fixed_clock, sid, cid, o, "아쉽다")
+    page = other.get(f"/subjects/{sid}/cards/{cid}").text
+    assert f"/cards/{cid}/edit" in page  # creator
+    form = other.get(f"/subjects/{sid}/cards/{cid}/edit").text
+    assert 'name="front"' in form and 'name="reading"' in form
+    assert 'name="back"' not in form and "지우기" in form
+    own = owner.get(f"/subjects/{sid}/cards/{cid}/edit").text  # teacher
+    assert 'name="front"' in own and 'name="back"' in own
+
+
+def test_no_permission_is_404(login_as, db, fixed_clock):
+    owner, other, sid, o, n = setup(login_as, db, fixed_clock)
+    third = login_as("다온")
+    members.add_member(db, fixed_clock, sid, uid(db, "다온"), "learner")
+    cid = one_card(db, fixed_clock, sid, o)
+    assert f"/cards/{cid}/edit" not in third.get(f"/subjects/{sid}/cards/{cid}").text
+    for path in ("edit", "delete"):
+        assert third.get(f"/subjects/{sid}/cards/{cid}/{path}").status_code == 404
+        assert (
+            third.post(f"/subjects/{sid}/cards/{cid}/{path}", data={"front": "x"}).status_code
+            == 404
+        )
+    assert other.get(f"/subjects/{sid}/cards/{cid}/delete").status_code == 404
+    assert other.post(f"/subjects/{sid}/cards/{cid}/delete").status_code == 404
+    assert db.execute("SELECT COUNT(*) AS n FROM cards").rows[0]["n"] == 1
+
+
+def test_edit_saves_and_marks_reading_edited(login_as, db, fixed_clock):
+    owner, _, sid, o, _ = setup(login_as, db, fixed_clock)
+    cid = one_card(db, fixed_clock, sid, o, front="很长", reading="hěn zhǎng")
+    data = {"front": "很长", "reading": "hěn cháng", "back": "아주 길다", "memo": "m"}
+    r = owner.post(f"/subjects/{sid}/cards/{cid}/edit", data=data)
+    assert r.status_code == 200 and "카드를 고쳤어요." in r.text
+    row = db.execute("SELECT * FROM cards").rows[0]
+    assert (row["reading"], row["reading_edited"], row["back"]) == ("hěn cháng", 1, "아주 길다")
+    long = owner.post(f"/subjects/{sid}/cards/{cid}/edit", data={**data, "reading": "x" * 201})
+    assert long.status_code == 400 and "읽는 법은" in long.text
+
+
+def test_filled_back_cannot_be_emptied_by_form(login_as, db, fixed_clock):
+    owner, _, sid, o, _ = setup(login_as, db, fixed_clock)
+    cid = one_card(db, fixed_clock, sid, o)
+    r = owner.post(f"/subjects/{sid}/cards/{cid}/edit", data={"front": "舍不得", "back": " "})
+    assert r.status_code == 400
+    assert db.execute("SELECT back FROM cards").rows[0]["back"] == "아쉽다"
+
+
+def test_edit_front_taken_links_to_existing(login_as, db, fixed_clock):
+    owner, _, sid, o, _ = setup(login_as, db, fixed_clock)
+    cid = one_card(db, fixed_clock, sid, o)
+    other_id = one_card(db, fixed_clock, sid, o, front="二", back="둘")
+    r = owner.post(f"/subjects/{sid}/cards/{cid}/edit", data={"front": "二", "back": "아쉽다"})
+    assert "이미 있는 카드예요." in r.text and f"/cards/{other_id}" in r.text
+    assert db.execute("SELECT front FROM cards WHERE id = ?", (cid,)).rows[0]["front"] == "舍不得"
+
+
+def test_delete_needs_confirmation_and_subject_creator_may(login_as, db, fixed_clock):
+    owner, other, sid, o, n = setup(login_as, db, fixed_clock)
+    cid = one_card(db, fixed_clock, sid, n)
+    ask = owner.get(f"/subjects/{sid}/cards/{cid}/delete").text  # subject creator
+    assert "이 카드를 지울까요?" in ask
+    assert db.execute("SELECT COUNT(*) AS n FROM cards").rows[0]["n"] == 1
+    r = owner.post(f"/subjects/{sid}/cards/{cid}/delete")
+    assert "카드를 지웠어요." in r.text
+    assert db.execute("SELECT COUNT(*) AS n FROM cards").rows[0]["n"] == 0
+    mine = one_card(db, fixed_clock, sid, n, front="x")
+    other.post(f"/subjects/{sid}/cards/{mine}/delete")
+    assert db.execute("SELECT COUNT(*) AS n FROM cards").rows[0]["n"] == 0
+
+
+def test_archived_subject_edit_and_delete_are_404(login_as, db, fixed_clock):
+    owner, _, sid, o, _ = setup(login_as, db, fixed_clock)
+    cid = one_card(db, fixed_clock, sid, o)
+    service.archive_subject(db, fixed_clock, sid)
+    assert f"/cards/{cid}/edit" not in owner.get(f"/subjects/{sid}/cards/{cid}").text
+    for path in ("edit", "delete"):
+        assert owner.get(f"/subjects/{sid}/cards/{cid}/{path}").status_code == 404
+        assert (
+            owner.post(f"/subjects/{sid}/cards/{cid}/{path}", data={"front": "x"}).status_code
+            == 404
+        )
+    assert db.execute("SELECT COUNT(*) AS n FROM cards").rows[0]["n"] == 1
+
+
+def test_card_screen_layout_and_archived_asked(login_as, db, fixed_clock):
+    owner, _, sid, o, n = setup(login_as, db, fixed_clock)
+    cid = one_card(db, fixed_clock, sid, o, example="我舍不得你", memo="메모")
+    text = owner.get(f"/subjects/{sid}/cards/{cid}").text
+    assert text.count('class="card"') == 1
+    assert text.index("card-example") < text.index("card-memo") < text.index("card-by")
+    ask = one_card(db, fixed_clock, sid, n, front="빈", back="")
+    service.archive_subject(db, fixed_clock, sid)
+    assert "나래님이 설명을 부탁했어요" in owner.get(f"/subjects/{sid}/cards/{ask}").text
+
+
+def test_mixed_text_has_no_lang_and_tab_counts_filled(login_as, db, fixed_clock):
+    owner, _, sid, o, n = setup(login_as, db, fixed_clock)
+    one_card(db, fixed_clock, sid, o, front="吃饭하다")
+    one_card(db, fixed_clock, sid, n, front="빈", back="")
+    text = owner.get(f"/subjects/{sid}?tab=cards").text
+    assert (
+        ">吃饭하다<" in text and 'lang="ko">吃饭' not in text and 'lang="zh-Hans">吃饭' not in text
+    )
+    assert '카드<span class="count">1</span>' in text
+
+
+def test_subject_creator_without_edit_rights_can_reach_delete(login_as, db, fixed_clock):
+    owner, _, sid, _, n = setup(login_as, db, fixed_clock, kind="together")
+    cid = one_card(db, fixed_clock, sid, n)
+    assert f"/cards/{cid}/edit" in owner.get(f"/subjects/{sid}/cards/{cid}").text
+    form = owner.get(f"/subjects/{sid}/cards/{cid}/edit").text
+    assert 'name="front"' not in form and 'name="back"' not in form
+    assert f"/cards/{cid}/delete" in form
+    r = owner.post(f"/subjects/{sid}/cards/{cid}/edit", data={"front": "x", "back": "y"})
+    assert r.status_code == 404
+    row = db.execute("SELECT front, back FROM cards").rows[0]
+    assert (row["front"], row["back"]) == ("舍不得", "아쉽다")
+
+
+def test_changing_front_clears_reading_edited(login_as, db, fixed_clock):
+    owner, _, sid, o, _ = setup(login_as, db, fixed_clock)
+    cid = one_card(db, fixed_clock, sid, o, front="很长", reading="hěn cháng")
+    db.execute("UPDATE cards SET reading_edited = 1")
+    data = {"front": "很短", "reading": "hěn cháng", "back": "아쉽다"}
+    owner.post(f"/subjects/{sid}/cards/{cid}/edit", data=data)
+    assert db.execute("SELECT reading_edited FROM cards").rows[0]["reading_edited"] == 0

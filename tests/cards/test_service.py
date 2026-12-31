@@ -1,6 +1,7 @@
 import pytest
 
 from app.cards import service as cards
+from app.core.db import DatabaseError
 from app.subjects import members
 from app.subjects import service as subjects
 
@@ -87,14 +88,31 @@ def test_edit_back_side_only_for_filler_or_overseer(db, fixed_clock, world):
     assert (card["front"], card["back"]) == ("一", "변경")
 
 
-def test_edit_back_empty_and_refill_updates_filler(db, fixed_clock, world):
+def test_filled_back_cannot_be_emptied(db, fixed_clock, world):
     sid, a, b = world
     cid = cards.add_card(db, fixed_clock, sid, a, "一", "하나").card_id
-    edit(db, fixed_clock, sid, cid, a, "learn", "learner", back="")
+    with pytest.raises(cards.InvalidCard):
+        edit(db, fixed_clock, sid, cid, a, "learn", "learner", back=" ")
     card = cards.get_card(db, sid, cid)
-    assert (card["filled_by"], card["filled_at"]) == (None, None)
+    assert (card["back"], card["filled_by"]) == ("하나", a)
     edit(db, fixed_clock, sid, cid, b, "learn", "helper", back="다시")
-    assert cards.get_card(db, sid, cid)["filled_by"] == b
+    assert cards.get_card(db, sid, cid)["filled_by"] == a
+
+
+def test_edit_front_race_on_unique_returns_the_other_card(db, fixed_clock, world):
+    sid, a, _ = world
+    c1 = cards.add_card(db, fixed_clock, sid, a, "一", "하나").card_id
+
+    class Racing:
+        def execute(self, sql, params=()):
+            if sql.startswith("UPDATE"):
+                cards.add_card(db, fixed_clock, sid, a, "二", "둘")
+                raise DatabaseError("UNIQUE constraint failed: cards.subject_id, cards.front")
+            return db.execute(sql, params)
+
+    res = cards.edit_card(Racing(), fixed_clock, sid, c1, a, "learn", "learner", "二", "", "하나")
+    assert not res.created and res.card_id != c1
+    assert cards.get_card(db, sid, c1)["front"] == "一"
 
 
 def test_edit_front_taken_and_delete(db, fixed_clock, world):
