@@ -1,5 +1,6 @@
 """Card homework: a task that asks learners to work through a chosen set of study cards."""
 
+import unicodedata
 from datetime import date
 from functools import cache
 
@@ -105,3 +106,85 @@ def create_card_homework(
         if left != len(card_ids):
             raise CardNotFound(card_ids) from None
         raise
+
+
+MEANING_MAX_LENGTH = 1000
+SENTENCE_MAX_LENGTH = 500
+ANSWER_PREFIX = "answer_"
+
+
+class UnknownCard(LookupError):
+    """An answer is for a card that is not a line of the task."""
+
+
+class InvalidAnswers(ValueError):
+    """Some answers are blank, too long or have control characters; `blank` has their ids."""
+
+    def __init__(self, blank: set[int]) -> None:
+        super().__init__(blank)
+        self.blank = blank
+
+
+def task_cards(db: Database, task_id: int, kind: str | None) -> list[dict[str, Value]]:
+    """The lines of the task in the chosen order.
+
+    Only a sentence task carries the card's current meaning; a meaning task never reads it.
+    """
+    meaning = (
+        "(SELECT c.back FROM cards c WHERE c.id = tc.card_id) AS back"
+        if kind == "sentence"
+        else "'' AS back"
+    )
+    return db.execute(
+        f"SELECT tc.id, tc.front, tc.reading, tc.position, {meaning}"
+        " FROM task_cards tc WHERE tc.task_id = ? ORDER BY tc.position",
+        (task_id,),
+    ).rows
+
+
+def clean_answer(raw: str, limit: int) -> str:
+    """NFC, LF newlines, tabs as spaces, trimmed; "" when blank, too long or has control chars."""
+    text = unicodedata.normalize("NFC", raw).replace("\r\n", "\n").replace("\t", " ").strip()
+    if len(text) > limit or any(unicodedata.category(c) == "Cc" and c != "\n" for c in text):
+        return ""
+    return text
+
+
+def check_answers(
+    db: Database, task_id: int, kind: str, raw: dict[int, str]
+) -> list[tuple[int, str]]:
+    """Clean answers in card order. Raise UnknownCard for a card not in the task, and
+    InvalidAnswers when a line is missing, blank or too long."""
+    lines = task_cards(db, task_id, None)
+    known = {int(line["id"]) for line in lines}  # type: ignore[arg-type]
+    if set(raw) - known:
+        raise UnknownCard(set(raw) - known)
+    limit = MEANING_MAX_LENGTH if kind == "meaning" else SENTENCE_MAX_LENGTH
+    clean = {line_id: clean_answer(raw.get(line_id, ""), limit) for line_id in known}
+    blank = {line_id for line_id, text in clean.items() if not text}
+    if blank:
+        raise InvalidAnswers(blank)
+    return [(int(line["id"]), clean[int(line["id"])]) for line in lines]  # type: ignore[arg-type]
+
+
+def answers_by_submission(db: Database, task_id: int) -> dict[int, list[dict[str, Value]]]:
+    """Every answer of the task as front and answer pairs, by submission, in card order."""
+    rows = db.execute(
+        "SELECT a.submission_id, a.task_card_id, tc.front, tc.reading, a.body"
+        " FROM task_card_answers a JOIN task_cards tc ON tc.id = a.task_card_id"
+        " WHERE tc.task_id = ? ORDER BY a.submission_id, tc.position",
+        (task_id,),
+    ).rows
+    grouped: dict[int, list[dict[str, Value]]] = {}
+    for row in rows:
+        grouped.setdefault(int(row["submission_id"]), []).append(row)  # type: ignore[arg-type]
+    return grouped
+
+
+def attach_answers(
+    db: Database, task_id: int, submissions: list[dict[str, object]], key: str = "id"
+) -> None:
+    """Give each submission of a card task an `answers` list."""
+    grouped = answers_by_submission(db, task_id)
+    for s in submissions:
+        s["answers"] = grouped.get(int(s[key]), [])  # type: ignore[call-overload]

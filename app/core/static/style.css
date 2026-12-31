@@ -1911,6 +1911,48 @@ form[data-card-homework] .kind-hint {
   color: var(--soft);
 }
 
+/* 카드 숙제 */
+.card-homework-mark {
+  margin: 10px 0 0;
+}
+
+.card-homework-mark span {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--tag-green-bg);
+  color: var(--tag-green-fg);
+  font-size: 13px;
+}
+
+.card-write,
+.card-answer {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.card-write:last-of-type,
+.card-answer:last-child {
+  border-bottom: 0;
+}
+
+.card-write p,
+.card-answer p {
+  margin: 0;
+}
+
+.card-write-front,
+.card-answer-front {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.card-write-reading {
+  font-size: 13px;
+  color: var(--soft);
+}
+
 .group-link {
   margin-left: auto;
   display: inline-flex;
@@ -1922,4 +1964,24 @@ form[data-card-homework] .kind-hint {
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
+}
+
+.card-write-meaning {
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.card-write-label {
+  display: block;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.card-write-input {
+  field-sizing: content;
+  max-height: 240px;
+}
+
+.card-write-input[aria-invalid="true"] {
+  border-color: var(--tag-red-fg);
 }

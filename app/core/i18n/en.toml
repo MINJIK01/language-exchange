@@ -274,6 +274,7 @@ question_hint = "Leave it empty and people can submit by just tapping \"I did it
 question_placeholder = "e.g. Which sentence stayed with you most?"
 
 [tasks.error]
+card_answers = "Some fields are empty. Please fill in every field. Meanings can be up to 1,000 characters and sentences up to 500."
 answer = "Please answer the question."
 body = "Use 1 to 5000 characters for what you submit. It may contain characters you can't use."
 link = "Enter just one link that starts with http or https."
@@ -705,9 +706,14 @@ no_meaning = "No meaning"
 no_cards = "There are no cards to assign."
 extra = "Add a title or description"
 title_hint = "Left empty, one is made for you"
-submit = "Assign homework"
+assign = "Assign homework"
 error_count = "Pick 1 to {max} cards."
 error_gone = "A card was deleted in the meantime. Please pick again."
+tag_sentence = "{count} cards · Write sentences"
+tag_meaning = "{count} cards · Write meanings"
+meaning = "Meaning"
+sentence = "Write a sentence using this word"
+submit = "Submit"
 
 [tasks.card_homework.title]
 sentence = "Write sentences with {count} cards"

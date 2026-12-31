@@ -274,6 +274,7 @@ question_hint = "비워 두면 \"다 했어요\"만 눌러도 제출돼요."
 question_placeholder = "예: 가장 기억에 남는 문장은?"
 
 [tasks.error]
+card_answers = "비어 있는 칸이 있어요. 모든 칸을 채워 주세요. 뜻은 1,000자, 문장은 500자까지예요."
 answer = "질문에 답을 적어 주세요."
 body = "제출할 글은 1자 이상 5000자 이하로 적어 주세요. 쓸 수 없는 글자가 있을 수 있어요."
 link = "링크는 http 또는 https로 시작하는 주소 하나만 넣어 주세요."
@@ -705,9 +706,14 @@ no_meaning = "뜻 없음"
 no_cards = "숙제로 낼 카드가 없어요."
 extra = "제목이나 설명도 쓰기"
 title_hint = "비우면 저절로 정해져요"
-submit = "숙제 내기"
+assign = "숙제 내기"
 error_count = "카드를 1장부터 {max}장까지 골라 주세요."
 error_gone = "그사이 지워진 카드가 있어요. 다시 골라 주세요."
+tag_sentence = "카드 {count}장 · 문장 쓰기"
+tag_meaning = "카드 {count}장 · 뜻 적기"
+meaning = "뜻"
+sentence = "이 말을 넣어 문장을 써 보세요"
+submit = "제출"
 
 [tasks.card_homework.title]
 sentence = "카드 {count}장으로 문장 쓰기"

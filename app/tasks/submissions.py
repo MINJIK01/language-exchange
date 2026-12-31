@@ -107,24 +107,39 @@ def submit(
     task_id: int,
     body: str,
     link: str,
+    answers: list[tuple[int, str]] | None = None,
 ) -> dict[str, Value]:
-    """Add a submission, mark the assignment submitted and keep the first submission date."""
+    """Add a submission, mark the assignment submitted and keep the first submission date.
+
+    `answers` are a card task's (task card id, text) pairs, saved with the submission.
+    """
     assignment = find_assignment(db, task_id, subject_id, user_id)
     if assignment["status"] not in SUBMITTABLE:
         raise NotSubmittable(task_id)
     question = db.execute("SELECT question FROM tasks WHERE id = ?", (task_id,)).rows[0]["question"]
-    if question:
+    if answers is not None:
+        clean_body = ""
+    elif question:
         if not body.strip():
             raise AnswerRequired(body)
         clean_body = normalize_body(body)
     else:
         clean_body = normalize_optional_body(body)
-    clean_link = normalize_link(link)
+    clean_link = "" if answers is not None else normalize_link(link)
     user = get_user(db, user_id)
     if user is None:
         raise NotAssigned(task_id)
     today: date = local_today(clock, str(user["timezone"]))
     marks = ",".join("?" for _ in SUBMITTABLE)
+    saves = [
+        (
+            "INSERT INTO task_card_answers (submission_id, task_card_id, body)"
+            " SELECT (SELECT MAX(id) FROM task_submissions WHERE assignment_id = a.id), ?, ?"
+            f" FROM task_assignments a WHERE a.id = ? AND a.status IN ({marks})",
+            (card_id, text, assignment["id"], *SUBMITTABLE),
+        )
+        for card_id, text in answers or []
+    ]
     results = db.batch(
         [
             (
@@ -140,6 +155,7 @@ def submit(
                     *SUBMITTABLE,
                 ),
             ),
+            *saves,
             (
                 "UPDATE task_assignments SET status = 'submitted',"
                 " first_submitted_on = COALESCE(first_submitted_on, ?)"

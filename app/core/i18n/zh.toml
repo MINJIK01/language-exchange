@@ -274,6 +274,7 @@ question_hint = "留空的话，只点“我完成了”也能提交。"
 question_placeholder = "例：印象最深的句子是什么？"
 
 [tasks.error]
+card_answers = "有空着的栏。请填满所有栏。意思最多1,000个字符,句子最多500个字符。"
 answer = "请填写问题的答案。"
 body = "提交的内容请填写1到5000个字符。可能含有不能使用的字符。"
 link = "链接只能填一个以http或https开头的地址。"
@@ -705,9 +706,14 @@ no_meaning = "无释义"
 no_cards = "没有可布置的卡片。"
 extra = "也写标题或说明"
 title_hint = "留空会自动生成"
-submit = "布置作业"
+assign = "布置作业"
 error_count = "请选择 1 到 {max} 张卡片。"
 error_gone = "有卡片已被删除，请重新选择。"
+tag_sentence = "{count}张卡片 · 造句"
+tag_meaning = "{count}张卡片 · 写意思"
+meaning = "意思"
+sentence = "用这个词造个句子吧"
+submit = "提交"
 
 [tasks.card_homework.title]
 sentence = "用{count}张卡片造句"
