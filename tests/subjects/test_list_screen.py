@@ -184,7 +184,7 @@ def test_icons_differ_by_kind_and_member_count_in_each_language(login_as, db, fi
     assert "배우기 · " in html and "· 3명" in html
     assert html.count("명") >= 2
     for lang, expected in (("zh", "3人"), ("en", "3 people")):
-        c.cookies.set("lang", lang)
+        db.execute("UPDATE users SET lang = ? WHERE id = ?", [lang, uid(db, "가온")])
         assert expected in c.get("/subjects").text
 
 
