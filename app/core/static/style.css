@@ -79,6 +79,12 @@ a {
   outline-offset: 2px;
 }
 
+.input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 0;
+  border-color: var(--green);
+}
+
 .field {
   display: block;
   margin: 0 0 0.75rem;
@@ -100,6 +106,8 @@ a {
 .hint {
   display: block;
   color: var(--tag-gray-fg);
+  font-size: 13px;
+  line-height: 1.35;
 }
 
 .error {
@@ -997,7 +1005,18 @@ details.line + .row,
 
 .card form .hint {
   margin-top: 4px;
-  font-size: 13px;
+}
+
+.field > .hint,
+.card form .field > .hint {
+  margin-top: 3px;
+  padding-left: 4px;
+}
+
+textarea[name="description"] {
+  field-sizing: content;
+  min-height: 66px;
+  max-height: 240px;
 }
 
 /* 참여자 탭 */
@@ -1224,8 +1243,8 @@ form:has(input[name="repeat"]:checked) .range-part,
 }
 
 .day input:focus-visible + span {
-  outline: 3px solid var(--green);
-  outline-offset: 2px;
+  outline: 2px solid var(--green);
+  outline-offset: 0;
 }
 
 /* 댓글 */
