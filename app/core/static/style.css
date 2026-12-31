@@ -79,6 +79,12 @@ a {
   outline-offset: 2px;
 }
 
+.input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 0;
+  border-color: var(--green);
+}
+
 .field {
   display: block;
   margin: 0 0 0.75rem;
@@ -1000,6 +1006,11 @@ details.line + .row,
   font-size: 13px;
 }
 
+.field .input + .hint,
+.field label + .hint {
+  margin-top: 6px;
+}
+
 /* 참여자 탭 */
 .member-row {
   display: block;
@@ -1224,8 +1235,8 @@ form:has(input[name="repeat"]:checked) .range-part,
 }
 
 .day input:focus-visible + span {
-  outline: 3px solid var(--green);
-  outline-offset: 2px;
+  outline: 2px solid var(--green);
+  outline-offset: 0;
 }
 
 /* 댓글 */
