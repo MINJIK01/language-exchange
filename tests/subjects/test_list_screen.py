@@ -194,3 +194,24 @@ def test_archived_row_has_gray_icon(login_as, db, fixed_clock):
     sid = _subject(db, fixed_clock, "옛날")
     service.archive_subject(db, fixed_clock, sid)
     assert "subject-icon subject-icon-gray" in c.get("/subjects").text
+
+
+def test_icon_paths_match_issue_and_left_member_not_counted(login_as, db, fixed_clock):
+    c = login_as("가온")
+    login_as("나래")
+    login_as("다온")
+    for kind in ("learn", "solo", "together"):
+        service.create_subject(db, fixed_clock, uid(db, "가온"), kind, kind, "helper")
+    html = c.get("/subjects").text
+    assert (
+        "M12 6c-2-1.6-5-2-8-1.6v13.2c3-.4 6 0 8 1.6 2-1.6 5-2 8-1.6V4.4C17 4 14 4.4 12 6z" in html
+    )
+    assert '<circle cx="12" cy="8" r="3.6"/><path d="M5 19.5c0-3.6 3.2-6 7-6s7 2.4 7 6"/>' in html
+    assert '<path d="M17.6 14.2c2 .7 3.4 2.4 3.4 4.8"/>' in html
+    assert '<circle cx="9" cy="8.5" r="3.2"/>' in html
+    sid = _subject(db, fixed_clock, "수학")
+    members.add_member(db, fixed_clock, sid, uid(db, "다온"), "learner")
+    assert "· 3명" in c.get("/subjects").text
+    members.leave_subject(db, fixed_clock, sid, uid(db, "다온"))
+    text = c.get("/subjects").text
+    assert "· 2명" in text and "· 3명" not in text
