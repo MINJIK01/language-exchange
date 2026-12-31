@@ -1,12 +1,13 @@
 from app.tasks.tags import Tag
 
 SOURCE = """
-{% from "_cards.html" import group, row, top_row, fold, add_button with context %}
-{% call group("묶음", 2, add_href="/new", add_label="만들기") %}
+{% from "_cards.html" import group, row, top_row, fold, add_button, fab with context %}
+{% call group("묶음", 2) %}
 {{ row("/a", "첫째", tag="글자") }}
 {{ row("/b", "둘째", tag=tag) }}
 {% endcall %}
 {% call group("빈", 0) %}{% endcall %}
+{{ fab("/new", "만들기") }}
 {{ top_row("/up", "위", "/manage", "관리") }}
 {% call fold("더 보기") %}속{% endcall %}
 """
@@ -20,11 +21,10 @@ def _html(app):
     )
 
 
-def test_group_title_has_optional_add_pill(app):
+def test_fab_is_round_link_with_hidden_icon(app):
     html = _html(app)
-    assert html.count('class="group-action"') == 1
-    assert 'class="pill" href="/new"' in html
-    assert "<svg" in html.split("group-action")[1]
+    assert 'class="fab" href="/new" aria-label="만들기"' in html
+    assert html.split('class="fab"')[1].split("</a>")[0].count('aria-hidden="true"') == 1
 
 
 def test_row_tag_plain_text_is_gray_and_tag_object_uses_tag_partial(app):

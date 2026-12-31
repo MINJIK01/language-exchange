@@ -1,19 +1,18 @@
 {% extends "base.html" %}
-{% from "_cards.html" import row, card, fold, add_button with context %}
+{% from "_cards.html" import row, card, fold, fab with context %}
 {% block title %}{{ t('subjects.title') }} - {{ t('app.name') }}{% endblock %}
-{% block body_class %}card-page{% endblock %}
+{% block body_class %}card-page{% if active or archived %} has-fab{% endif %}{% endblock %}
 {% macro subject_row(s) %}
 {%- set role = t(kind_keys[s['kind']]) if s['kind'] == 'together' else t('subjects.role.line', kind=t(kind_keys[s['kind']]), role=t(s['role_key'])) -%}
 {{ row('/subjects/' ~ s['id'], s['name'], role, s['tag'], chevron=true) }}
 {%- endmacro %}
 {% block content %}
-  <div class="title-row">
-    <h1>{{ t('subjects.title') }}</h1>
-    {{ add_button('/subjects/new', t('subjects.new.button')) }}
-  </div>
+  <h1>{{ t('subjects.title') }}</h1>
+  {% if active or archived %}{{ fab('/subjects/new', t('subjects.new.button')) }}{% endif %}
   {% if not active and not archived %}
   <div class="empty">
     <p><strong>{{ t('subjects.empty') }}</strong></p>
+    <div class="actions actions-center"><a class="btn" href="/subjects/new">{{ t('subjects.new.button') }}</a></div>
   </div>
   {% endif %}
   {% if active %}
