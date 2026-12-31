@@ -502,3 +502,28 @@ def test_pending_redo_follows_the_reviewed_switch(db, tr, sender):
     )
     assert run(w, tr, sender) == 1
     assert [c[1]["kind"] for c in sender.calls] == ["question"]
+
+
+def test_vercel_schedules_follow_the_schema_and_point_at_a_post_route(settings):
+    data = json.loads((Path(__file__).parents[2] / "vercel.json").read_text())
+    allowed = {
+        "schedule",
+        "timezone",
+        "jitter",
+        "path",
+        "requestMethod",
+        "function",
+        "service",
+        "topic",
+    }
+    routes = []
+    for r in create_app(settings).routes:
+        routes.extend(r.original_router.routes if hasattr(r, "original_router") else [r])
+    post_paths = {r.path for r in routes if "POST" in (getattr(r, "methods", None) or set())}
+    assert data["schedules"]
+    for entry in data["schedules"].values():
+        assert set(entry) <= allowed
+        assert entry["schedule"]
+        assert entry["path"].startswith("/")
+        assert entry.get("requestMethod", "POST") == "POST"
+        assert entry["path"] in post_paths
