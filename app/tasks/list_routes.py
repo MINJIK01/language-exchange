@@ -42,6 +42,7 @@ def to_row(item: Item, suffix: str = "") -> dict[str, Value | Tag | tuple[int, .
         "tag": row_tag(item.info),
         "repeat": item.repeat_days,
         "comments": item.comments,
+        "nudger": item.nudger,
     }
 
 
