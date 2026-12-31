@@ -6,7 +6,7 @@ from functools import cache
 from app.auth.service import get_user, normalize_name_lenient
 from app.cards.service import CardNotFound, cards_enabled
 from app.core.clock import Clock
-from app.core.db import Database, Value
+from app.core.db import Database, DatabaseError, Value
 from app.core.i18n import MESSAGES_DIR, Translator, load_messages
 from app.subjects.service import SubjectArchived, SubjectNotFound, get_subject
 from app.tasks.service import create_task, normalize_title
@@ -77,20 +77,31 @@ def create_card_homework(
     lines: list[tuple[str, tuple[Value, ...]]] = [
         (
             "INSERT INTO task_cards (task_id, card_id, front, reading, position)"
-            " SELECT (SELECT MAX(id) FROM tasks), id, front, reading, ?"
-            " FROM cards WHERE id = ? AND subject_id = ?",
-            (position, card_id, subject_id),
+            " VALUES ((SELECT MAX(id) FROM tasks), ?,"
+            " (SELECT front FROM cards WHERE id = ? AND subject_id = ?),"
+            " (SELECT reading FROM cards WHERE id = ? AND subject_id = ?), ?)",
+            (card_id, card_id, subject_id, card_id, subject_id, position),
         )
         for position, card_id in enumerate(card_ids, start=1)
     ]
-    return create_task(
-        db,
-        clock,
-        creator_id,
-        subject_id,
-        clean_title,
-        description,
-        due_date,
-        homework_kind=kind,
-        extra=lines,
-    )
+    try:
+        return create_task(
+            db,
+            clock,
+            creator_id,
+            subject_id,
+            clean_title,
+            description,
+            due_date,
+            homework_kind=kind,
+            extra=lines,
+        )
+    except DatabaseError:
+        # A card deleted since the check leaves a NULL front, which undoes the whole batch.
+        left = db.execute(
+            f"SELECT COUNT(*) AS n FROM cards WHERE subject_id = ? AND id IN ({marks})",
+            (subject_id, *card_ids),
+        ).rows[0]["n"]
+        if left != len(card_ids):
+            raise CardNotFound(card_ids) from None
+        raise

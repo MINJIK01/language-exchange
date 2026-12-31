@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
+{% block title %}{{ t('tasks.card_homework.page_title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'] ~ '?tab=cards', subject['name']) }}{% endblock %}
+{% block content %}
+  <h1>{{ t('tasks.card_homework.page_title') }}</h1>
+  {% if error %}<p class="error" role="alert">{{ t(error, max=max_cards) }}</p>{% endif %}
+  <form method="post" action="/subjects/{{ subject['id'] }}/cards/homework" data-card-homework data-max="{{ max_cards }}" data-recent="{{ recent }}" data-picked="{{ t('tasks.card_homework.picked', count='{count}', max=max_cards) }}">
+    <div class="seg">
+      <label><input type="radio" name="kind" value="meaning" {% if kind == 'meaning' %}checked{% endif %}><span>{{ t('tasks.card_homework.kind_meaning') }}</span></label>
+      <label><input type="radio" name="kind" value="sentence" {% if kind != 'meaning' %}checked{% endif %}><span>{{ t('tasks.card_homework.kind_sentence') }}</span></label>
+    </div>
+    <p class="hint kind-hint kind-meaning">{{ t('tasks.card_homework.hint_meaning') }}</p>
+    <p class="hint kind-hint kind-sentence">{{ t('tasks.card_homework.hint_sentence') }}</p>
+    <div class="pick-head">
+      <span data-count>{{ t('tasks.card_homework.picked', count=picked | length, max=max_cards) }}</span>
+      <button class="pick-link" type="button" data-pick="recent" hidden>{{ t('tasks.card_homework.pick_recent', count=recent) }}</button>
+      <button class="pick-link kind-meaning" type="button" data-pick="empty" hidden>{{ t('tasks.card_homework.pick_empty') }}</button>
+    </div>
+    <div class="pick">
+      {% for c in cards %}
+      <label class="pick-row"><input type="checkbox" name="card_ids" value="{{ c['id'] }}" {% if c['id'] in picked %}checked{% endif %}{% if not c['back'] %} data-empty{% endif %}>
+        <span class="pick-front">{{ c['front'] }}</span>
+        <span class="pick-back">{% if c['back'] %}{{ c['back'] }}{% else %}{{ t('tasks.card_homework.no_meaning') }}{% endif %}</span>
+      </label>
+      {% else %}
+      <p class="hint">{{ t('tasks.card_homework.no_cards') }}</p>
+      {% endfor %}
+    </div>
+    {% call card() %}
+    <p class="field due-field">
+      <label>{{ t('tasks.field.due') }}
+        <input class="input" type="date" name="due_date" value="{{ due_date }}">
+      </label>
+    </p>
+    <details class="fold field"{% if open_extra %} open{% endif %}>
+      <summary><span>{{ t('tasks.card_homework.extra') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <p class="field">
+        <label>{{ t('tasks.field.title') }}
+          <input class="input" type="text" name="title" value="{{ title }}" maxlength="80" autocomplete="off">
+        </label>
+        <span class="hint">{{ t('tasks.card_homework.title_hint') }}</span>
+      </p>
+      <p class="field">
+        <label>{{ t('tasks.field.description') }}
+          <textarea class="input" name="description" rows="2" maxlength="2000">{{ description }}</textarea>
+        </label>
+      </p>
+    </details>
+    {% endcall %}
+    <button class="btn btn-block" type="submit">{{ t('tasks.card_homework.submit') }}</button>
+  </form>
+{% endblock %}
+{% block scripts %}<script src="/static/card_homework.js" defer></script>{% endblock %}

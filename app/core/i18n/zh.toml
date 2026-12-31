@@ -642,6 +642,8 @@ taken = "刚才已有别人留下了解释。"
 taken_yours = "我写的内容"
 asked_by = "{name}请求了解释"
 
+homework_link = "布置为作业"
+
 [cards.group]
 to_explain = "待解释"
 waiting = "等待解释"
@@ -689,6 +691,23 @@ delete = "删除"
 title = "删除卡片"
 ask = "要删除这张卡片吗？删除后无法恢复。"
 submit = "删除"
+
+[tasks.card_homework]
+page_title = "用卡片布置作业"
+kind_meaning = "写释义"
+kind_sentence = "造句"
+hint_meaning = "每张卡片写一个意思，看不到卡片上的释义。"
+hint_sentence = "每张卡片用那个词写一个句子。"
+picked = "已选 {count} 张（最多 {max} 张）"
+pick_recent = "选最近 {count} 张"
+pick_empty = "选没有释义的卡片"
+no_meaning = "无释义"
+no_cards = "没有可布置的卡片。"
+extra = "也写标题或说明"
+title_hint = "留空会自动生成"
+submit = "布置作业"
+error_count = "请选择 1 到 {max} 张卡片。"
+error_gone = "有卡片已被删除，请重新选择。"
 
 [tasks.card_homework.title]
 sentence = "用{count}张卡片造句"

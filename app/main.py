@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.auth import join as join_routes
 from app.auth import routes as auth_routes
 from app.auth.session import refresh_session_middleware
+from app.cards import homework_routes as card_homework_routes
 from app.cards import routes as cards_routes
 from app.core import health, sw
 from app.core.clock import Clock, SystemClock
@@ -67,6 +68,7 @@ def create_app(
     app.include_router(subjects_routes.router)
     app.include_router(subject_manage_routes.router)
     app.include_router(goals_routes.router)
+    app.include_router(card_homework_routes.router)  # before /cards/{card_id}
     app.include_router(cards_routes.router)
     app.include_router(invite_routes.router)
     app.include_router(task_list_routes.router)

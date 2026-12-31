@@ -159,8 +159,10 @@ def test_no_fixed_width_that_can_overflow_a_phone():
     sized = re.sub(r"(?m:^\.fab)\s*\{[^}]*\}", "", css)
     for prop, value in re.findall(r"(?<![\w-])((?:min-)?width)\s*:\s*(\d+)px", sized):
         assert int(value) <= 44 or prop == "max-width", (prop, value)
-    # nowrap is only allowed for the ellipsized back-link label and tags
-    allowed = re.sub(r"(\.back-label|\.row \.tag|(?m:^\.tag))\s*\{[^}]*\}", "", css)
+    # nowrap is only allowed for the ellipsized back-link label, card pick lines and tags
+    allowed = re.sub(
+        r"(\.back-label|\.pick-front|\.pick-back|\.row \.tag|(?m:^\.tag))\s*\{[^}]*\}", "", css
+    )
     assert "white-space: nowrap" not in allowed
     assert "text-overflow: ellipsis" in re.search(r"\.back-label\s*\{[^}]*\}", css).group(0)
     for tpl in (ROOT / "app").rglob("*.html"):

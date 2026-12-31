@@ -4,8 +4,9 @@
 {% endmacro %}
 
 {# count: none leaves the number out #}
-{% macro group(title, count) %}
-<h2 class="group-title">{{ title }}{% if count is not none %}<span class="count">{{ count }}</span>{% endif %}</h2>
+{# link: (href, label) shown as a text link at the right end of the title #}
+{% macro group(title, count, link=none) %}
+<h2 class="group-title">{{ title }}{% if count is not none %}<span class="count">{{ count }}</span>{% endif %}{% if link %}<a class="group-link" href="{{ link[0] }}">{{ link[1] }}</a>{% endif %}</h2>
 {{ caller() }}
 {% endmacro %}
 
