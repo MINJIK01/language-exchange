@@ -1,3 +1,4 @@
+import hmac
 import json
 import logging
 from typing import Annotated, Any
@@ -11,7 +12,7 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.db import Database, DatabaseError, Value
 from app.core.deps import get_clock, get_db, get_settings
-from app.push import service
+from app.push import jobs, service
 
 logger = logging.getLogger(__name__)
 
@@ -136,3 +137,23 @@ def send_test(
     sender = request.app.state.push_sender
     service.deliver(db, sender, [device], payload, ttl=service.TEST_TTL)
     return JSONResponse({"ok": True})
+
+
+jobs_router = APIRouter()
+
+
+@jobs_router.post("/jobs/notify")
+def run_notify(
+    request: Request,
+    db: Db,
+    clock: Annotated[Clock, Depends(get_clock)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> Response:
+    """Called by the scheduler with the CRON_SECRET as a bearer token; anything else is a 404."""
+    secret = settings.cron_secret
+    header = request.headers.get("authorization", "")
+    expected = f"Bearer {secret}" if secret else None
+    if expected is None or not hmac.compare_digest(header.encode(), expected.encode()):
+        raise HTTPException(404)
+    sent = jobs.run(db, clock, request.app.state.translator, request.app.state.push_sender)
+    return JSONResponse({"sent": sent})

@@ -3,5 +3,8 @@
   "git": { "deploymentEnabled": { "night-shift/**": false } },
   "functions": {
     "app/asgi.py": { "excludeFiles": "{tests/**,docs/**,.venv/**}" }
+  },
+  "schedules": {
+    "notify": { "cron": "0 * * * *", "path": "/jobs/notify" }
   }
 }
