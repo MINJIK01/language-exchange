@@ -59,6 +59,17 @@ def test_screen_shows_cards_newest_first(login_as, db, fixed_clock):
     assert re.search(r'value="sentence" checked', text)
 
 
+def test_pick_buttons_follow_kind(login_as, db, fixed_clock):
+    owner, _, sid, o, _ = setup(login_as, db, fixed_clock)
+    _add(db, fixed_clock, sid, o, 1)
+    text = owner.get(f"/subjects/{sid}/cards/homework").text
+    assert re.search(r'class="pick-link kind-sentence"[^>]*data-pick="recent"', text)
+    assert re.search(r'class="pick-link kind-meaning"[^>]*data-pick="empty"', text)
+    css = owner.get("/static/style.css").text
+    assert '[value="meaning"]:checked) .pick-link.kind-sentence' in css
+    assert '[value="sentence"]:checked) .pick-link.kind-meaning' in css
+
+
 @pytest.mark.parametrize(
     ("lang", "words"),
     [("ko", ["뜻 적기", "문장 쓰기"]), ("zh", ["写释义", "造句"]), ("en", ["Write meanings"])],

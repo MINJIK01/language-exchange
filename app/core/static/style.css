@@ -1829,6 +1829,7 @@ body.card-page .card-big-long .card-big-front {
 
 form:has(input[name="kind"][value="meaning"]:checked) .kind-hint.kind-sentence,
 form:has(input[name="kind"][value="sentence"]:checked) .kind-hint.kind-meaning,
+form:has(input[name="kind"][value="meaning"]:checked) .pick-link.kind-sentence,
 form:has(input[name="kind"][value="sentence"]:checked) .pick-link.kind-meaning {
   display: none;
 }
