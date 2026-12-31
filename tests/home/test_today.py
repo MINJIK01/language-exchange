@@ -101,3 +101,75 @@ def test_login_as_two_users(login_as):
     b = login_as("나래")
     assert "가온님, 안녕하세요" in a.get("/").text
     assert "나래님, 안녕하세요" in b.get("/").text
+
+
+def _explain_world(login_as, db, clock, kind="learn", n=6):
+    from app.cards import service as cards
+    from app.subjects import members, service
+    from tests.cards.test_settings import uid
+
+    teacher = login_as("가온")
+    student = login_as("나래")
+    t, s = uid(db, "가온"), uid(db, "나래")
+    sub = service.create_subject(db, clock, t, "중국어", kind, "helper", cards_enabled=True)
+    members.add_member(db, clock, sub["id"], s, "learner")
+    for i in range(n):
+        cards.add_card(db, clock, sub["id"], s, f"단어{i}")
+    return teacher, student, sub["id"], t, s
+
+
+def test_explain_group_teacher_sees_five_and_more(login_as, db, fixed_clock):
+    teacher, student, sid, *_ = _explain_world(login_as, db, fixed_clock)
+    text = teacher.get("/").text
+    assert "설명해 줄 것" in text and "나래 · 중국어" in text
+    assert text.count("card-front") == 5 and "외 1장" in text
+    assert f'href="/subjects/{sid}?tab=cards"' in text
+    assert text.index("단어0") < text.index("단어4") and "단어5" not in text
+    assert "설명해 줄 것" not in student.get("/").text
+
+
+def test_explain_group_together_and_filled_and_archived(login_as, db, fixed_clock):
+    from app.cards import service as cards
+
+    teacher, student, sid, t, s = _explain_world(login_as, db, fixed_clock, "together", 2)
+    assert "단어1" in teacher.get("/").text and "단어1" not in student.get("/").text
+    cards.fill_card(db, fixed_clock, sid, 1, t, "뜻")
+    assert "단어0" not in teacher.get("/").text
+    db.execute("UPDATE subjects SET archived_at = '2026-01-01' WHERE id = ?", (sid,))
+    assert "설명해 줄 것" not in teacher.get("/").text
+
+
+def test_explain_group_off_subject_and_no_teacher(login_as, db, fixed_clock):
+    teacher, student, sid, t, s = _explain_world(login_as, db, fixed_clock, n=1)
+    db.execute("UPDATE subject_members SET left_at = '2026-01-01' WHERE user_id = ?", (t,))
+    assert "단어0" not in student.get("/").text
+    db.execute("UPDATE subject_members SET left_at = NULL")
+    db.execute("UPDATE subjects SET cards_enabled = 0")
+    assert "설명해 줄 것" not in teacher.get("/").text
+
+
+def test_explain_query_count_is_flat(login_as, db, fixed_clock, app):
+    from app.cards import service as cards
+
+    teacher, _, sid, _, s = _explain_world(login_as, db, fixed_clock, n=1)
+
+    def count():
+        n = 0
+        original = app.state.db.execute
+
+        def counting(*a, **k):
+            nonlocal n
+            n += 1
+            return original(*a, **k)
+
+        app.state.db.execute = counting
+        try:
+            teacher.get("/")
+        finally:
+            app.state.db.execute = original
+        return n
+
+    few = count()
+    for i in range(20):
+        cards.add_card(db, fixed_clock, sid, s, f"more{i}")
+    assert count() == few

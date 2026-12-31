@@ -307,3 +307,28 @@ def list_cards(db: Database, subject_id: int, user_id: int, page: int = 1) -> Ca
         (subject_id, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE),
     ).rows
     return CardLists(to_explain, waiting, filled[:PAGE_SIZE], len(filled) > PAGE_SIZE)
+
+
+TODAY_SHOWN = 5
+
+
+def cards_to_explain_today(db: Database, user_id: int) -> list[Card]:
+    """Empty backs others asked for in the user's active card subjects, oldest first, one query.
+
+    A teacher or supervisor sees them; so does everyone else when the subject is 'together'
+    or has no teacher or supervisor.
+    """
+    return db.execute(
+        "SELECT c.id, c.subject_id, c.front, c.reading, s.name AS subject_name, u.name AS asker"
+        " FROM cards c"
+        " JOIN subjects s ON s.id = c.subject_id"
+        " JOIN subject_members m ON m.subject_id = s.id AND m.user_id = ? AND m.left_at IS NULL"
+        " JOIN users u ON u.id = c.created_by"
+        " WHERE s.cards_enabled = 1 AND s.archived_at IS NULL"
+        " AND c.back = '' AND c.created_by <> ?"
+        " AND (s.kind = 'together' OR m.role = 'helper'"
+        " OR NOT EXISTS (SELECT 1 FROM subject_members h WHERE h.subject_id = s.id"
+        " AND h.role = 'helper' AND h.left_at IS NULL))"
+        " ORDER BY c.id",
+        (user_id, user_id),
+    ).rows
