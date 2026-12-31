@@ -548,10 +548,12 @@ title = "学习提醒测试"
 body = "提醒已成功送达。"
 
 [push.notify]
-new_task = "{name}布置了新任务"
-to_review = "{name}提交了作业"
+new_task = "{name}添加了任务"
+to_review = "{name}提交了"
 reviewed = "{name}已确认"
-comment = "{name}留下了评论"
+redo = "{name}请你重做"
+comment = "{name}给你留言了"
+question = "{name}添加了问题"
 deadline = "今天有任务截止"
 body = "{subject} · {title}"
 

@@ -41,15 +41,15 @@ def count_comments(db: Database, task_id: int) -> int:
 
 def add_comment(
     db: Database, clock: Clock, user_id: int, subject_id: int, task_id: int, body: str
-) -> bool:
-    """Save a comment; False if the task is not in the subject."""
+) -> int | None:
+    """Save a comment and return its id; None if the task is not in the subject."""
     text = normalize_comment(body)
     rows = db.execute(
         "INSERT INTO task_comments (task_id, user_id, body, created_at)"
         " SELECT id, ?, ?, ? FROM tasks WHERE id = ? AND subject_id = ? RETURNING id",
         (user_id, text, clock.now().isoformat(), task_id, subject_id),
     ).rows
-    return bool(rows)
+    return int(rows[0]["id"]) if rows else None  # type: ignore[arg-type]
 
 
 def delete_comment(db: Database, comment_id: int) -> None:

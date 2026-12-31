@@ -12,6 +12,8 @@ from app.push.sender import Sender
 
 NIGHT_START = time(22, 0)
 NIGHT_END = time(8, 0)
+# The text kinds that have no switch of their own follow another kind's switch.
+SWITCH = {"redo": "reviewed", "question": "comment"}
 
 
 def is_night(clock: Clock, tz_name: str) -> bool:
@@ -35,6 +37,18 @@ def _task(db: Database, task_id: int) -> dict[str, Value] | None:
     return rows[0] if rows else None
 
 
+def _goal(db: Database, goal_id: int) -> dict[str, Value] | None:
+    """The goal shaped like a task (its text as the title), None for a missing or archived one."""
+    rows = db.execute(
+        "SELECT NULL AS id, g.subject_id, g.text AS title, g.id AS goal_id, g.created_by,"
+        " s.name AS subject_name, s.kind"
+        " FROM subject_goals g JOIN subjects s ON s.id = g.subject_id"
+        " WHERE g.id = ? AND s.archived_at IS NULL",
+        (goal_id,),
+    ).rows
+    return rows[0] if rows else None
+
+
 def _members(db: Database, subject_id: int, role: str | None = None) -> set[int]:
     sql = "SELECT user_id FROM subject_members WHERE subject_id = ? AND left_at IS NULL"
     params: tuple[Value, ...] = (subject_id,)
@@ -54,7 +68,11 @@ def _finish(
     """Keep the current members who did not switch the kind off and are not the actor."""
     wanted = candidates & _members(db, int(task["subject_id"]))  # type: ignore[arg-type]
     wanted.discard(actor_id)  # type: ignore[arg-type]
-    off = _ids(db, "SELECT user_id FROM push_prefs WHERE kind = ? AND enabled = 0", (kind,))
+    off = _ids(
+        db,
+        "SELECT user_id FROM push_prefs WHERE kind = ? AND enabled = 0",
+        (SWITCH.get(kind, kind),),
+    )
     return sorted(wanted - off)
 
 
@@ -63,6 +81,15 @@ def recipients_task_created(db: Database, task_id: int, actor_id: int) -> list[i
     if task is None:
         return []
     return _finish(db, task, _assignees(db, task_id), actor_id, "new_task")
+
+
+def recipients_question(db: Database, task_id: int, actor_id: int) -> list[int]:
+    """The assignees and the creator of the task, unless they switched comments off."""
+    task = _task(db, task_id)
+    if task is None:
+        return []
+    found = _assignees(db, task_id) | {int(task["created_by"])}  # type: ignore[arg-type]
+    return _finish(db, task, found, actor_id, "question")
 
 
 def recipients_submitted(db: Database, task_id: int, actor_id: int) -> list[int]:
@@ -77,6 +104,28 @@ def recipients_submitted(db: Database, task_id: int, actor_id: int) -> list[int]
         else _members(db, subject_id, "helper")
     )
     return _finish(db, task, found, actor_id, "to_review")
+
+
+def recipients_goal_submitted(db: Database, goal_id: int, actor_id: int) -> list[int]:
+    goal = _goal(db, goal_id)
+    if goal is None:
+        return []
+    subject_id = int(goal["subject_id"])  # type: ignore[arg-type]
+    found = (
+        _members(db, subject_id)
+        if goal["kind"] == "together"
+        else _members(db, subject_id, "helper")
+    )
+    return _finish(db, goal, found, actor_id, "to_review")
+
+
+def recipients_goal_reviewed(
+    db: Database, goal_id: int, learner_id: int, actor_id: int
+) -> list[int]:
+    goal = _goal(db, goal_id)
+    if goal is None:
+        return []
+    return _finish(db, goal, {learner_id}, actor_id, "reviewed")
 
 
 def recipients_reviewed(db: Database, task_id: int, learner_id: int, actor_id: int) -> list[int]:
@@ -129,7 +178,14 @@ def _payload(
     lang = str(user["lang"])
     title = translator.t(lang, f"push.notify.{kind}", name=_name(db, actor_id))
     body = translator.t(lang, "push.notify.body", subject=task["subject_name"], title=task["title"])
-    url = f"/subjects/{task['subject_id']}/tasks/{task['id']}"
+    if task.get("goal_id") is not None:
+        url = f"/subjects/{task['subject_id']}/goals/{task['goal_id']}/achievement"
+    elif kind == "deadline":
+        url = "/"
+    else:
+        url = f"/subjects/{task['subject_id']}/tasks/{task['id']}"
+        if kind == "comment":
+            url += "#comments"
     return json.dumps({"kind": kind, "title": title, "body": body, "url": url}, ensure_ascii=False)
 
 
@@ -139,17 +195,19 @@ def _deliver(
     translator: Translator,
     sender: Sender,
     kind: str,
-    task_id: int,
+    task_id: int | None,
     user_ids: list[int],
     actor_id: int | None,
     comment_id: int | None = None,
+    goal_id: int | None = None,
 ) -> int:
     """Send now, or keep in push_pending when it is night for the receiver. Returns the count."""
-    task = _task(db, task_id)
+    task = _goal(db, goal_id) if goal_id is not None else _task(db, task_id)  # type: ignore[arg-type]
     if task is None:
         return 0
     handled = 0
-    by_payload: dict[str, list[dict]] = {}
+    texts: dict[int, str] = {}
+    devices_by_id: dict[int, dict] = {}
     for user_id in user_ids:
         rows = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).rows
         devices = db.execute("SELECT * FROM push_devices WHERE user_id = ?", (user_id,)).rows
@@ -160,14 +218,25 @@ def _deliver(
         if is_night(clock, str(user["timezone"])):
             db.execute(
                 "INSERT INTO push_pending (user_id, kind, subject_id, task_id, comment_id,"
-                " created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (user_id, kind, task["subject_id"], task_id, comment_id, clock.now().isoformat()),
+                " goal_id, actor_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    user_id,
+                    kind,
+                    task["subject_id"],
+                    task_id,
+                    comment_id,
+                    goal_id,
+                    actor_id,
+                    clock.now().isoformat(),
+                ),
             )
         else:
             payload = _payload(db, translator, user, kind, task, actor_id)
-            by_payload.setdefault(payload, []).extend(devices)
-    for payload, devices in by_payload.items():
-        service.deliver(db, sender, devices, payload)
+            for device in devices:
+                texts[int(device["id"])] = payload
+                devices_by_id[int(device["id"])] = device
+    if texts:
+        service.deliver(db, sender, list(devices_by_id.values()), texts)
     return handled
 
 
@@ -176,6 +245,35 @@ def notify_task_created(
 ) -> int:
     ids = recipients_task_created(db, task_id, actor_id)
     return _deliver(db, clock, translator, sender, "new_task", task_id, ids, actor_id)
+
+
+def notify_task_question(
+    db: Database, clock: Clock, translator: Translator, sender: Sender, task_id: int, actor_id: int
+) -> int:
+    ids = recipients_question(db, task_id, actor_id)
+    return _deliver(db, clock, translator, sender, "question", task_id, ids, actor_id)
+
+
+def notify_goal_submitted(
+    db: Database, clock: Clock, translator: Translator, sender: Sender, goal_id: int, actor_id: int
+) -> int:
+    ids = recipients_goal_submitted(db, goal_id, actor_id)
+    return _deliver(db, clock, translator, sender, "to_review", None, ids, actor_id, None, goal_id)
+
+
+def notify_goal_reviewed(
+    db: Database,
+    clock: Clock,
+    translator: Translator,
+    sender: Sender,
+    goal_id: int,
+    learner_id: int,
+    actor_id: int,
+    redo: bool = False,
+) -> int:
+    ids = recipients_goal_reviewed(db, goal_id, learner_id, actor_id)
+    kind = "redo" if redo else "reviewed"
+    return _deliver(db, clock, translator, sender, kind, None, ids, actor_id, None, goal_id)
 
 
 def notify_submitted(
@@ -193,9 +291,11 @@ def notify_reviewed(
     task_id: int,
     learner_id: int,
     actor_id: int,
+    redo: bool = False,
 ) -> int:
     ids = recipients_reviewed(db, task_id, learner_id, actor_id)
-    return _deliver(db, clock, translator, sender, "reviewed", task_id, ids, actor_id)
+    kind = "redo" if redo else "reviewed"
+    return _deliver(db, clock, translator, sender, kind, task_id, ids, actor_id)
 
 
 def notify_commented(

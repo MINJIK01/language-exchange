@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "night-shift/**": false } },
   "functions": {
     "app/asgi.py": { "excludeFiles": "{tests/**,docs/**,.venv/**}" }
   }

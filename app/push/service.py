@@ -4,6 +4,7 @@ import hashlib
 import logging
 import re
 import secrets
+from collections.abc import Mapping
 from urllib.parse import urlsplit
 
 from app.core.clock import Clock
@@ -169,10 +170,12 @@ def deliver(
     db: Database,
     sender: Sender,
     devices: list[dict],
-    payload: str,
+    payload: str | Mapping[int, str],
     ttl: int = DEFAULT_TTL,
 ) -> None:
-    """Push to the devices at once. Never raises: a failed push must not fail the caller.
+    """Push to the devices at once, one text or a text for each device id.
+
+    Never raises: a failed push must not fail the caller.
 
     A registration the push service reports as gone (404/410) is deleted; other failures are
     only logged, with the host and the status, never the endpoint or the keys.
