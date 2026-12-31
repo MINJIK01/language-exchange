@@ -546,3 +546,11 @@ me = "Me"
 [push.test]
 title = "Study reminder test"
 body = "The notification arrived."
+
+[push.notify]
+new_task = "{name} added a task"
+to_review = "{name} turned something in"
+reviewed = "{name} reviewed your work"
+comment = "{name} left a comment"
+deadline = "A task is due today"
+body = "{subject} · {title}"

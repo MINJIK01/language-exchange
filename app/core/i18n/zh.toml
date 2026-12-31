@@ -546,3 +546,11 @@ me = "我"
 [push.test]
 title = "学习提醒测试"
 body = "提醒已成功送达。"
+
+[push.notify]
+new_task = "{name}布置了新任务"
+to_review = "{name}提交了作业"
+reviewed = "{name}已确认"
+comment = "{name}留下了评论"
+deadline = "今天有任务截止"
+body = "{subject} · {title}"
