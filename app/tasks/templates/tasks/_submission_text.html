@@ -1,4 +1,13 @@
 {# a submission's body and link, shared by the author's and the reviewers' views #}
+{% if s['answers'] %}
+{% for a in s['answers'] %}
+<div class="card-answer">
+  <p class="card-answer-front"{% if text_lang(a['front']) %} lang="{{ text_lang(a['front']) }}"{% endif %}>{{ a['front'] }}</p>
+  <p class="pre-line"{% if text_lang(a['body']) %} lang="{{ text_lang(a['body']) }}"{% endif %}>{{ a['body'] }}</p>
+</div>
+{% endfor %}
+{% else %}
 {% if s['body'] %}<p class="pre-line">{{ s['body'] }}</p>{% endif %}
 {% if s['link'] %}<p><a href="{{ s['link'] }}" target="_blank" rel="noopener noreferrer">{{ s['link'] }}</a></p>{% endif %}
 {% if not s['body'] and not s['link'] %}<p class="soft done-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>{{ t('tasks.submit.marked_done') }}</span></p>{% endif %}
+{% endif %}

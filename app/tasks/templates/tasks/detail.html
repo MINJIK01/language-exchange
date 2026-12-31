@@ -13,6 +13,7 @@
     </div>
     <p class="row-sub">{{ t('tasks.detail.meta', date=month_day_weekday(due), name=with_ga(task['creator_name'])) }}{% if task['range_start'] and task['range_end'] %} · {% include "tasks/_range.html" %}{% endif %}</p>
     {% if repeat_days %}<p class="row-sub"><span class="repeat-mark">{% with days=repeat_days, full=true %}{% include "_repeat_mark.html" %}{% endwith %}</span></p>{% endif %}
+    {% if task['homework_kind'] %}<p class="card-homework-mark"><span>{{ t('tasks.card_homework.tag_sentence' if task['homework_kind'] == 'sentence' else 'tasks.card_homework.tag_meaning', count=card_count) }}</span></p>{% endif %}
     {% if task['question'] and not (cards.mine and cards.mine['can_submit'] and cards.mine['question']) %}<p class="question-text">{{ t('tasks.detail.question', question=task['question']) }}</p>{% endif %}
     {% if task['description'] %}<p class="pre-line">{{ task['description'] }}</p>{% endif %}
     {% if can_attach %}
