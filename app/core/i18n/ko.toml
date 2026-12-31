@@ -149,6 +149,7 @@ recurrence_edited = "반복을 고쳤어요."
 recurrence_stopped = "반복을 멈췄어요."
 created = "과목을 만들었어요."
 task_deleted = "할 일을 지웠어요."
+card_deleted = "카드를 지웠어요."
 rename = "이름을 바꿨어요."
 member_added = "참여자를 추가했어요."
 member_removed = "참여자를 내보냈어요."
@@ -647,6 +648,9 @@ asked = "{name} · {date}"
 mine = "내가 부탁함 · {date}"
 
 [cards.field]
+reading = "읽는 법"
+example_opt = "예문 (안 써도 돼요)"
+memo_opt = "메모 (안 써도 돼요)"
 front = "앞면 (배우고 싶은 말)"
 back = "뒷면 (뜻)"
 back_hint = "모르면 비워 두세요. 상대에게 설명을 부탁해요."
@@ -667,4 +671,17 @@ memo = "메모는 1,000자까지 쓸 수 있어요."
 reading = "읽는 법은 200자까지 쓸 수 있어요."
 
 [cards.saved]
+edited = "카드를 고쳤어요."
 filled = "설명을 남겼어요."
+
+[cards.edit]
+link = "고치기"
+title = "카드 고치기"
+save = "저장"
+cancel = "취소"
+delete = "지우기"
+
+[cards.delete]
+title = "카드 지우기"
+ask = "이 카드를 지울까요? 지운 카드는 되돌릴 수 없어요."
+submit = "지우기"

@@ -2,7 +2,7 @@
 {% from "_cards.html" import card, top_row with context %}
 {% block title %}{{ item['front'] }} - {{ t('app.name') }}{% endblock %}
 {% block body_class %}card-page{% endblock %}
-{% block back %}{{ top_row('/subjects/' ~ subject['id'] ~ '?tab=cards', subject['name']) }}{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'] ~ '?tab=cards', subject['name'], '/subjects/' ~ subject['id'] ~ '/cards/' ~ item['id'] ~ '/edit' if can_edit else none, t('cards.edit.link')) }}{% endblock %}
 {% macro text(value, cls) -%}
   {%- set l = text_lang(value) -%}
   <p class="{{ cls }} card-text"{% if l %} lang="{{ l }}"{% endif %}>{{ value }}</p>
@@ -11,6 +11,13 @@
   {% if saved_key %}<p class="notice" role="status">{{ t(saved_key) }}</p>{% endif %}
   {% if taken %}<p class="error" role="alert">{{ t('cards.taken') }}</p>{% endif %}
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  {% if taken and values %}
+  {% call card() %}
+    <p class="hint">{{ t('cards.taken_yours') }}</p>
+    {% for key in ('back', 'example', 'memo') %}{% if values.get(key) %}{{ text(values[key], 'card-memo') }}{% endif %}{% endfor %}
+  {% endcall %}
+  {% endif %}
+  {% if can_fill %}<form method="post" action="/subjects/{{ subject['id'] }}/cards/{{ item['id'] }}/fill">{% endif %}
   {% call card() %}
     <div class="card-big{% if long_front %} card-big-long{% endif %}">
       {%- set fl = text_lang(item['front']) -%}
@@ -18,18 +25,7 @@
       {% if item['reading'] %}<p class="card-big-reading"{% if text_lang(item['reading']) %} lang="{{ text_lang(item['reading']) }}"{% endif %}>{{ item['reading'] }}</p>{% endif %}
     </div>
     {% if item['back'] %}{{ text(item['back'], 'card-meaning') }}{% endif %}
-  {% endcall %}
-  {% if item['example'] %}{% call card() %}<div class="card-example">{{ text(item['example'], 'card-example-text') }}</div>{% endcall %}{% endif %}
-  {% if item['memo'] %}{% call card() %}{{ text(item['memo'], 'card-memo') }}{% endcall %}{% endif %}
-  {% if taken and values %}
-  {% call card() %}
-    <p class="hint">{{ t('cards.taken_yours') }}</p>
-    {% for key in ('back', 'example', 'memo') %}{% if values.get(key) %}{{ text(values[key], 'card-memo') }}{% endif %}{% endfor %}
-  {% endcall %}
-  {% endif %}
-  {% if can_fill %}
-  <form method="post" action="/subjects/{{ subject['id'] }}/cards/{{ item['id'] }}/fill">
-    {% call card() %}
+    {% if can_fill %}
     <p class="card-title">{{ t('cards.asked_by', name=names.get(item['created_by'], '')) }}</p>
     <p class="field">
       <label>{{ t('cards.field.meaning') }}
@@ -37,25 +33,29 @@
       </label>
     </p>
     <p class="field">
-      <label>{{ t('cards.field.example') }}
+      <label>{{ t('cards.field.example_opt') }}
         <textarea class="input" name="example" rows="2" maxlength="1000">{{ values.get('example', item['example']) }}</textarea>
       </label>
     </p>
     <p class="field">
-      <label>{{ t('cards.field.memo') }}
+      <label>{{ t('cards.field.memo_opt') }}
         <textarea class="input" name="memo" rows="2" maxlength="1000">{{ values.get('memo', item['memo']) }}</textarea>
       </label>
     </p>
-    {% endcall %}
-    <button class="btn btn-block" type="submit">{{ t('cards.fill') }}</button>
-  </form>
-  {% else %}
-  <p class="card-by">
-    {%- if item['filled_by'] is none or item['filled_by'] == item['created_by'] -%}
-      {{ t('cards.by.made', name=names.get(item['created_by'], ''), date=month_day(created_day)) }}
-    {%- else -%}
-      {{ t('cards.by.explained', asker=names.get(item['created_by'], ''), filler=names.get(item['filled_by'], ''), date=month_day(filled_day)) }}
-    {%- endif -%}
-  </p>
-  {% endif %}
+    <div class="actions"><button class="btn btn-block" type="submit">{{ t('cards.fill') }}</button></div>
+    {% else %}
+    {% if item['example'] %}<div class="card-example">{{ text(item['example'], 'card-example-text') }}</div>{% endif %}
+    {% if item['memo'] %}{{ text(item['memo'], 'card-memo') }}{% endif %}
+    <p class="card-by">
+      {%- if item['back'] == '' -%}
+        {{ t('cards.asked_by', name=names.get(item['created_by'], '')) }}
+      {%- elif item['filled_by'] is none or item['filled_by'] == item['created_by'] -%}
+        {{ t('cards.by.made', name=names.get(item['created_by'], ''), date=month_day(created_day)) }}
+      {%- else -%}
+        {{ t('cards.by.explained', asker=names.get(item['created_by'], ''), filler=names.get(item['filled_by'], ''), date=month_day(filled_day)) }}
+      {%- endif -%}
+    </p>
+    {% endif %}
+  {% endcall %}
+  {% if can_fill %}</form>{% endif %}
 {% endblock %}

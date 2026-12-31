@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from app.auth.service import InvalidName, normalize_name
 from app.core.clock import Clock
-from app.core.db import Database, Value
+from app.core.db import Database, DatabaseError, Value
 from app.subjects.service import _EMOJI_PARTS
 
 FRONT_MAX_LENGTH = 200
@@ -208,6 +208,7 @@ def edit_card(
     params: list[Value] = []
     where = ""
     where_params: list[Value] = []
+    clean_front = ""
     if can_edit_front(kind, role, user_id, card):
         clean_front = validate_front(front)
         clean_reading = validate_reading(reading)
@@ -221,8 +222,9 @@ def edit_card(
             " AND NOT EXISTS (SELECT 1 FROM cards WHERE subject_id = ? AND front = ? AND id <> ?)"
         )
         where_params = [subject_id, clean_front, card_id]
-    if can_edit_back(kind, role, user_id, card):
-        clean_back = validate_back(back)
+    if card["back"] != "" and can_edit_back(kind, role, user_id, card):
+        # A filled back can be changed but never emptied; an empty one is filled with fill_card.
+        clean_back = _clean(back, "back", BACK_MAX_LENGTH, required=True)
         now = clock.now().isoformat()
         sets += [
             "back = ?",
@@ -242,19 +244,37 @@ def edit_card(
         ]
     if not sets:
         raise NotAllowed
-    rows = db.execute(
-        f"UPDATE cards SET {', '.join(sets)} WHERE id = ? AND subject_id = ?{where} RETURNING id",
-        (*params, card_id, subject_id, *where_params),
-    ).rows
+    try:
+        rows = db.execute(
+            f"UPDATE cards SET {', '.join(sets)} WHERE id = ? AND subject_id = ?{where}"
+            " RETURNING id",
+            (*params, card_id, subject_id, *where_params),
+        ).rows
+    except DatabaseError as e:
+        # Someone else took this front between the check and the write.
+        if "UNIQUE" not in str(e):
+            raise
+        rows = []
     if rows:
         return AddResult(card_id, True)
-    taken = db.execute(
-        "SELECT id FROM cards WHERE subject_id = ? AND front = ? AND id <> ?",
-        (subject_id, validate_front(front), card_id),
-    ).rows
+    taken = (
+        db.execute(
+            "SELECT id FROM cards WHERE subject_id = ? AND front = ? AND id <> ?",
+            (subject_id, clean_front, card_id),
+        ).rows
+        if clean_front
+        else []
+    )
     if taken:
         return AddResult(int(taken[0]["id"]), False)  # type: ignore[arg-type]
     raise CardNotFound(card_id)
+
+
+def filled_count(db: Database, subject_id: int) -> int:
+    rows = db.execute(
+        "SELECT COUNT(*) AS n FROM cards WHERE subject_id = ? AND back <> ''", (subject_id,)
+    ).rows
+    return int(rows[0]["n"])  # type: ignore[arg-type]
 
 
 def delete_card(db: Database, subject_id: int, card_id: int) -> None:

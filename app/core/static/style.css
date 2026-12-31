@@ -770,7 +770,7 @@ body.card-page h1 {
   font-size: 23px;
 }
 
-.card:has(> .row, > details.fold:not(.field), > form > .row-button):not(:has(> .comment, > .card-title:first-child)) {
+.card:has(> .row, > details.fold:not(.field), > form > .row-button):not(:has(> .comment, > .card-title:first-child, > .field)) {
   padding-top: 3px;
   padding-bottom: 3px;
 }
@@ -1731,7 +1731,11 @@ button.pill {
   line-height: 1.25;
 }
 
-.card-big-long .card-big-front {
+body.card-page .card-big-front {
+  font-size: 34px;
+}
+
+body.card-page .card-big-long .card-big-front {
   font-size: 22px;
 }
 
@@ -1747,9 +1751,17 @@ button.pill {
   border-top: 1px solid var(--line);
   font-size: 18px;
   font-weight: 600;
+  text-align: center;
+}
+
+.card-memo {
+  margin-top: 10px;
+  text-align: left;
 }
 
 .card-example {
+  margin-top: 10px;
+  text-align: left;
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--page);
@@ -1757,11 +1769,15 @@ button.pill {
 }
 
 .card-by {
-  margin: 0 0 12px;
+  margin: 12px 0 0;
   color: var(--soft);
   font-size: 13px;
 }
 
 .actions-pair > .btn {
   flex: 1 1 0;
+}
+
+.card-big ~ .card-title {
+  margin-top: 12px;
 }

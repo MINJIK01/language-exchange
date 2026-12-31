@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
+{% block title %}{{ t('cards.delete.title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'] ~ '/cards/' ~ item['id'], item['front']) }}{% endblock %}
+{% block content %}
+  <h1>{{ t('cards.delete.title') }}</h1>
+  {% call card() %}
+  <p>{{ item['front'] }}</p>
+  <p>{{ t('cards.delete.ask') }}</p>
+  <form class="actions actions-wide" method="post" action="/subjects/{{ subject['id'] }}/cards/{{ item['id'] }}/delete">
+    <button class="btn btn-danger" type="submit">{{ t('cards.delete.submit') }}</button>
+    <a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/cards/{{ item['id'] }}">{{ t('cards.edit.cancel') }}</a>
+  </form>
+  {% endcall %}
+{% endblock %}

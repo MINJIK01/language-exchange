@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_cards.html" import card, top_row with context %}
+{% block title %}{{ t('cards.edit.title') }} - {{ t('app.name') }}{% endblock %}
+{% block body_class %}card-page{% endblock %}
+{% block back %}{{ top_row('/subjects/' ~ subject['id'] ~ '/cards/' ~ item['id'], item['front']) }}{% endblock %}
+{% block content %}
+  <h1>{{ t('cards.edit.title') }}</h1>
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  {% if existing_id %}<p class="error" role="alert">{{ t('cards.exists') }} <a href="/subjects/{{ subject['id'] }}/cards/{{ existing_id }}">{{ t('cards.exists_link') }}</a></p>{% endif %}
+  <form method="post" action="/subjects/{{ subject['id'] }}/cards/{{ item['id'] }}/edit">
+    {% call card() %}
+    {% if edit_front %}
+    <p class="field">
+      <label>{{ t('cards.field.front') }}
+        <input class="input" type="text" name="front" value="{{ values.get('front', '') }}" maxlength="200" autocomplete="off" required>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('cards.field.reading') }}
+        <input class="input" type="text" name="reading" value="{{ values.get('reading', '') }}" maxlength="200" autocomplete="off">
+      </label>
+    </p>
+    {% endif %}
+    {% if edit_back %}
+    <p class="field">
+      <label>{{ t('cards.field.meaning') }}
+        <textarea class="input" name="back" rows="2" maxlength="1000" required>{{ values.get('back', '') }}</textarea>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('cards.field.example_opt') }}
+        <textarea class="input" name="example" rows="2" maxlength="1000">{{ values.get('example', '') }}</textarea>
+      </label>
+    </p>
+    <p class="field">
+      <label>{{ t('cards.field.memo_opt') }}
+        <textarea class="input" name="memo" rows="2" maxlength="1000">{{ values.get('memo', '') }}</textarea>
+      </label>
+    </p>
+    {% endif %}
+    {% endcall %}
+    <div class="actions"><button class="btn btn-block" type="submit">{{ t('cards.edit.save') }}</button></div>
+  </form>
+  {% if can_delete %}
+  <div class="danger-zone">
+    <a class="btn btn-secondary btn-danger" href="/subjects/{{ subject['id'] }}/cards/{{ item['id'] }}/delete">{{ t('cards.edit.delete') }}</a>
+  </div>
+  {% endif %}
+{% endblock %}

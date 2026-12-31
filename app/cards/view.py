@@ -13,12 +13,13 @@ LONG_FRONT = 10
 
 
 def text_lang(text: str) -> str:
-    """'ko' for text with Hangul, 'zh-Hans' for other text with Han characters, else ''."""
-    if _HANGUL.search(text):
+    """'ko' for text with Hangul only, 'zh-Hans' for Han characters without Hangul, else ''."""
+    hangul, han = _HANGUL.search(text), _HAN.search(text)
+    if hangul and han:
+        return ""
+    if hangul:
         return "ko"
-    if _HAN.search(text):
-        return "zh-Hans"
-    return ""
+    return "zh-Hans" if han else ""
 
 
 def user_names(db: Database, user_ids: set[int]) -> dict[int, str]:
@@ -54,4 +55,5 @@ def tab_context(db: Database, access: SubjectAccess, page: int) -> dict[str, obj
         "page": max(page, 1),
         "text_lang": text_lang,
         "total": service.card_count(db, subject_id),
+        "filled_total": service.filled_count(db, subject_id),
     }

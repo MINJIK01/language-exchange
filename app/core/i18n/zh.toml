@@ -149,6 +149,7 @@ recurrence_edited = "已修改重复。"
 recurrence_stopped = "已停止重复。"
 created = "已创建科目。"
 task_deleted = "已删除任务。"
+card_deleted = "已删除卡片。"
 rename = "已修改名称。"
 member_added = "已添加参与者。"
 member_removed = "已移出参与者。"
@@ -647,6 +648,9 @@ asked = "{name} · {date}"
 mine = "我请求的 · {date}"
 
 [cards.field]
+reading = "读法"
+example_opt = "例句（可不写）"
+memo_opt = "备注（可不写）"
 front = "正面（想学的词）"
 back = "背面（意思）"
 back_hint = "不知道就留空，请对方来解释。"
@@ -667,4 +671,17 @@ memo = "备注最多1,000字。"
 reading = "读法最多200字。"
 
 [cards.saved]
+edited = "已修改卡片。"
 filled = "已留下解释。"
+
+[cards.edit]
+link = "修改"
+title = "修改卡片"
+save = "保存"
+cancel = "取消"
+delete = "删除"
+
+[cards.delete]
+title = "删除卡片"
+ask = "要删除这张卡片吗？删除后无法恢复。"
+submit = "删除"

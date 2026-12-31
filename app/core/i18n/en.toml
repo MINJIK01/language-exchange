@@ -149,6 +149,7 @@ recurrence_edited = "Repeat updated."
 recurrence_stopped = "Repeat stopped."
 created = "Subject created."
 task_deleted = "Task deleted."
+card_deleted = "Card deleted."
 rename = "Name changed."
 member_added = "Member added."
 member_removed = "Member removed."
@@ -166,7 +167,7 @@ reading = "Reading"
 reading_none = "None"
 reading_pinyin = "Pinyin"
 reading_romaja = "Romanization"
-keep = "Even if you turn it off, your {count} cards are not deleted."
+keep = "Your cards ({count}) stay even if you turn this off."
 save = "Save"
 
 [subjects.members]
@@ -647,6 +648,9 @@ asked = "{name} · {date}"
 mine = "Asked by me · {date}"
 
 [cards.field]
+reading = "Reading"
+example_opt = "Example (optional)"
+memo_opt = "Memo (optional)"
 front = "Front (what you want to learn)"
 back = "Back (meaning)"
 back_hint = "Leave blank if you don't know. You'll ask them to explain."
@@ -667,4 +671,17 @@ memo = "The note can be up to 1,000 characters."
 reading = "The reading can be up to 200 characters."
 
 [cards.saved]
+edited = "Card updated."
 filled = "Explanation saved."
+
+[cards.edit]
+link = "Edit"
+title = "Edit card"
+save = "Save"
+cancel = "Cancel"
+delete = "Delete"
+
+[cards.delete]
+title = "Delete card"
+ask = "Delete this card? This can't be undone."
+submit = "Delete"

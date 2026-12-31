@@ -24,7 +24,7 @@ ERROR_KEYS = {
     "memo": "cards.error.memo",
     "reading": "cards.error.reading",
 }
-SAVED_KEYS = {"filled": "cards.saved.filled"}
+SAVED_KEYS = {"filled": "cards.saved.filled", "edited": "cards.saved.edited"}
 
 
 def card_subject(
@@ -44,7 +44,17 @@ def writable_card_subject(
     return access
 
 
+def editable_card_subject(
+    access: Annotated[SubjectAccess, Depends(card_subject)],
+) -> SubjectAccess:
+    """Editing and deleting are not possible in an archived subject: 404, not 409."""
+    if access.is_archived:
+        raise HTTPException(404)
+    return access
+
+
 Readable = Annotated[SubjectAccess, Depends(card_subject)]
+Editable = Annotated[SubjectAccess, Depends(editable_card_subject)]
 Writable = Annotated[SubjectAccess, Depends(writable_card_subject)]
 
 
@@ -116,6 +126,15 @@ def _find(db: Database, access: SubjectAccess, raw_id: str) -> service.Card:
     return card
 
 
+def _can_edit(access: SubjectAccess, card: service.Card) -> tuple[bool, bool]:
+    """(front side, back side) the viewer may edit; the back only once it is filled."""
+    kind, role, me = str(access.subject["kind"]), str(access.member["role"]), _uid(access)
+    return (
+        service.can_edit_front(kind, role, me, card),
+        card["back"] != "" and service.can_edit_back(kind, role, me, card),
+    )
+
+
 def _card_page(
     request: Request,
     access: SubjectAccess,
@@ -145,6 +164,7 @@ def _card_page(
         "taken": taken,
         "text_lang": view.text_lang,
         "long_front": len(str(card["front"])) > view.LONG_FRONT,
+        "can_edit": not access.is_archived and any(_can_edit(access, card)),
     }
     return render(request, "cards/detail.html", context, status)
 
@@ -190,3 +210,106 @@ def fill(
         current = _find(db, access, card_id)
         return _card_page(request, access, db, current, values=values, taken=True)
     return RedirectResponse(f"/subjects/{_sid(access)}/cards/{card['id']}?saved=filled", 303)
+
+
+def _edit_page(
+    request: Request,
+    access: SubjectAccess,
+    card: service.Card,
+    sides: tuple[bool, bool],
+    values: dict[str, str],
+    error: str | None = None,
+    existing_id: int | None = None,
+    status: int = 200,
+) -> HTMLResponse:
+    context = {
+        "nav": "subjects",
+        "subject": access.subject,
+        "item": card,
+        "edit_front": sides[0],
+        "edit_back": sides[1],
+        "values": values,
+        "error": error,
+        "existing_id": existing_id,
+        "can_delete": service.can_delete(_uid(access), card, int(access.subject["created_by"])),  # type: ignore[arg-type]
+    }
+    return render(request, "cards/edit.html", context, status)
+
+
+def _editable(db: Database, access: SubjectAccess, raw_id: str):
+    card = _find(db, access, raw_id)
+    sides = _can_edit(access, card)
+    if not any(sides):
+        raise HTTPException(404)
+    return card, sides
+
+
+@router.get("/subjects/{subject_id}/cards/{card_id}/edit")
+def edit_form(request: Request, card_id: str, access: Editable, db: Db) -> HTMLResponse:
+    card, sides = _editable(db, access, card_id)
+    values = {k: str(card[k]) for k in ("front", "reading", "back", "example", "memo")}
+    return _edit_page(request, access, card, sides, values)
+
+
+@router.post("/subjects/{subject_id}/cards/{card_id}/edit")
+def edit(
+    request: Request,
+    card_id: str,
+    access: Editable,
+    db: Db,
+    clock: Clk,
+    front: Annotated[str, Form()] = "",
+    reading: Annotated[str, Form()] = "",
+    back: Annotated[str, Form()] = "",
+    example: Annotated[str, Form()] = "",
+    memo: Annotated[str, Form()] = "",
+) -> Response:
+    card, sides = _editable(db, access, card_id)
+    values = {"front": front, "reading": reading, "back": back, "example": example, "memo": memo}
+    try:
+        result = service.edit_card(
+            db,
+            clock,
+            _sid(access),
+            int(card["id"]),  # type: ignore[arg-type]
+            _uid(access),
+            str(access.subject["kind"]),
+            str(access.member["role"]),
+            front,
+            reading,
+            back,
+            example,
+            memo,
+        )
+    except service.InvalidCard as e:
+        return _edit_page(request, access, card, sides, values, ERROR_KEYS[e.field], status=400)
+    except (service.NotAllowed, service.CardNotFound):
+        raise HTTPException(404) from None
+    if not result.created:
+        return _edit_page(request, access, card, sides, values, existing_id=result.card_id)
+    return RedirectResponse(f"/subjects/{_sid(access)}/cards/{card['id']}?saved=edited", 303)
+
+
+def _deletable(db: Database, access: SubjectAccess, raw_id: str) -> service.Card:
+    card = _find(db, access, raw_id)
+    if not service.can_delete(_uid(access), card, int(access.subject["created_by"])):  # type: ignore[arg-type]
+        raise HTTPException(404)
+    return card
+
+
+@router.get("/subjects/{subject_id}/cards/{card_id}/delete")
+def delete_form(request: Request, card_id: str, access: Editable, db: Db) -> HTMLResponse:
+    card = _deletable(db, access, card_id)
+    return render(
+        request, "cards/delete.html", {"nav": "subjects", "subject": access.subject, "item": card}
+    )
+
+
+@router.post("/subjects/{subject_id}/cards/{card_id}/delete")
+def delete(card_id: str, access: Editable, db: Db) -> Response:
+    card = _deletable(db, access, card_id)
+    try:
+        service.delete_card(db, _sid(access), int(card["id"]))  # type: ignore[arg-type]
+    except service.CardNotFound:
+        raise HTTPException(404) from None
+    return RedirectResponse(f"/subjects/{_sid(access)}?tab=cards&saved=card_deleted", 303)
