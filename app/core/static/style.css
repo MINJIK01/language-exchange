@@ -106,6 +106,8 @@ a {
 .hint {
   display: block;
   color: var(--tag-gray-fg);
+  font-size: 13px;
+  line-height: 1.35;
 }
 
 .error {
@@ -1003,12 +1005,18 @@ details.line + .row,
 
 .card form .hint {
   margin-top: 4px;
-  font-size: 13px;
 }
 
-.field .input + .hint,
-.field label + .hint {
-  margin-top: 6px;
+.field > .hint,
+.card form .field > .hint {
+  margin-top: 3px;
+  padding-left: 4px;
+}
+
+textarea[name="description"] {
+  field-sizing: content;
+  min-height: 66px;
+  max-height: 240px;
 }
 
 /* 참여자 탭 */

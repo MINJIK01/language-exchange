@@ -220,7 +220,15 @@ def test_input_focus_ring_stays_clear_of_hint():
         assert decl in body
     width = int(re.search(r"outline: (\d+)px", body).group(1))
     offset = int(re.search(r"outline-offset: (\d+)", body).group(1))
-    hint = rule(".field .input + .hint,\n.field label + .hint")
+    hint = rule(".field > .hint,\n.card form .field > .hint")
     gap = int(re.search(r"margin-top: (\d+)px", hint).group(1))
+    assert gap == 3
+    assert "padding-left: 4px" in hint
     assert width + offset < gap
+    base = rule(".hint")
+    assert "font-size: 13px" in base
+    assert "line-height: 1.35" in base
+    desc = rule('textarea[name="description"]')
+    for decl in ("field-sizing: content", "min-height: 66px", "max-height: 240px"):
+        assert decl in desc
     assert "outline-offset: 0" in rule(".day input:focus-visible + span")
