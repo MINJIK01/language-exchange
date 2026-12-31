@@ -336,6 +336,36 @@ def test_pending_all_deleted_sends_nothing(db, tr, sender):
     assert w.db.execute("SELECT * FROM push_pending").rows == []
 
 
+def test_pending_of_a_kind_switched_off_since_is_not_sent(db, tr, sender):
+    w = make(db, datetime(2026, 11, 2, 23, 0, tzinfo=UTC))
+    t, kid = w.user("가온"), w.user("나래")
+    s = w.subject(t)
+    w.member(s, kid, "learner")
+    task = w.task(s, t, [kid])
+    hold(w, kid, "new_task", s, task)
+    hold(w, kid, "comment", s, task, w.comment(task, t))
+    w.db.execute(
+        "INSERT INTO push_prefs (user_id, kind, enabled) VALUES (?, 'new_task', 0)", (kid,)
+    )
+    assert run(w, tr, sender) == 1
+    assert sender.calls[0][1]["kind"] == "comment"
+    assert w.db.execute("SELECT * FROM push_pending").rows == []
+
+
+def test_pending_of_a_user_without_devices_is_dropped(db, tr, sender):
+    w = make(db, datetime(2026, 11, 2, 23, 0, tzinfo=UTC))
+    t, kid, other = w.user("가온"), w.user("나래"), w.user("다온")
+    s = w.subject(t)
+    w.member(s, kid, "learner")
+    w.member(s, other, "learner")
+    task = w.task(s, t, [kid, other])
+    hold(w, kid, "new_task", s, task)
+    hold(w, other, "new_task", s, task)
+    w.db.execute("DELETE FROM push_devices WHERE user_id = ?", (kid,))
+    assert run(w, tr, sender) == 1
+    assert w.db.execute("SELECT * FROM push_pending").rows == []
+
+
 # --- concurrency and failure -----------------------------------------------
 
 

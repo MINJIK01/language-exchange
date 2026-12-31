@@ -120,6 +120,13 @@ def _send_deadlines(
 def _kept(db: Database, user_id: int, rows: list[dict[str, Value]]) -> list[dict[str, Value]]:
     """Drop what was deleted since: tasks, comments, and subjects archived or left."""
     task_ids = sorted({int(r["task_id"]) for r in rows if r["task_id"] is not None})  # type: ignore[arg-type]
+    off = {
+        str(r["kind"])
+        for r in db.execute(
+            "SELECT kind FROM push_prefs WHERE user_id = ? AND enabled = 0", (user_id,)
+        ).rows
+    }
+    rows = [r for r in rows if str(r["kind"]) not in off]
     comment_ids = sorted({int(r["comment_id"]) for r in rows if r["comment_id"] is not None})  # type: ignore[arg-type]
     live_tasks: set[int] = set()
     if task_ids:
@@ -194,21 +201,20 @@ def _send_pending(
     people: dict[int, tuple[Person, list[dict]]],
     has_time: Callable[[], bool],
 ) -> int:
-    morning = [
-        uid
-        for uid, (person, _) in people.items()
-        if not notify.is_night(clock, str(person["timezone"]))
-    ]
-    if not morning:
-        return 0
-    marks = ", ".join("?" * len(morning))
-    waiting = [
-        int(r["user_id"])  # type: ignore[arg-type]
-        for r in db.execute(
-            f"SELECT DISTINCT user_id FROM push_pending WHERE user_id IN ({marks})",
-            tuple(morning),
-        ).rows
-    ]
+    held = db.execute(
+        "SELECT DISTINCT p.user_id AS user_id, u.timezone AS timezone"
+        " FROM push_pending p JOIN users u ON u.id = p.user_id"
+    ).rows
+    waiting: list[int] = []
+    for row in held:
+        uid = int(row["user_id"])  # type: ignore[arg-type]
+        if notify.is_night(clock, str(row["timezone"])):
+            continue
+        if uid in people:
+            waiting.append(uid)
+        else:
+            # No device is left to send to: the held-back ones would stay for good.
+            db.execute("DELETE FROM push_pending WHERE user_id = ?", (uid,))
     sent = 0
     for uid in waiting:
         if not has_time():
