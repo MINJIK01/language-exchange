@@ -38,7 +38,7 @@
   {% endcall %}
 
   {% if push %}
-  {% set kind_names = {'new_task': t('push.kind.new_task'), 'to_review': t('push.kind.to_review'), 'reviewed': t('push.kind.reviewed'), 'comment': t('push.kind.comment'), 'deadline': t('push.kind.deadline')} %}
+  {% set kind_names = {'new_task': t('push.kind.new_task'), 'to_review': t('push.kind.to_review'), 'reviewed': t('push.kind.reviewed'), 'comment': t('push.kind.comment'), 'deadline': t('push.kind.deadline'), 'nudge': t('push.kind.nudge')} %}
   {% call card('push-card', {'data-push': '', 'data-push-key': push.key, 'data-push-registered': '1' if push.registered else '0', 'data-push-state': 'off', 'hidden': ''}) %}
     <h2 class="card-title">{{ t('push.card.title') }}</h2>
     <div class="push-part push-off">

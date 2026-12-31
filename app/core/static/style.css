@@ -1585,3 +1585,52 @@ form:has(input[name="repeat"]:checked) .range-part,
 .subject-tag:empty {
   display: none;
 }
+
+/* 재촉하기 줄 */
+.nudge-row {
+  align-items: flex-start;
+  padding: 0;
+}
+
+.nudge-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.nudge-head {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 6px 0;
+}
+
+.nudge-row .row-title,
+.nudge-row .row-sub {
+  overflow-wrap: anywhere;
+}
+
+.nudge-side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  margin: 0;
+}
+
+button.pill {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.pill-icon {
+  justify-content: center;
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+}
+
+.pill-icon::after {
+  inset: -3px;
+  min-width: 44px;
+}

@@ -327,6 +327,10 @@ start_hint = "비워 두면 위의 시작으로 해요. 어디까지를 적을 �
 created = "할 일을 추가했어요."
 submitted = "제출했어요."
 edited = "할 일을 고쳤어요."
+nudged = "{name}님을 재촉했어요."
+nudged_night = "{name}님을 재촉했어요. 지금은 밤이라 아침에 알려요."
+nudge_limit = "오늘은 이미 두 번 재촉했어요."
+nudge_done = "이미 제출했어요."
 
 [tasks.detail]
 question = "질문: {question}"
@@ -338,6 +342,11 @@ assignments = "배정"
 none = "아직 배정된 사람이 없어요."
 edit = "고치기"
 delete = "지우기"
+
+[tasks.nudge]
+aria = "{name}님 재촉하기"
+count = "오늘 {count}번 재촉함"
+tomorrow = "내일 다시"
 
 [tasks.question]
 attach = "질문 붙이기"
@@ -556,6 +565,7 @@ redo = "{name}님이 다시 해 달라고 했어요"
 comment = "{name}님이 댓글을 남겼어요"
 question = "{name}님이 질문을 붙였어요"
 deadline = "오늘까지 할 일이 있어요"
+nudge = "{name}님이 재촉했어요"
 body = "{subject} · {title}"
 
 [push.jobs]
@@ -581,6 +591,7 @@ to_review = "확인해 줄 것"
 reviewed = "확인 결과"
 comment = "댓글과 질문"
 deadline = "마감 알림"
+nudge = "재촉"
 
 [push.result]
 slow = "잠시만요…"

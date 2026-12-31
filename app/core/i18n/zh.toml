@@ -327,6 +327,10 @@ start_hint = "留空则按上面的起点。只有填写了终点才会生效。
 created = "已添加任务。"
 submitted = "已提交。"
 edited = "已修改任务。"
+nudged = "已催促{name}。"
+nudged_night = "已催促{name}。现在是夜间，早上再通知。"
+nudge_limit = "今天已经催过两次了。"
+nudge_done = "已经提交了。"
 
 [tasks.detail]
 question = "问题：{question}"
@@ -338,6 +342,11 @@ assignments = "分配"
 none = "还没有分配的人。"
 edit = "修改"
 delete = "删除"
+
+[tasks.nudge]
+aria = "催促{name}"
+count = "今天已催{count}次"
+tomorrow = "明天再催"
 
 [tasks.question]
 attach = "添加问题"
@@ -556,6 +565,7 @@ redo = "{name}请你重做"
 comment = "{name}给你留言了"
 question = "{name}添加了问题"
 deadline = "今天有任务截止"
+nudge = "{name}催你了"
 body = "{subject} · {title}"
 
 [push.jobs]
@@ -581,6 +591,7 @@ to_review = "待你确认"
 reviewed = "确认结果"
 comment = "评论和提问"
 deadline = "截止提醒"
+nudge = "催促"
 
 [push.result]
 slow = "请稍等…"

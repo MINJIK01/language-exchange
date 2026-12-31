@@ -4,7 +4,7 @@
 {% block body_class %}card-page{% endblock %}
 {% block back %}{{ top_row('/subjects/' ~ subject['id'], subject['name'], '/subjects/' ~ subject['id'] ~ '/tasks/' ~ task['id'] ~ '/edit' if can_manage, t('tasks.detail.edit')) }}{% endblock %}
 {% block content %}
-  {% if saved %}<p class="notice" role="status">{{ t(saved_keys[saved]) }}</p>{% endif %}
+  {% if saved %}<p class="notice" role="status">{{ t(saved_keys[saved], **saved_params) }}</p>{% endif %}
   {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
   {% call card() %}
     <div class="card-head">

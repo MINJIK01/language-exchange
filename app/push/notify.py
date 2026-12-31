@@ -60,6 +60,7 @@ def _members(db: Database, subject_id: int, role: str | None = None) -> set[int]
 
 def checker_ids(db: Database, subject_id: int, kind: str) -> set[int]:
     """Who checks submissions: the teachers or supervisors, else (or when together) everyone."""
+    # The sender condition in tasks.nudges.nudge (its INSERT) is the same rule: change both.
     found = _members(db, subject_id, "helper") if kind != "together" else set()
     # Together subjects, and subjects nobody is left to check, go to every participant.
     return found or _members(db, subject_id)
@@ -137,6 +138,13 @@ def recipients_reviewed(db: Database, task_id: int, learner_id: int, actor_id: i
     if task is None:
         return []
     return _finish(db, task, {learner_id}, actor_id, "reviewed")
+
+
+def recipients_nudged(db: Database, task_id: int, recipient_id: int, actor_id: int) -> list[int]:
+    task = _task(db, task_id)
+    if task is None:
+        return []
+    return _finish(db, task, {recipient_id}, actor_id, "nudge")
 
 
 def recipients_commented(db: Database, task_id: int, comment_id: int) -> list[int]:
@@ -360,6 +368,21 @@ def notify_commented(
     rows = db.execute("SELECT user_id FROM task_comments WHERE id = ?", (comment_id,)).rows
     actor = int(rows[0]["user_id"]) if rows else None  # type: ignore[arg-type]
     return _deliver(db, clock, translator, sender, "comment", task_id, ids, actor, comment_id)
+
+
+def notify_nudged(
+    db: Database,
+    clock: Clock,
+    translator: Translator,
+    sender: Sender | None,
+    task_id: int,
+    recipient_id: int,
+    actor_id: int,
+) -> int:
+    if sender is None:
+        return 0
+    ids = recipients_nudged(db, task_id, recipient_id, actor_id)
+    return _deliver(db, clock, translator, sender, "nudge", task_id, ids, actor_id)
 
 
 def notify_deadline(

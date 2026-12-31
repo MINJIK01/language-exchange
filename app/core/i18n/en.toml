@@ -327,6 +327,10 @@ start_hint = "Leave blank to use the start shown above. Only used when you fill 
 created = "Task added."
 submitted = "Submitted."
 edited = "Task updated."
+nudged = "You nudged {name}."
+nudged_night = "You nudged {name}. It is night there, so they will hear in the morning."
+nudge_limit = "You have already nudged twice today."
+nudge_done = "Already submitted."
 
 [tasks.detail]
 question = "Question: {question}"
@@ -338,6 +342,11 @@ assignments = "Assigned to"
 none = "No one is assigned yet."
 edit = "Edit"
 delete = "Delete"
+
+[tasks.nudge]
+aria = "Nudge {name}"
+count = "Nudged {count} today"
+tomorrow = "Try again tomorrow"
 
 [tasks.question]
 attach = "Add a question"
@@ -556,6 +565,7 @@ redo = "{name} asked you to try again"
 comment = "{name} left a comment"
 question = "{name} added a question"
 deadline = "A task is due today"
+nudge = "{name} sent you a nudge"
 body = "{subject} · {title}"
 
 [push.jobs]
@@ -581,6 +591,7 @@ to_review = "To check"
 reviewed = "Check results"
 comment = "Comments and questions"
 deadline = "Deadline reminders"
+nudge = "Nudges"
 
 [push.result]
 slow = "One moment…"
