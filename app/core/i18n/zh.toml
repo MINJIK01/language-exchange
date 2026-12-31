@@ -231,6 +231,9 @@ due_date = "{month}月{day}日（{weekday}）截止"
 due_weekday = "{weekday}截止"
 late = "晚了{days}天提交"
 
+[tasks.nudge]
+mark = "{name} 催你了"
+
 [tasks.list]
 title = "任务"
 due = "截止日期"

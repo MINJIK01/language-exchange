@@ -231,6 +231,9 @@ due_date = "Due {weekday}, {month} {day}"
 due_weekday = "Due {weekday}"
 late = "Late by {days} d"
 
+[tasks.nudge]
+mark = "{name} nudged you"
+
 [tasks.list]
 title = "Tasks"
 due = "Due date"

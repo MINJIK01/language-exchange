@@ -1,7 +1,7 @@
 {# The cards for submitting and confirming, shared by the task screen and the achievement screen.
    cards: app.tasks.cards.Cards; next_url: optional hidden field of the review forms;
    approve_key: message key of the confirm button. #}
-{% from "_cards.html" import card, fold with context %}
+{% from "_cards.html" import card, fold, nudge_mark with context %}
 
 {% macro entry(s, note=true) %}
 <article class="submission">
@@ -38,6 +38,7 @@
 
 {% macro mine_card(m) %}
 {% call card() %}
+  {% if m['nudger'] %}<p class="nudge-line">{{ nudge_mark(m['nudger']) }}</p>{% endif %}
   {% if m['history'] or not m['simple'] %}<h2 class="card-title">{{ t('tasks.submit.mine') }}</h2>{% endif %}
   {% if m['done'] %}<p>{{ t('goals.achievement.done') }}</p>{% endif %}
   {% if m['history'] %}{{ entry(m['history'][-1]) }}{% elif not m['simple'] %}<p class="hint">{{ t('tasks.submit.none') }}</p>{% endif %}
