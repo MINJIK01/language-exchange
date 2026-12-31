@@ -1,3 +1,5 @@
+import re
+
 from app.core.clock import local_today
 from app.subjects import members, service
 from app.subjects.overview import list_user_subjects, subject_counts
@@ -153,3 +155,42 @@ def test_subject_rows_have_icons_and_hide_count_when_alone(login_as, db, fixed_c
     text = owner.get("/subjects").text
     assert 'class="subject-icon"' in text and 'aria-hidden="true"' in text
     assert "명" not in text.split('class="row-sub"')[1].split("</span>")[0]
+
+
+def test_tag_is_empty_without_tag(login_as, db, fixed_clock):
+    c = login_as("가온")
+    login_as("나래")
+    _subject(db, fixed_clock, "수학")
+    assert '<span class="subject-tag"></span>' in c.get("/subjects").text
+
+
+def test_icons_differ_by_kind_and_member_count_in_each_language(login_as, db, fixed_clock):
+    c = login_as("가온")
+    login_as("나래")
+    login_as("다온")
+    sids = {}
+    for kind in ("learn", "solo", "together"):
+        sids[kind] = service.create_subject(db, fixed_clock, uid(db, "가온"), kind, kind, "helper")[
+            "id"
+        ]
+    for kind in ("learn", "together"):
+        members.add_member(db, fixed_clock, sids[kind], uid(db, "나래"), "learner")
+        members.add_member(db, fixed_clock, sids[kind], uid(db, "다온"), "learner")
+    html = c.get("/subjects").text
+    assert html.count("subject-icon") == 3
+    icons = re.findall(r'<span class="subject-icon">(.*?)</span>', html, re.S)
+    assert len(icons) == 3 and len(set(icons)) == 3
+    assert all('aria-hidden="true"' in i for i in icons)
+    assert "배우기 · " in html and "· 3명" in html
+    assert html.count("명") >= 2
+    for lang, expected in (("zh", "3人"), ("en", "3 people")):
+        c.cookies.set("lang", lang)
+        assert expected in c.get("/subjects").text
+
+
+def test_archived_row_has_gray_icon(login_as, db, fixed_clock):
+    c = login_as("가온")
+    login_as("나래")
+    sid = _subject(db, fixed_clock, "옛날")
+    service.archive_subject(db, fixed_clock, sid)
+    assert "subject-icon subject-icon-gray" in c.get("/subjects").text
