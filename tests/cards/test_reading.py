@@ -14,6 +14,11 @@ from app.subjects import service as subjects
         ("독립문", "dongnimmun"),
         ("압구정", "apgujeong"),
         ("굳이", "guji"),
+        ("싫어", "sireo"),
+        ("잃어버리다", "ireobeorida"),
+        ("끓이다", "kkeurida"),
+        ("좋네", "jonne"),
+        ("낳는", "nanneun"),
         ("닫히다", "dachida"),
         ("잡혀", "japyeo"),
         ("밖에", "bakke"),
@@ -118,3 +123,8 @@ def test_hiding_the_automatic_one_does_not_count_as_an_edit(db, fixed_clock, wor
     subjects.set_cards(db, sid, True, None)
     edit(db, fixed_clock, sid, cid, a, "你好", "")
     assert cards.get_card(db, sid, cid)["reading_edited"] == 0
+
+
+def test_pinyin_covers_extension_b_and_compatibility_han():
+    assert pinyin("\U00020000") != ""
+    assert pinyin("\uf900") != ""

@@ -137,7 +137,13 @@ def _remake_readings(db: Database, subject_id: int, reading: str) -> None:
     for c in cards:
         new = make_reading(reading, str(c["front"]))
         if new != c["reading"]:
-            statements.append(("UPDATE cards SET reading = ? WHERE id = ?", (new, c["id"])))
+            statements.append(
+                (
+                    "UPDATE cards SET reading = ? WHERE id = ?"
+                    " AND reading_edited = 0 AND front = ?",
+                    (new, c["id"], c["front"]),
+                )
+            )
     if statements:
         db.batch(statements)
 

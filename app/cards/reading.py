@@ -5,7 +5,7 @@ Pure functions; nothing here knows the database or the clock.
 
 import re
 
-_HAN_RUN = re.compile(r"[㐀-䶿一-鿿]+")
+_HAN_RUN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0003134f]+")
 _HANGUL_RUN = re.compile(r"[가-힣]+")
 
 _INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
@@ -82,8 +82,16 @@ def _join(a: _Syllable, b: _Syllable) -> None:
     if move == "ㅎ":
         # ㅎ in a final: aspirates ㄱ ㄷ ㅈ, is silent before a vowel, otherwise drops.
         a.final = keep
+        if b.initial == "ㅇ":
+            # ㅎ is silent and what is left of the final moves over (싫어 sireo).
+            b.initial = keep or "ㅇ"
+            a.final = ""
+            return
         if b.initial in _ASPIRATED:
             b.initial = _ASPIRATED[b.initial]
+        elif b.initial == "ㄴ" and not keep:
+            # ㅎ before ㄴ is said as ㄴ (좋네 jonne).
+            a.final = "ㄴ"
         if not a.final:
             return
     elif b.initial == "ㅇ" and a.final != "ㅇ":
