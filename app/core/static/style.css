@@ -1585,3 +1585,27 @@ form:has(input[name="repeat"]:checked) .range-part,
 .subject-tag:empty {
   display: none;
 }
+
+.nudge-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  vertical-align: bottom;
+  color: var(--tag-yellow-fg);
+  font-weight: 700;
+}
+
+.nudge-mark svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+.nudge-line {
+  margin: 0 0 8px;
+  font-size: 13px;
+}

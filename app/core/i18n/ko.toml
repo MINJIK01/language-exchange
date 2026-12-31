@@ -231,6 +231,9 @@ due_date = "{month}월 {day}일({weekday})까지"
 due_weekday = "{weekday}까지"
 late = "{days}일 늦게 제출"
 
+[tasks.nudge]
+mark = "{name}님이 재촉했어요"
+
 [tasks.list]
 title = "할 일"
 due = "마감일"
