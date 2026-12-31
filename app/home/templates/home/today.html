@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_cards.html" import group, card, row, task_row, week_row with context %}
+{% from "_cards.html" import group, card, row, task_row, week_row, card_row with context %}
 {% block body_class %}card-page{% endblock %}
 {% block content %}
   <h1>{{ t('home.greeting', name=user['name']) }}</h1>
@@ -11,12 +11,8 @@
   {% endif %}
   {% endfor %}
   {% if to_explain %}
-  {% call group(t('cards.group.to_explain'), to_explain | length + to_explain_more) %}
-  {% call card() %}{% for c in to_explain %}
-  <a class="row card-row" href="/subjects/{{ c['subject_id'] }}/cards/{{ c['id'] }}">
-    <span class="row-main"><span class="row-title"><span class="card-front">{{ c['front'] }}</span>{% if c['reading'] %}<span class="card-reading">{{ c['reading'] }}</span>{% endif %}</span><span class="row-sub">{{ c['asker'] }} · {{ c['subject_name'] }}</span></span>
-  </a>
-  {% endfor %}{% if to_explain_more %}{{ row(to_explain_more_href, t('home.cards_more', count=to_explain_more), chevron=true, soft=true) }}{% endif %}{% endcall %}
+  {% call group(t('cards.group.to_explain'), to_explain_total) %}
+  {% call card() %}{% for c in to_explain %}{{ card_row(c, '/subjects/' ~ c['subject_id'] ~ '/cards/' ~ c['id'], c['asker'] ~ ' · ' ~ c['subject_name'], c['card_reading']) }}{% endfor %}{% if to_explain_more %}{{ row(to_explain_more_href, t('home.cards_more', count=to_explain_more), chevron=true, soft=true) }}{% endif %}{% endcall %}
   {% endcall %}
   {% endif %}
   {% if not to_do and not to_review and not to_explain %}

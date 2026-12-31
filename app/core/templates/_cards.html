@@ -75,6 +75,19 @@
 </div>
 {% endmacro %}
 
+{# card line: c is a card; sub replaces the back (who asked); reading: the subject's reading setting, none hides it; needs text_lang in the context #}
+{% macro card_row(c, href, sub=none, reading=none) %}
+{%- set fl = text_lang(c['front']) -%}
+<a class="row card-row" href="{{ href }}">
+  <span class="row-main">
+    <span class="card-front"{% if fl %} lang="{{ fl }}"{% endif %}>{{ c['front'] }}</span>
+    {%- if reading and c['reading'] %}<span class="card-reading"{% if text_lang(c['reading']) %} lang="{{ text_lang(c['reading']) }}"{% endif %}>{{ c['reading'] }}</span>{% endif %}
+    {%- if sub is not none %}<span class="card-sub">{{ sub }}</span>
+    {%- else %}{% set bl = text_lang(c['back']) %}<span class="card-back"{% if bl %} lang="{{ bl }}"{% endif %}>{{ c['back'] }}</span>{% endif %}
+  </span>
+</a>
+{% endmacro %}
+
 {# cls: extra class; attrs: extra attributes, a name-to-value dict #}
 {% macro card(cls='', attrs={}) %}
 <section class="card{% if cls %} {{ cls }}{% endif %}"{{ attrs | xmlattr }}>{{ caller() }}</section>

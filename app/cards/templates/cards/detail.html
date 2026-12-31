@@ -22,7 +22,7 @@
     <div class="card-big{% if long_front %} card-big-long{% endif %}">
       {%- set fl = text_lang(item['front']) -%}
       <h1 class="card-big-front"{% if fl %} lang="{{ fl }}"{% endif %}>{{ item['front'] }}</h1>
-      {% if item['reading'] %}<p class="card-big-reading"{% if text_lang(item['reading']) %} lang="{{ text_lang(item['reading']) }}"{% endif %}>{{ item['reading'] }}</p>{% endif %}
+      {% if subject['card_reading'] and item['reading'] %}<p class="card-big-reading"{% if text_lang(item['reading']) %} lang="{{ text_lang(item['reading']) }}"{% endif %}>{{ item['reading'] }}</p>{% endif %}
     </div>
     {% if item['back'] %}{{ text(item['back'], 'card-meaning') }}{% endif %}
     {% if can_fill %}

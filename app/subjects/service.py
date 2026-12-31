@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from app.auth.service import normalize_name
+from app.cards.reading import make_reading
 from app.core.clock import Clock
 from app.core.db import Database, Value
 
@@ -126,6 +127,21 @@ def unarchive_subject(db: Database, clock: Clock, subject_id: int) -> None:
         raise SubjectNotFound(subject_id)
 
 
+def _remake_readings(db: Database, subject_id: int, reading: str) -> None:
+    """Make the readings again for cards nobody edited; with no setting nothing is touched."""
+    cards = db.execute(
+        "SELECT id, front, reading FROM cards WHERE subject_id = ? AND reading_edited = 0",
+        (subject_id,),
+    ).rows
+    statements = []
+    for c in cards:
+        new = make_reading(reading, str(c["front"]))
+        if new != c["reading"]:
+            statements.append(("UPDATE cards SET reading = ? WHERE id = ?", (new, c["id"])))
+    if statements:
+        db.batch(statements)
+
+
 def set_cards(
     db: Database, subject_id: int, enabled: bool, reading: str | None
 ) -> dict[str, Value]:
@@ -138,6 +154,8 @@ def set_cards(
         (int(enabled), reading, subject_id),
     ).rows
     if rows:
+        if reading is not None:
+            _remake_readings(db, subject_id, reading)
         return rows[0]
     if get_subject(db, subject_id) is None:
         raise SubjectNotFound(subject_id)
