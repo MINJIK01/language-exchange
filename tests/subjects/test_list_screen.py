@@ -1,3 +1,5 @@
+import re
+
 from app.core.clock import local_today
 from app.subjects import members, service
 from app.subjects.overview import list_user_subjects, subject_counts
@@ -92,12 +94,12 @@ def test_today_has_two_groups_and_all_tasks_card_last(login_as, db, fixed_clock)
     assert 'href="/tasks"' in text[text.rindex('class="card"') :]
 
 
-def test_together_subject_second_line_and_chevron(login_as, db, fixed_clock):
+def test_together_subject_second_line_without_chevron(login_as, db, fixed_clock):
     owner = login_as("가온")
     service.create_subject(db, fixed_clock, uid(db, "가온"), "산책", "together", "helper")
     text = owner.get("/subjects").text
     assert '<span class="row-sub">함께 하기</span>' in text
-    assert "배우기 ·" not in text and "chevron" in text
+    assert "배우기 ·" not in text and "chevron" not in text and "subject-icon" in text
 
 
 def test_today_all_tasks_link_is_outside_card_and_shown_when_empty(login_as, db, fixed_clock):
@@ -145,3 +147,71 @@ def test_list_user_subjects_uses_one_query(login_as, db, fixed_clock):
     rows = list_user_subjects(counting, uid(db, "가온"))  # type: ignore[arg-type]
     assert counting.calls == 1 and len(rows) == 5
     assert [r["id"] for r in rows] == sorted((r["id"] for r in rows), reverse=True)
+
+
+def test_subject_rows_have_icons_and_hide_count_when_alone(login_as, db, fixed_clock):
+    owner = login_as("가온")
+    service.create_subject(db, fixed_clock, uid(db, "가온"), "산책", "together", "helper")
+    text = owner.get("/subjects").text
+    assert 'class="subject-icon"' in text and 'aria-hidden="true"' in text
+    assert "명" not in text.split('class="row-sub"')[1].split("</span>")[0]
+
+
+def test_tag_is_empty_without_tag(login_as, db, fixed_clock):
+    c = login_as("가온")
+    login_as("나래")
+    _subject(db, fixed_clock, "수학")
+    assert '<span class="subject-tag"></span>' in c.get("/subjects").text
+
+
+def test_icons_differ_by_kind_and_member_count_in_each_language(login_as, db, fixed_clock):
+    c = login_as("가온")
+    login_as("나래")
+    login_as("다온")
+    sids = {}
+    for kind in ("learn", "solo", "together"):
+        sids[kind] = service.create_subject(db, fixed_clock, uid(db, "가온"), kind, kind, "helper")[
+            "id"
+        ]
+    for kind in ("learn", "together"):
+        members.add_member(db, fixed_clock, sids[kind], uid(db, "나래"), "learner")
+        members.add_member(db, fixed_clock, sids[kind], uid(db, "다온"), "learner")
+    html = c.get("/subjects").text
+    assert html.count("subject-icon") == 3
+    icons = re.findall(r'<span class="subject-icon">(.*?)</span>', html, re.S)
+    assert len(icons) == 3 and len(set(icons)) == 3
+    assert all('aria-hidden="true"' in i for i in icons)
+    assert "배우기 · " in html and "· 3명" in html
+    assert html.count("명") >= 2
+    for lang, expected in (("zh", "3人"), ("en", "3 people")):
+        db.execute("UPDATE users SET lang = ? WHERE id = ?", [lang, uid(db, "가온")])
+        assert expected in c.get("/subjects").text
+
+
+def test_archived_row_has_gray_icon(login_as, db, fixed_clock):
+    c = login_as("가온")
+    login_as("나래")
+    sid = _subject(db, fixed_clock, "옛날")
+    service.archive_subject(db, fixed_clock, sid)
+    assert "subject-icon subject-icon-gray" in c.get("/subjects").text
+
+
+def test_icon_paths_match_issue_and_left_member_not_counted(login_as, db, fixed_clock):
+    c = login_as("가온")
+    login_as("나래")
+    login_as("다온")
+    for kind in ("learn", "solo", "together"):
+        service.create_subject(db, fixed_clock, uid(db, "가온"), kind, kind, "helper")
+    html = c.get("/subjects").text
+    assert (
+        "M12 6c-2-1.6-5-2-8-1.6v13.2c3-.4 6 0 8 1.6 2-1.6 5-2 8-1.6V4.4C17 4 14 4.4 12 6z" in html
+    )
+    assert '<circle cx="12" cy="8" r="3.6"/><path d="M5 19.5c0-3.6 3.2-6 7-6s7 2.4 7 6"/>' in html
+    assert '<path d="M17.6 14.2c2 .7 3.4 2.4 3.4 4.8"/>' in html
+    assert '<circle cx="9" cy="8.5" r="3.2"/>' in html
+    sid = _subject(db, fixed_clock, "수학")
+    members.add_member(db, fixed_clock, sid, uid(db, "다온"), "learner")
+    assert "· 3명" in c.get("/subjects").text
+    members.leave_subject(db, fixed_clock, sid, uid(db, "다온"))
+    text = c.get("/subjects").text
+    assert "· 2명" in text and "· 3명" not in text

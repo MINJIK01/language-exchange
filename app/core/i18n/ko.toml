@@ -111,6 +111,7 @@ now = "지금 할 것 {count}"
 review = "확인해 줄 것 {count}"
 
 [subjects]
+member_count = "{count}명"
 title = "내 과목"
 empty = "아직 과목이 없어요"
 archived_count = "보관한 과목 {count}개"

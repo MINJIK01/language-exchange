@@ -1533,3 +1533,55 @@ form:has(input[name="repeat"]:checked) .range-part,
 .card:has(> .card-foot:last-child) {
   padding-bottom: 3px;
 }
+
+.subject-line {
+  gap: 12px;
+  min-height: 62px;
+}
+
+.subject-line + .subject-line {
+  border-top: 0;
+  background: linear-gradient(var(--line), var(--line)) right top / calc(100% - 52px) 1px no-repeat;
+}
+
+.subject-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--tag-green-bg);
+}
+
+.subject-icon-gray {
+  background: var(--tag-gray-bg);
+}
+
+.subject-icon svg {
+  width: 22px;
+  height: 22px;
+  stroke: var(--green);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.subject-icon-gray svg {
+  stroke: var(--tag-gray-fg);
+}
+
+.subject-line .row-title,
+.subject-line .row-sub {
+  overflow-wrap: anywhere;
+}
+
+.subject-tag {
+  flex-shrink: 0;
+}
+
+.subject-tag:empty {
+  display: none;
+}

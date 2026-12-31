@@ -111,6 +111,7 @@ now = "现在要做 {count}"
 review = "待你确认 {count}"
 
 [subjects]
+member_count = "{count}人"
 title = "我的科目"
 empty = "还没有科目"
 archived_count = "已归档的科目 {count}个"

@@ -111,6 +111,7 @@ now = "To do now {count}"
 review = "To review {count}"
 
 [subjects]
+member_count = "{count} people"
 title = "My subjects"
 empty = "No subjects yet"
 archived_count = "Archived subjects {count}"
