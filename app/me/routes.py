@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.auth.service import InvalidPassword
 from app.auth.session import current_user, set_session_cookie
+from app.cards import service as cards_service
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.db import Database, Value
@@ -55,13 +56,7 @@ def _push(
         return None
     prefs = push_service.prefs(db, user_id)
     # The card switch is for people in a subject that uses cards.
-    uses_cards = db.execute(
-        "SELECT 1 FROM subject_members m JOIN subjects s ON s.id = m.subject_id"
-        " WHERE m.user_id = ? AND m.left_at IS NULL AND s.cards_enabled = 1"
-        " AND s.archived_at IS NULL LIMIT 1",
-        (user_id,),
-    ).rows
-    if not uses_cards:
+    if not cards_service.uses_cards(db, user_id):
         del prefs["card"]
     return {**card, "prefs": prefs}
 

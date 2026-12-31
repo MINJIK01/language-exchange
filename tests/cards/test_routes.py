@@ -368,3 +368,17 @@ def test_push_failure_does_not_lose_the_card(login_as, db, fixed_clock, monkeypa
     r = other.post(f"/subjects/{sid}/cards/new", data={"front": "舍不得"})
     assert r.status_code == 200
     assert db.execute("SELECT front FROM cards").rows[0]["front"] == "舍不得"
+
+
+def test_push_failure_does_not_lose_the_fill(login_as, db, fixed_clock, monkeypatch):
+    from app.push import notify
+
+    owner, other, sid, o, n = setup(login_as, db, fixed_clock)
+    cards.add_card(db, fixed_clock, sid, n, "舍不得")
+    cid = db.execute("SELECT id FROM cards").rows[0]["id"]
+    monkeypatch.setattr(
+        notify, "notify_card_explained", lambda *a: (_ for _ in ()).throw(RuntimeError("x"))
+    )
+    r = owner.post(f"/subjects/{sid}/cards/{cid}/fill", data={"back": "아쉽다"})
+    assert r.status_code == 200
+    assert db.execute("SELECT back FROM cards").rows[0]["back"] == "아쉽다"

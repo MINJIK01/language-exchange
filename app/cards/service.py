@@ -332,3 +332,15 @@ def cards_to_explain_today(db: Database, user_id: int) -> list[Card]:
         " ORDER BY c.id",
         (user_id, user_id),
     ).rows
+
+
+def uses_cards(db: Database, user_id: int) -> bool:
+    """Whether the user is in a live, unarchived subject that has cards turned on."""
+    return bool(
+        db.execute(
+            "SELECT 1 FROM subject_members m JOIN subjects s ON s.id = m.subject_id"
+            " WHERE m.user_id = ? AND m.left_at IS NULL AND s.cards_enabled = 1"
+            " AND s.archived_at IS NULL LIMIT 1",
+            (user_id,),
+        ).rows
+    )
