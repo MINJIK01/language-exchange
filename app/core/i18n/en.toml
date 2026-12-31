@@ -689,3 +689,7 @@ delete = "Delete"
 title = "Delete card"
 ask = "Delete this card? This can't be undone."
 submit = "Delete"
+
+[tasks.card_homework.title]
+sentence = "Write sentences with {count} cards"
+meaning = "Write the meaning of {count} cards"

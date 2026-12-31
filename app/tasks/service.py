@@ -85,8 +85,13 @@ def create_task(
     range_start: int | None = None,
     range_end: int | None = None,
     question: str | None = None,
+    homework_kind: str | None = None,
+    extra: list[tuple[str, tuple[Value, ...]]] | None = None,
 ) -> dict[str, Value]:
     """Create a task and an assignment for every current learner in one batch.
+
+    `extra` statements run in the same batch after the assignments; they may use
+    `(SELECT MAX(id) FROM tasks)` for the new task's id.
 
     With a current goal that has a total, the range is stored too: the end is optional and
     the start defaults to one after the furthest end used. Raise InvalidRange.
@@ -105,8 +110,9 @@ def create_task(
         [
             (
                 "INSERT INTO tasks (subject_id, created_by, title, description, due_date,"
-                " created_at, goal_id, range_start, range_end, question, question_by)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
+                " created_at, goal_id, range_start, range_end, question, question_by,"
+                " homework_kind)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *",
                 (
                     subject_id,
                     user_id,
@@ -119,6 +125,7 @@ def create_task(
                     end,
                     clean_question,
                     user_id if clean_question else None,
+                    homework_kind,
                 ),
             ),
             (
@@ -127,6 +134,7 @@ def create_task(
                 " WHERE subject_id = ? AND role = 'learner' AND left_at IS NULL",
                 (subject_id,),
             ),
+            *(extra or []),
         ]
     )
     return results[0].rows[0]

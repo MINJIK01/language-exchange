@@ -113,6 +113,12 @@ def _delete_statements(where: str, params: list[Value]) -> list[tuple[str, list[
     return [
         (f"DELETE FROM task_comments WHERE task_id IN ({ids})", params),
         (f"DELETE FROM recurrence_occurrences WHERE task_id IN ({ids})", params),
+        (
+            "DELETE FROM task_card_answers WHERE task_card_id IN"
+            f" (SELECT id FROM task_cards WHERE task_id IN ({ids}))",
+            params,
+        ),
+        (f"DELETE FROM task_cards WHERE task_id IN ({ids})", params),
         (f"DELETE FROM task_assignments WHERE task_id IN ({ids})", params),
         (f"DELETE FROM tasks WHERE {where}", params),
     ]
