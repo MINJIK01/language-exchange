@@ -345,7 +345,9 @@ delete = "지우기"
 
 [tasks.nudge]
 aria = "{name}님 재촉하기"
-count = "오늘 {count}번 재촉함"
+button = "재촉하기"
+once = "오늘 1번 재촉함"
+twice = "오늘 2번 재촉함"
 tomorrow = "내일 다시"
 
 [tasks.question]

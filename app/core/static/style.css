@@ -775,6 +775,10 @@ body.card-page h1 {
   min-height: 44px;
 }
 
+.card.card:has(> .card-title:first-child) {
+  padding-top: 14px;
+}
+
 .card-title {
   margin: 0;
   font-size: 16px;
@@ -1623,14 +1627,7 @@ button.pill {
   cursor: pointer;
 }
 
-.pill-icon {
-  justify-content: center;
-  width: 38px;
-  min-height: 38px;
-  padding: 0;
-}
-
-.pill-icon::after {
-  inset: -3px;
-  min-width: 44px;
+.nudge-later {
+  color: var(--soft);
+  font-size: 13px;
 }

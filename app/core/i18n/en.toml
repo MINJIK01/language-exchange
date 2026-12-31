@@ -345,7 +345,9 @@ delete = "Delete"
 
 [tasks.nudge]
 aria = "Nudge {name}"
-count = "Nudged {count} today"
+button = "Nudge"
+once = "Nudged once today"
+twice = "Nudged twice today"
 tomorrow = "Try again tomorrow"
 
 [tasks.question]
@@ -565,7 +567,7 @@ redo = "{name} asked you to try again"
 comment = "{name} left a comment"
 question = "{name} added a question"
 deadline = "A task is due today"
-nudge = "{name} sent you a nudge"
+nudge = "{name} nudged you"
 body = "{subject} · {title}"
 
 [push.jobs]

@@ -77,7 +77,7 @@ def test_success_redirects_with_message_and_notifies_in_receivers_language(world
     assert sender.to("나래") == [
         {
             "kind": "nudge",
-            "title": "가온 sent you a nudge",
+            "title": "가온 nudged you",
             "body": "수학 · 숙제",
             "url": f"/subjects/{sid}/tasks/{tid}",
         }
@@ -126,13 +126,15 @@ def test_limit_message_and_counts_on_screen(world, db, sender):
     teacher, _, sid, tid = world
     post(teacher, db, sid, tid)
     assert "오늘 1번 재촉함" in page(teacher, sid, tid)
-    assert page(teacher, sid, tid).count("재촉하기") == 1
+    one = page(teacher, sid, tid)
+    assert "<span>재촉하기</span>" in one and one.count("나래님 재촉하기") == 1
     post(teacher, db, sid, tid)
     third = post(teacher, db, sid, tid)
     assert third.status_code == 303
     assert "오늘은 이미 두 번 재촉했어요." in teacher.get(third.headers["location"]).text
     full = page(teacher, sid, tid)
     assert "내일 다시" in full and "나래님 재촉하기" not in full
+    assert "오늘 2번 재촉함" in full
     assert len(sender.to("나래")) == 2
 
 
@@ -177,7 +179,7 @@ def test_card_is_open_with_the_button_and_not_folded(world, db):
     teacher, _, sid, tid = world
     html = page(teacher, sid, tid)
     assert 'aria-label="나래님 재촉하기"' in html
-    assert 'class="pill pill-icon"' in html
+    assert 'class="pill"' in html
     assert f'action="/subjects/{sid}/tasks/{tid}/nudge/{uid(db, "나래")}"' in html
     assert "명 중 0명 제출" in html
     assert 'class="fold"' not in html

@@ -345,7 +345,9 @@ delete = "删除"
 
 [tasks.nudge]
 aria = "催促{name}"
-count = "今天已催{count}次"
+button = "催一下"
+once = "今天催了1次"
+twice = "今天催了2次"
 tomorrow = "明天再催"
 
 [tasks.question]
@@ -565,7 +567,7 @@ redo = "{name}请你重做"
 comment = "{name}给你留言了"
 question = "{name}添加了问题"
 deadline = "今天有任务截止"
-nudge = "{name}催你了"
+nudge = "{name}催了你一下"
 body = "{subject} · {title}"
 
 [push.jobs]
