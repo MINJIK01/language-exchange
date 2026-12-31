@@ -7,7 +7,7 @@ CREATE TABLE cards (
     example TEXT NOT NULL DEFAULT '',
     memo TEXT NOT NULL DEFAULT '',
     reading TEXT NOT NULL DEFAULT '',
-    edited INTEGER NOT NULL DEFAULT 0,
+    reading_edited INTEGER NOT NULL DEFAULT 0,
     created_by INTEGER NOT NULL REFERENCES users (id),
     created_at TEXT NOT NULL,
     filled_by INTEGER REFERENCES users (id),

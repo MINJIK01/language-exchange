@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 SUBJECT_NAME_MAX_LENGTH = 40
 KINDS = ("learn", "solo", "together")
 ROLES = ("learner", "helper")
-CARD_READINGS = ("pinyin", "kana", "romaja")
+CARD_READINGS = ("pinyin", "romaja")
 # Emoji variation selectors and the zero width joiner, found inside common emoji.
 _EMOJI_PARTS = frozenset("\ufe0e\ufe0f\u200d")
 

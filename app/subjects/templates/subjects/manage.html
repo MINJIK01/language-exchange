@@ -106,6 +106,7 @@
 <form method="post" action="/subjects/{{ subject['id'] }}/cards/settings">
   <p class="field">
     <label class="check"><input type="checkbox" name="enabled" value="1"{% if subject['cards_enabled'] %} checked{% endif %}> {{ t('subjects.cards.enabled') }}</label>
+    {% if card_count %}<small class="hint">{{ t('subjects.cards.keep', count=card_count) }}</small>{% endif %}
   </p>
   <p class="field">
     <label>{{ t('subjects.cards.reading') }}
@@ -117,7 +118,6 @@
       </select>
     </label>
   </p>
-  {% if card_count %}<p class="hint">{{ t('subjects.cards.keep', count=card_count) }}</p>{% endif %}
   <button class="btn" type="submit">{{ t('subjects.cards.save') }}</button>
 </form>
 {% endcall %}

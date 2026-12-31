@@ -3,13 +3,16 @@
 import unicodedata
 from dataclasses import dataclass
 
+from app.auth.service import InvalidName, normalize_name
 from app.core.clock import Clock
 from app.core.db import Database, Value
+from app.subjects.service import _EMOJI_PARTS
 
 FRONT_MAX_LENGTH = 200
 BACK_MAX_LENGTH = 1000
 EXAMPLE_MAX_LENGTH = 1000
 MEMO_MAX_LENGTH = 1000
+READING_MAX_LENGTH = 200
 PAGE_SIZE = 50
 
 Card = dict[str, Value]
@@ -45,7 +48,11 @@ def _clean(raw: str, field: str, max_length: int, required: bool = False) -> str
 
 
 def validate_front(raw: str) -> str:
-    return _clean(raw, "front", FRONT_MAX_LENGTH, required=True)
+    """One visible line, the same rules as a task title."""
+    try:
+        return normalize_name(raw, FRONT_MAX_LENGTH, _EMOJI_PARTS)
+    except InvalidName:
+        raise InvalidCard("front") from None
 
 
 def validate_back(raw: str) -> str:
@@ -56,46 +63,38 @@ def validate_example(raw: str) -> str:
     return _clean(raw, "example", EXAMPLE_MAX_LENGTH)
 
 
+def validate_reading(raw: str) -> str:
+    return _clean(raw, "reading", READING_MAX_LENGTH)
+
+
 def validate_memo(raw: str) -> str:
     return _clean(raw, "memo", MEMO_MAX_LENGTH)
 
 
 # Permissions. kind is the subject's kind, role the member's stored role.
-# 'together' has no teacher or supervisor: everyone is a peer.
+# 'together' has no teacher or supervisor: only the creator and the filler edit.
 #
-#   kind      who             add  fill             edit/delete
-#   learn     learner         yes  no               own (created or filled)
-#   learn     teacher(helper) yes  yes              any
-#   solo      learner         yes  yes (own cards)  any
-#   solo      supervisor      no   no               no
-#   together  everyone        yes  others' cards    own (created or filled)
+#   what                      who
+#   add, fill an empty back   every participant (checked by the caller)
+#   edit front, reading       the card's creator, teacher and supervisor
+#   edit back, example, memo  the card's filler, teacher and supervisor
+#   delete                    the card's creator, the subject's creator
 
 
-def can_add(kind: str, role: str) -> bool:
-    return not (kind == "solo" and role == "helper")
+def _is_overseer(kind: str, role: str) -> bool:
+    return kind != "together" and role == "helper"
 
 
-def can_fill(kind: str, role: str, user_id: int, card: Card) -> bool:
-    if kind == "learn":
-        return role == "helper"
-    if kind == "solo":
-        return role == "learner"
-    return card["created_by"] != user_id
+def can_edit_front(kind: str, role: str, user_id: int, card: Card) -> bool:
+    return card["created_by"] == user_id or _is_overseer(kind, role)
 
 
-def _is_author(user_id: int, card: Card) -> bool:
-    return user_id in (card["created_by"], card["filled_by"])
+def can_edit_back(kind: str, role: str, user_id: int, card: Card) -> bool:
+    return card["filled_by"] == user_id or _is_overseer(kind, role)
 
 
-def can_edit(kind: str, role: str, user_id: int, card: Card) -> bool:
-    if kind == "learn":
-        return role == "helper" or _is_author(user_id, card)
-    if kind == "solo":
-        return role == "learner"
-    return _is_author(user_id, card)
-
-
-can_delete = can_edit
+def can_delete(user_id: int, card: Card, subject_creator_id: int) -> bool:
+    return user_id in (card["created_by"], subject_creator_id)
 
 
 def cards_enabled(db: Database, subject_id: int) -> bool:
@@ -132,7 +131,7 @@ def add_card(
         validate_back(back),
         validate_example(example),
         validate_memo(memo),
-        reading.strip(),
+        validate_reading(reading),
     )
     now = clock.now().isoformat()
     filled = (user_id, now) if values[1] else (None, None)
@@ -160,19 +159,17 @@ def fill_card(
     back: str,
     example: str = "",
     memo: str = "",
-    reading: str = "",
 ) -> Card | None:
     """Fill a card whose back is empty. Return the card, or None if someone filled it first."""
     clean_back = _clean(back, "back", BACK_MAX_LENGTH, required=True)
     rows = db.execute(
-        "UPDATE cards SET back = ?, example = ?, memo = ?, reading = ?,"
+        "UPDATE cards SET back = ?, example = ?, memo = ?,"
         " filled_by = ?, filled_at = ?"
         " WHERE id = ? AND subject_id = ? AND back = '' RETURNING *",
         (
             clean_back,
             validate_example(example),
             validate_memo(memo),
-            reading.strip(),
             user_id,
             clock.now().isoformat(),
             card_id,
@@ -188,36 +185,76 @@ def fill_card(
 
 def edit_card(
     db: Database,
+    clock: Clock,
     subject_id: int,
     card_id: int,
+    user_id: int,
+    kind: str,
+    role: str,
     front: str,
+    reading: str,
     back: str,
     example: str = "",
     memo: str = "",
-    reading: str = "",
 ) -> AddResult:
-    """Change a card by hand (marks it edited). A front that another card has returns that id."""
-    values = (
-        validate_front(front),
-        validate_back(back),
-        validate_example(example),
-        validate_memo(memo),
-        reading.strip(),
-    )
+    """Change the sides of a card the user may edit; the other side is left alone.
+
+    A front that another card has returns that card's id and changes nothing.
+    """
+    card = get_card(db, subject_id, card_id)
+    if card is None:
+        raise CardNotFound(card_id)
+    sets: list[str] = []
+    params: list[Value] = []
+    where = ""
+    where_params: list[Value] = []
+    if can_edit_front(kind, role, user_id, card):
+        clean_front = validate_front(front)
+        clean_reading = validate_reading(reading)
+        sets += [
+            "front = ?",
+            "reading = ?",
+            "reading_edited = CASE WHEN reading <> ? THEN 1 ELSE reading_edited END",
+        ]
+        params += [clean_front, clean_reading, clean_reading]
+        where = (
+            " AND NOT EXISTS (SELECT 1 FROM cards WHERE subject_id = ? AND front = ? AND id <> ?)"
+        )
+        where_params = [subject_id, clean_front, card_id]
+    if can_edit_back(kind, role, user_id, card):
+        clean_back = validate_back(back)
+        now = clock.now().isoformat()
+        sets += [
+            "back = ?",
+            "example = ?",
+            "memo = ?",
+            "filled_by = CASE WHEN ? = '' THEN NULL WHEN back = '' THEN ? ELSE filled_by END",
+            "filled_at = CASE WHEN ? = '' THEN NULL WHEN back = '' THEN ? ELSE filled_at END",
+        ]
+        params += [
+            clean_back,
+            validate_example(example),
+            validate_memo(memo),
+            clean_back,
+            user_id,
+            clean_back,
+            now,
+        ]
+    if not sets:
+        raise NotAllowed
+    rows = db.execute(
+        f"UPDATE cards SET {', '.join(sets)} WHERE id = ? AND subject_id = ?{where} RETURNING id",
+        (*params, card_id, subject_id, *where_params),
+    ).rows
+    if rows:
+        return AddResult(card_id, True)
     taken = db.execute(
         "SELECT id FROM cards WHERE subject_id = ? AND front = ? AND id <> ?",
-        (subject_id, values[0], card_id),
+        (subject_id, validate_front(front), card_id),
     ).rows
     if taken:
         return AddResult(int(taken[0]["id"]), False)  # type: ignore[arg-type]
-    rows = db.execute(
-        "UPDATE cards SET front = ?, back = ?, example = ?, memo = ?, reading = ?, edited = 1"
-        " WHERE id = ? AND subject_id = ? RETURNING id",
-        (*values, card_id, subject_id),
-    ).rows
-    if not rows:
-        raise CardNotFound(card_id)
-    return AddResult(card_id, True)
+    raise CardNotFound(card_id)
 
 
 def delete_card(db: Database, subject_id: int, card_id: int) -> None:
@@ -230,23 +267,19 @@ def delete_card(db: Database, subject_id: int, card_id: int) -> None:
 
 @dataclass(frozen=True)
 class CardLists:
-    to_explain: list[Card]  # empty backs the viewer may fill
-    waiting: list[Card]  # the viewer's own empty backs that someone else fills
+    to_explain: list[Card]  # empty backs that others asked for
+    waiting: list[Card]  # empty backs the viewer asked for
     cards: list[Card]  # filled cards, newest first, one page
     has_more: bool
 
 
-def list_cards(
-    db: Database, subject_id: int, user_id: int, kind: str, role: str, page: int = 1
-) -> CardLists:
+def list_cards(db: Database, subject_id: int, user_id: int, page: int = 1) -> CardLists:
     """The three card groups in two queries, however many cards there are."""
     empty = db.execute(
         "SELECT * FROM cards WHERE subject_id = ? AND back = '' ORDER BY id", (subject_id,)
     ).rows
-    to_explain = [c for c in empty if can_fill(kind, role, user_id, c)]
-    waiting = [
-        c for c in empty if not can_fill(kind, role, user_id, c) and c["created_by"] == user_id
-    ]
+    to_explain = [c for c in empty if c["created_by"] != user_id]
+    waiting = [c for c in empty if c["created_by"] == user_id]
     page = max(page, 1)
     filled = db.execute(
         "SELECT * FROM cards WHERE subject_id = ? AND back <> '' ORDER BY id DESC LIMIT ? OFFSET ?",

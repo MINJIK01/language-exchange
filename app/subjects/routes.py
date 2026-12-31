@@ -63,7 +63,6 @@ SAVED_KEYS = {
 
 READING_KEYS = {
     "pinyin": "subjects.cards.reading_pinyin",
-    "kana": "subjects.cards.reading_kana",
     "romaja": "subjects.cards.reading_romaja",
 }
 
@@ -129,8 +128,10 @@ def _new_page(
     role: str = "learner",
     status: int = 200,
     goal: dict[str, str] | None = None,
+    cards: bool = False,
 ) -> HTMLResponse:
     context = {
+        "cards": cards,
         "goal": goal or {"text": "", "date": "", "total": "", "unit": ""},
         "nav": "subjects",
         "kind_keys": KIND_KEYS,
@@ -313,7 +314,7 @@ def create(
         key = e.key
     else:
         return RedirectResponse(f"/subjects/{subject['id']}?saved=created", status_code=303)
-    return _new_page(request, key, name, shown_kind, shown_role, 400, shown_goal)
+    return _new_page(request, key, name, shown_kind, shown_role, 400, shown_goal, cards == "1")
 
 
 @router.get("/subjects/{subject_id}")
