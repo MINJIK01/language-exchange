@@ -122,7 +122,64 @@ def learn(w):
 def test_new_task_goes_to_assigned_learners_not_the_actor(w, learn):
     s, t, a, b, task = learn
     assert notify.recipients_task_created(w.db, task, t) == [a, b]
+    assert notify.recipients_task_created(w.db, task, a) == [t, b]
+
+
+def test_new_task_by_learner_reaches_every_teacher(w, learn):
+    s, t, a, b, task = learn
+    t2 = w.user("하람")
+    w.member(s, t2, "helper")
+    assert notify.recipients_task_created(w.db, task, a) == [t, b, t2]
+
+
+def test_new_task_by_teacher_skips_other_teachers(w, learn):
+    s, t, a, b, task = learn
+    t2 = w.user("하람")
+    w.member(s, t2, "helper")
+    assert notify.recipients_task_created(w.db, task, t) == [a, b]
+
+
+def test_new_task_by_solo_learner_goes_to_all_supervisors(w):
+    me, s1, s2 = w.user("나래"), w.user("가온"), w.user("하람")
+    s = w.subject(me, kind="solo")
+    w.member(s, me, "learner")
+    w.member(s, s1, "helper")
+    w.member(s, s2, "helper")
+    task = w.task(s, me, [me])
+    assert notify.recipients_task_created(w.db, task, me) == [s1, s2]
+
+
+def test_new_task_in_together_goes_to_assigned_others_only(w):
+    a, b, c = w.user("나래"), w.user("다온"), w.user("가온")
+    s = w.subject(a, kind="together")
+    for u in (a, b, c):
+        w.member(s, u, "learner")
+    task = w.task(s, a, [a, b])
     assert notify.recipients_task_created(w.db, task, a) == [b]
+
+
+def test_new_task_by_learner_skips_left_archived_and_switched_off_teachers(w, learn):
+    s, t, a, b, task = learn
+    w.pref_off(t, "new_task")
+    assert notify.recipients_task_created(w.db, task, a) == [b]
+    w.db.execute("DELETE FROM push_prefs")
+    w.leave(s, t)
+    assert notify.recipients_task_created(w.db, task, a) == [b]
+    w.archive(s)
+    assert notify.recipients_task_created(w.db, task, a) == []
+
+
+def test_new_task_by_learner_held_at_night_for_the_teacher(db, tr, sender):
+    clock = FixedClock(datetime(2026, 11, 2, 14, 0, tzinfo=UTC))
+    w = World(db, clock)
+    t, a = w.user("가온"), w.user("나래")
+    s = w.subject(t)
+    w.member(s, t, "helper")
+    w.member(s, a, "learner")
+    task = w.task(s, a, [a])
+    assert notify.notify_task_created(db, clock, tr, sender, task, a) == 1
+    assert sender.calls == []
+    assert [(r["user_id"], r["kind"], r["actor_id"]) for r in pending(w)] == [(t, "new_task", a)]
 
 
 def test_new_task_skips_left_archived_and_switched_off(w, learn):

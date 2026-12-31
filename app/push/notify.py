@@ -80,7 +80,12 @@ def recipients_task_created(db: Database, task_id: int, actor_id: int) -> list[i
     task = _task(db, task_id)
     if task is None:
         return []
-    return _finish(db, task, _assignees(db, task_id), actor_id, "new_task")
+    found = _assignees(db, task_id)
+    subject_id = int(task["subject_id"])  # type: ignore[arg-type]
+    # A learner adding a task also tells the teachers or supervisors; together has no such role.
+    if task["kind"] in ("learn", "solo") and actor_id in _members(db, subject_id, "learner"):
+        found |= _members(db, subject_id, "helper")
+    return _finish(db, task, found, actor_id, "new_task")
 
 
 def recipients_question(db: Database, task_id: int, actor_id: int) -> list[int]:
