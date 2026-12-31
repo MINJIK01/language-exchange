@@ -557,6 +557,11 @@ question = "{name} added a question"
 deadline = "A task is due today"
 body = "{subject} · {title}"
 
+[push.jobs]
+deadline = "You have {count} tasks due today"
+overnight = "You have {count} notifications from overnight"
+body = "Open the app to see"
+
 [push.default]
 body = "You have news"
 

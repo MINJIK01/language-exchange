@@ -61,6 +61,7 @@ def create_app(
     app.include_router(home_routes.router)
     app.include_router(me_routes.router)
     app.include_router(push_routes.router)
+    app.include_router(push_routes.jobs_router)
     app.add_exception_handler(RequestValidationError, push_routes.validation_error)
     app.include_router(subjects_routes.router)
     app.include_router(subject_manage_routes.router)
