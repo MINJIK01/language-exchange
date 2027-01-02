@@ -238,3 +238,19 @@ def test_form_is_plain_post_that_nav_js_can_handle(world, db):
     html = page(teacher, sid, tid)
     assert 'method="post" action="/subjects' in html and "data-nav-skip" not in html
     assert "/static/nav.js" in html
+
+
+def test_fold_of_undone_people_is_open_only_after_nudging(world, db, fixed_clock, login_as):
+    teacher, _, sid, tid = world
+    login_as("다온")
+    members.add_member(db, fixed_clock, sid, uid(db, "다온"), "learner")
+    aid = db.execute(
+        "SELECT id FROM task_assignments WHERE task_id = ? AND user_id = ?",
+        (tid, uid(db, "다온")),
+    ).rows
+    assert aid, "assignment for the new member"
+    submit(db, aid[0]["id"])
+    plain = page(teacher, sid, tid)
+    nudged = teacher.get(f"/subjects/{sid}/tasks/{tid}?saved=nudged-{uid(db, '나래')}").text
+    assert '<details class="fold-line" open>' not in plain
+    assert '<details class="fold-line" open>' in nudged

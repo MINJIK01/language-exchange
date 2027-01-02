@@ -184,7 +184,7 @@
 {# the others under the task card of someone who does it: a line "Others 1 / 3", the creator at the bottom #}
 {% macro others_fold() %}
 {% if others_total %}
-{% call fold_line(t('tasks.detail.others', submitted=others_submitted, total=others_total)) %}
+{% call fold_line(t('tasks.detail.others', submitted=others_submitted, total=others_total), rest_open) %}
   {{ rest_lines(cards.rest) }}
   <p class="made-by">{{ t('tasks.detail.made_by', name=with_ga(task['creator_name'])) }}</p>
 {% endcall %}
@@ -194,7 +194,7 @@
 {% macro rest_card() %}
 {% if cards.rest and cards.waiting %}
 {% set undone = cards.rest | rejectattr('status', 'in', ['submitted', 'approved']) | list %}
-{% call fold_line(t('tasks.review.undone', count=undone | length) if undone else t('tasks.review.done', count=cards.rest | length)) %}
+{% call fold_line(t('tasks.review.undone', count=undone | length) if undone else t('tasks.review.done', count=cards.rest | length), rest_open) %}
   {{ rest_lines(cards.rest) }}
 {% endcall %}
 {% elif cards.rest %}
