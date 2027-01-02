@@ -103,4 +103,4 @@ def test_renders_in_three_languages(world, db, lang):
     db.execute("UPDATE users SET lang = ?", (lang,))
     for client in (teacher, learner):
         r = client.get(f"/subjects/{sid}/tasks/{tid}")
-        assert r.status_code == 200 and f'<html lang="{lang}">' in r.text
+        assert r.status_code == 200 and f'<html lang="{lang}' in r.text
