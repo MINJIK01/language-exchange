@@ -104,3 +104,21 @@ def test_delete_task_removes_card_rows(db, fixed_clock, setup):
     delete_task(db, owner, subject, int(task["id"]))
     assert _count(db, "task_cards") == 0
     assert _count(db, "task_card_answers") == 0
+
+
+def test_card_deleted_during_save_undoes_everything(db, fixed_clock, setup):
+    owner, subject = setup
+    ids = [_card(db, subject, "a"), _card(db, subject, "b")]
+
+    class Racing:
+        def execute(self, sql, params=()):
+            return db.execute(sql, params)
+
+        def batch(self, statements):
+            db.execute("DELETE FROM cards WHERE id = ?", (ids[1],))
+            return db.batch(statements)
+
+    with pytest.raises(CardNotFound):
+        _make(Racing(), fixed_clock, owner, subject, ids)
+    assert _count(db, "tasks") == 0
+    assert _count(db, "task_cards") == 0
