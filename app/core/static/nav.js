@@ -72,6 +72,7 @@
   }
 
   document.addEventListener("click", function (e) {
+    closeMenus(e.target);
     var a = e.target.closest && e.target.closest("a[href]");
     if (!a || !plainClick(e, a)) return;
     var inNav = a.closest(".bottom-nav");
@@ -184,4 +185,27 @@
   } else {
     requestAnimationFrame(clearSaved);
   }
+
+  // ⋯ 메뉴는 바깥을 누르거나 Esc를 누르면 닫힌다.
+  function closeMenus(except) {
+    if (!document.querySelectorAll) return;
+    document.querySelectorAll("details.more[open]").forEach(function (d) {
+      if (!except || !d.contains(except)) d.removeAttribute("open");
+    });
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    closeMenus(null);
+  });
+
+  // 예전 알림의 #comments만 있는 주소는 댓글 접는 줄을 펼친다.
+  function openComments() {
+    if (location.hash !== "#comments") return;
+    var d = document.getElementById("comments");
+    if (d && d.tagName === "DETAILS") d.setAttribute("open", "");
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", openComments);
+  else openComments();
 })();

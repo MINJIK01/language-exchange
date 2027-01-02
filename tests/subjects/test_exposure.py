@@ -157,6 +157,8 @@ def test_no_fixed_width_that_can_overflow_a_phone():
     assert "overflow-wrap: anywhere" in re.search(r"body\s*\{[^}]*\}", css).group(0)
     # the round add button is a fixed 56px circle
     sized = re.sub(r"(?m:^\.fab)\s*\{[^}]*\}", "", css)
+    # the ⋯ menu is at least 168px wide but capped by max-width to the screen
+    sized = re.sub(r"(?m:^\.menu)\s*\{[^}]*\}", "", sized)
     for prop, value in re.findall(r"(?<![\w-])((?:min-)?width)\s*:\s*(\d+)px", sized):
         assert int(value) <= 44 or prop == "max-width", (prop, value)
     # nowrap is only allowed for the ellipsized back-link label, card pick lines and tags

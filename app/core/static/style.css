@@ -23,6 +23,7 @@
   --page: #f1f4f2;
   --soft: #5b6460;
   --line: #e6eae8;
+  --more-open: #e3e9e6;
 }
 
 *,
@@ -2033,4 +2034,99 @@ form[data-card-homework] .kind-hint {
   margin: 0;
   color: var(--soft);
   font-size: 13px;
+}
+
+.more {
+  position: relative;
+}
+
+.more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: 50%;
+  list-style: none;
+  cursor: pointer;
+  color: var(--soft);
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more > summary svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.more[open] > summary {
+  background: var(--more-open);
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  z-index: 10;
+  min-width: 168px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 0;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+}
+
+.menu a {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 16px;
+  font-size: 15px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.menu a + a {
+  border-top: 1px solid var(--line);
+}
+
+.menu a.danger {
+  color: var(--tag-red-fg);
+}
+
+details.fold-line > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  font-size: 15px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--soft);
+}
+
+details.fold-line > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.fold-line > summary svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+details.fold-line[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+details.fold-line + details.fold-line {
+  border-top: 1px solid var(--line);
 }

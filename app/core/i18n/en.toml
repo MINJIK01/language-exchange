@@ -43,6 +43,7 @@ me = "Me"
 subjects = "Subjects"
 back = "Back to {name}"
 send_failed = "Couldn't send. Check your connection and tap again."
+more = "More"
 
 [home]
 greeting = "Hi, {name}"
