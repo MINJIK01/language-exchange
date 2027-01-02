@@ -39,6 +39,8 @@ def to_row(item: Item, suffix: str = "") -> dict[str, Value | Tag | tuple[int, .
         "subject": item.subject_name,
         "names": names,
         "more": more,
+        "people": len(item.info.waiting_names) + more if names else 0,
+        "first_name": item.info.waiting_names[0] if names else "",
         "tag": row_tag(item.info),
         "repeat": item.repeat_days,
         "comments": item.comments,

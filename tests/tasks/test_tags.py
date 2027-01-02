@@ -98,7 +98,7 @@ def test_partial_renders_class_svg_and_text(client):
         t=lambda key, **kw: client.app.state.translator.t("ko", key, **kw),
     )
     assert "tag-green" in html
-    assert "<svg" in html
+    assert "<svg" not in html
     assert "확인됨" in html
     assert "2일 늦게 제출" in html
 

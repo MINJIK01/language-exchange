@@ -42,6 +42,8 @@ def achievement_rows(db: Database, user_id: int) -> list[dict[str, Value | Tag]]
                 "subject": first["subject_name"],
                 "names": ", ".join(str(r["author"]) for r in group[:NAMES_SHOWN]),
                 "more": max(len(group) - NAMES_SHOWN, 0),
+                "people": len({str(r["author"]) for r in group}),
+                "first_name": str(first["author"]),
                 "tag": Tag("tag-blue", "check", "goals.achievement.waiting", {"count": len(group)}),
             }
         )
@@ -49,15 +51,11 @@ def achievement_rows(db: Database, user_id: int) -> list[dict[str, Value | Tag]]
 
 
 def explain_context(db: Database, user_id: int) -> dict[str, object]:
-    """The first cards to explain, how many there are, and the link to the first hidden one."""
+    """The first cards to explain and how many there are."""
     found = cards_to_explain_today(db, user_id)
     return {
         "to_explain": found.shown,
         "to_explain_total": found.total,
-        "to_explain_more": found.total - len(found.shown),
-        "to_explain_more_href": (
-            f"/subjects/{found.next_subject_id}?tab=cards" if found.next_subject_id else ""
-        ),
         "text_lang": text_lang,
     }
 

@@ -122,8 +122,7 @@ def test_explain_group_teacher_sees_five_and_more(login_as, db, fixed_clock):
     teacher, student, sid, *_ = _explain_world(login_as, db, fixed_clock)
     text = teacher.get("/").text
     assert "설명해 줄 것" in text and "나래 · 중국어" in text
-    assert text.count("card-front") == 5 and "외 1장" in text
-    assert f'href="/subjects/{sid}?tab=cards"' in text
+    assert text.count("card-front") == 5 and "외 1장" not in text
     assert text.index("단어0") < text.index("단어4") and "단어5" not in text
     assert "설명해 줄 것" not in student.get("/").text
 
@@ -196,3 +195,24 @@ def test_explain_reads_only_the_first_rows_and_total(db, fixed_clock, login_as):
     _, _, sid, t, _ = _explain_world(login_as, db, fixed_clock, n=9)
     found = cards.cards_to_explain_today(db, t)
     assert (len(found.shown), found.total, found.next_subject_id) == (5, 9, sid)
+
+
+def test_week_folds_others_and_teacher_only_sees_all(login_as, db, fixed_clock):
+    from app.subjects import members
+    from tests.cards.test_settings import uid
+    from tests.tasks.test_lists import add_task
+
+    teacher = login_as("가온")
+    learner = login_as("나래")
+    login_as("다솜")
+    t = uid(db, "가온")
+    sub = create_subject(db, fixed_clock, t, "수학", "learn", "helper")
+    for name in ("나래", "다솜"):
+        members.add_member(db, fixed_clock, sub["id"], uid(db, name), "learner")
+        add_task(db, sub["id"], f"풀이{name}", "2026-11-03", user=name)
+    text = learner.get("/").text
+    fold = text.split('class="week-more"')[1].split("</details>")[0]
+    assert "모두 보기" in fold and "다솜" in fold.split("</summary>")[1]
+    assert "다솜" not in fold.split("</summary>")[0]
+    text = teacher.get("/").text
+    assert 'class="week-more"' not in text and "다솜" in text and "나래" in text

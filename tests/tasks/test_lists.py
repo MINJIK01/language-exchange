@@ -216,7 +216,7 @@ def test_review_links_next_and_submitter_names(world, db, login_as, fixed_clock)
     text = owner.get("/").text
     review = text.split("확인해 줄 것<")[1]
     assert review.count(f'/tasks/{t}?next=/"') == 1
-    assert "나래, 다솜 · 수학" in review and "2명 기다림" in review
+    assert "나래, 다솜" not in review and "2명" in review and "수학" in review
     today = text.split("확인해 줄 것<")[0]
     assert "next=" not in today
     assert "next=" not in learner.get("/tasks").text

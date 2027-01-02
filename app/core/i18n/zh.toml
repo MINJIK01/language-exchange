@@ -52,10 +52,11 @@ empty_hint = "创建一个科目，然后安排任务吧。"
 all_tasks = "查看全部任务"
 new_subject = "创建科目"
 nothing_today = "今天没有任务"
-cards_more = "另外 {count}张"
+people = "{count}人"
 see_subjects = "查看科目"
 
 [home.week]
+all = "查看全部"
 title = "本周"
 count = "完成 {done}/{total}"
 
