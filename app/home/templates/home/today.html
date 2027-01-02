@@ -6,13 +6,13 @@
   {% for key, rows in (('subjects.bucket.now', to_do), ('subjects.bucket.to_review', to_review)) %}
   {% if rows %}
   {% call group(t(key), rows | length) %}
-  {% call card() %}{% for r in rows %}{{ task_row(r, true) }}{% endfor %}{% endcall %}
+  {% call card() %}{% for r in rows %}{{ task_row(r, true, key == 'subjects.bucket.to_review', true) }}{% endfor %}{% endcall %}
   {% endcall %}
   {% endif %}
   {% endfor %}
   {% if to_explain %}
   {% call group(t('cards.group.to_explain'), to_explain_total) %}
-  {% call card() %}{% for c in to_explain %}{{ card_row(c, '/subjects/' ~ c['subject_id'] ~ '/cards/' ~ c['id'], c['asker'] ~ ' · ' ~ c['subject_name'], c['card_reading']) }}{% endfor %}{% if to_explain_more %}{{ row(to_explain_more_href, t('home.cards_more', count=to_explain_more), chevron=true, soft=true) }}{% endif %}{% endcall %}
+  {% call card() %}{% for c in to_explain %}{{ card_row(c, '/subjects/' ~ c['subject_id'] ~ '/cards/' ~ c['id'], c['asker'] ~ ' · ' ~ c['subject_name'], c['card_reading']) }}{% endfor %}{% endcall %}
   {% endcall %}
   {% endif %}
   {% if not to_do and not to_review and not to_explain %}
@@ -28,9 +28,20 @@
   </div>
   {% endif %}
   {% if week %}
+  {% set mine = week | selectattr('is_me') | list %}
+  {% if mine and week | length > 1 %}
+  <details class="week-more">
+    <summary>
+      <h2 class="group-title"><span>{{ t('home.week.title') }}</span><span class="group-link">{{ t('home.week.all') }}</span></h2>
+      {% call card() %}{{ week_row(mine[0]) }}{% endcall %}
+    </summary>
+    {% call card() %}{% for w in week if not w.is_me %}{{ week_row(w) }}{% endfor %}{% endcall %}
+  </details>
+  {% else %}
   {% call group(t('home.week.title'), none) %}
   {% call card() %}{% for w in week %}{{ week_row(w) }}{% endfor %}{% endcall %}
   {% endcall %}
+  {% endif %}
   {% endif %}
   <a class="link-all" href="/tasks"><span>{{ t('home.all_tasks') }}</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
   {% if push %}

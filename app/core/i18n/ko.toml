@@ -52,10 +52,11 @@ empty_hint = "과목을 만들고 할 일을 정해 보세요."
 all_tasks = "할 일 전체 보기"
 new_subject = "과목 만들기"
 nothing_today = "오늘 할 일이 없어요"
-cards_more = "외 {count}장"
+people = "{count}명"
 see_subjects = "과목 보기"
 
 [home.week]
+all = "모두 보기"
 title = "이번 주"
 count = "{total}개 중 {done}개"
 

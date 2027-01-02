@@ -52,10 +52,11 @@ empty_hint = "Create a subject and set some tasks."
 all_tasks = "See all tasks"
 new_subject = "New subject"
 nothing_today = "Nothing to do today"
-cards_more = "{count} more"
+people = "{count} people"
 see_subjects = "See subjects"
 
 [home.week]
+all = "See all"
 title = "This week"
 count = "{done} of {total}"
 

@@ -89,7 +89,7 @@ def test_today_has_two_groups_and_all_tasks_card_last(login_as, db, fixed_clock)
     assert text.count('class="group-title"') == 2
     assert "나중일" not in text and "수학" in text
     text = owner.get("/").text
-    assert text.count('class="group-title"') == 2 and "나래 · 수학" in text
+    assert text.count('class="group-title"') == 2 and "나래" in text and "수학" in text
     assert text.rindex("할 일 전체") > text.rindex("나래글")
     assert 'href="/tasks"' in text[text.rindex('class="card"') :]
 

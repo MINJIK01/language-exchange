@@ -2260,3 +2260,22 @@ details.quiet > summary::-webkit-details-marker {
   padding-bottom: 0;
   background: none;
 }
+
+details.week-more > summary {
+  display: block;
+  cursor: pointer;
+  list-style: none;
+}
+
+details.week-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.week-more > summary .group-link {
+  color: var(--soft);
+}
+
+details.week-more[open] > summary .card {
+  border-radius: 14px 14px 0 0;
+  margin-bottom: 0;
+}

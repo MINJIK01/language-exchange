@@ -216,7 +216,7 @@ def test_review_links_next_and_submitter_names(world, db, login_as, fixed_clock)
     text = owner.get("/").text
     review = text.split("확인해 줄 것<")[1]
     assert review.count(f'/tasks/{t}?next=/"') == 1
-    assert "나래, 다솜 · 수학" in review and "2명 기다림" in review
+    assert "나래, 다솜" not in review and "2명" in review and "수학" in review
     today = text.split("확인해 줄 것<")[0]
     assert "next=" not in today
     assert "next=" not in learner.get("/tasks").text
@@ -246,7 +246,7 @@ def test_comment_count_on_rows_only_when_there_are_comments(world, db):
     assert page.count("댓글 2") == 1 and "댓글 0" not in page
     assert "댓글 2" not in learner.get(f"/subjects/{sid}").text
     assert owner.get(f"/subjects/{sid}").text.count("댓글 2") == 1
-    assert "댓글 2" in learner.get("/").text
+    assert "댓글 2" not in learner.get("/").text
 
 
 def test_comment_query_count_does_not_grow_with_rows(world, db, monkeypatch):
@@ -270,3 +270,13 @@ def test_comment_query_count_does_not_grow_with_rows(world, db, monkeypatch):
     items = load_items(db, me, date(2026, 11, 3))
     assert len(items) == 6 and sum(i.comments for i in items) == 6
     assert len(calls) == one == 1
+
+
+def test_today_rows_show_no_comment_count_or_repeat(world, db):
+    owner, learner, sid = world
+    mine = add_task(db, sid, "풀이", "2026-11-03", "todo")
+    waiting = add_task(db, sid, "정리", "2026-11-03", "submitted")
+    comment(db, mine)
+    comment(db, waiting)
+    for text in (learner.get("/").text, owner.get("/").text):
+        assert "댓글 1" not in text
