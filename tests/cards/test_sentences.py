@@ -58,13 +58,23 @@ def test_only_confirmed_sentences_shown(world, db, fixed_clock):
     assert "hidden one" not in html and "meaning answer" not in html
 
 
-def test_three_shown_then_more(world, db, fixed_clock):
-    for i in range(1, 5):
+def test_five_sentences_all_shown_without_fold(world, db, fixed_clock):
+    for i in range(1, 6):
         write(db, fixed_clock, world, f"sentence {i}")
     html = page(world)
-    assert "sentence 4" in html and "sentence 2" in html and "sentence 1" not in html
-    assert "?sentences=all" in html
-    assert "sentence 1" in page(world, "?sentences=all")
+    assert "peek-more" not in html
+    assert "sentence 1" in html
+
+
+def test_six_sentences_fold_after_four(world, db, fixed_clock):
+    for i in range(1, 7):
+        write(db, fixed_clock, world, f"sentence {i}")
+    html = page(world)
+    assert "peek-more" in html and 'peek-more" open' not in html
+    assert "sentence 1" in html
+    assert "?sentences=all" not in html
+    assert 'class="btn btn-secondary"' not in html
+    assert '<details class="peek-more" open>' in page(world, "?sentences=all")
 
 
 def test_sentence_stays_after_writer_leaves(world, db, fixed_clock):

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_cards.html" import group, row, card, fold, top_row, add_button, fab, stripe_of with context %}
+{% from "_cards.html" import group, peek, row, card, fold, top_row, add_button, fab, stripe_of with context %}
 {% block title %}{{ subject['name'] }} - {{ t('app.name') }}{% endblock %}
 {% block body_class %}card-page{% if tab == 'tasks' and board.groups and not access.is_archived %} has-fab{% elif tab == 'cards' and card_total and not access.is_archived %} has-fab{% endif %}{% endblock %}
 {% macro sub_line(info) -%}
@@ -61,9 +61,15 @@
   {% if goal_card %}{% include "goals/_card.html" %}{% endif %}
   {% if board.groups and not access.is_archived %}{{ fab(new_href, t('tasks.new.title')) }}{% endif %}
   {% for name, rows in board.groups %}
+  {% if name == 'later' %}
+  {% call(info) peek(rows, collapsed=bucket_titles[name] ~ ' ' ~ rows | length) %}{{ task_row(info, true) }}{% endcall %}
+  {% else %}
+  {% set ns = namespace(missed=0) %}
+  {% for info in rows[4:] if rows | length > 5 and stripe_of(row_tag(info)) | trim == 'red' %}{% set ns.missed = ns.missed + 1 %}{% endfor %}
   {% call group(bucket_titles[name], rows | length) %}
-  {% call card() %}{% for info in rows %}{{ task_row(info, true) }}{% endfor %}{% endcall %}
+  {% call card() %}{% call(info) peek(rows, ns.missed) %}{{ task_row(info, true) }}{% endcall %}{% endcall %}
   {% endcall %}
+  {% endif %}
   {% endfor %}
   {% if not board.groups %}
   {% call card() %}

@@ -118,12 +118,13 @@ def _explain_world(login_as, db, clock, kind="learn", n=6):
     return teacher, student, sub["id"], t, s
 
 
-def test_explain_group_teacher_sees_five_and_more(login_as, db, fixed_clock):
+def test_explain_group_teacher_sees_all_and_folds(login_as, db, fixed_clock):
     teacher, student, sid, *_ = _explain_world(login_as, db, fixed_clock)
     text = teacher.get("/").text
     assert "설명해 줄 것" in text and "나래 · 중국어" in text
-    assert text.count("card-front") == 5 and "외 1장" not in text
-    assert text.index("단어0") < text.index("단어4") and "단어5" not in text
+    # six rows plus the aria-hidden peeking copy of the fifth
+    assert text.count("card-front") == 7 and "외 1장" not in text and "peek-more" in text
+    assert text.index("단어0") < text.index("단어4") < text.index("단어5")
     assert "설명해 줄 것" not in student.get("/").text
 
 
@@ -189,12 +190,17 @@ def test_explain_rows_have_lang_and_hide_reading_when_off(login_as, db, fixed_cl
     assert "màn màn lái" not in teacher.get("/").text
 
 
-def test_explain_reads_only_the_first_rows_and_total(db, fixed_clock, login_as):
+def test_explain_reads_all_rows_and_total(db, fixed_clock, login_as):
     from app.cards import service as cards
 
-    _, _, sid, t, _ = _explain_world(login_as, db, fixed_clock, n=9)
+    _, _, _, t, _ = _explain_world(login_as, db, fixed_clock, n=9)
     found = cards.cards_to_explain_today(db, t)
-    assert (len(found.shown), found.total, found.next_subject_id) == (5, 9, sid)
+    assert (len(found.shown), found.total) == (9, 9)
+
+
+def test_explain_nine_cards_fold_with_peek(login_as, db, fixed_clock):
+    teacher, *_ = _explain_world(login_as, db, fixed_clock, n=9)
+    assert "peek-more" in teacher.get("/").text
 
 
 def test_week_folds_others_and_teacher_only_sees_all(login_as, db, fixed_clock):
