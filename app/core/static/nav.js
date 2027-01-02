@@ -232,3 +232,11 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", keepPeeks);
   else keepPeeks();
 })();
+
+// 한마디 칸은 한 줄에서 시작해 쓰면 늘어납니다.
+document.addEventListener("input", (event) => {
+  const box = event.target;
+  if (!(box instanceof HTMLTextAreaElement) || !box.classList.contains("comment-line")) return;
+  box.style.height = "auto";
+  box.style.height = box.scrollHeight + "px";
+});

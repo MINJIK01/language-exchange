@@ -2279,3 +2279,24 @@ details.week-more[open] > summary .card {
   border-radius: 14px 14px 0 0;
   margin-bottom: 0;
 }
+
+/* 확인하는 사람: 위 카드의 작은 글자, 이름 옆 늦음, 한 줄 한마디 칸 */
+.task-glance {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.late-note {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tag-red-fg);
+}
+
+.comment-line {
+  min-height: 44px;
+  resize: none;
+}
