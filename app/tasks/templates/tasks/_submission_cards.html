@@ -205,7 +205,11 @@
 {% endif %}
 {% endmacro %}
 
+{% if only_others %}
+{{ others_fold() }}
+{% else %}
 {% if cards.mine_first and cards.mine and not merged %}{{ mine_card(cards.mine) }}{% endif %}
 {% for w in cards.waiting %}{{ review_card(w) }}{% endfor %}
 {% if not cards.mine_first and cards.mine and not merged %}{{ mine_card(cards.mine) }}{% endif %}
-{% if merged %}{{ others_fold() }}{% else %}{{ rest_card() }}{% endif %}
+{% if not defer_others %}{{ rest_card() }}{% endif %}
+{% endif %}

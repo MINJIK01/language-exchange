@@ -21,7 +21,7 @@
       <h1>{{ task['title'] }}</h1>
       {% if my_tag and task['homework_kind'] and mine and mine['status'] != 'todo' %}{% with tag = my_tag, late_days = my_late_days %}{% include "tasks/_tag.html" %}{% endwith %}{% endif %}
     </div>
-    <p class="task-meta"><span class="{{ due_class }}">{{ t(due_key, **due_params) }}</span>{% if repeat_days %} · <span class="repeat-mark">{% with days=repeat_days, full=true %}{% include "_repeat_mark.html" %}{% endwith %}</span>{% endif %}</p>
+    <p class="task-meta"><span{% if due_class %} class="{{ due_class }}"{% endif %}>{{ t(due_key, **due_params) }}</span>{% if repeat_days %} · <span class="repeat-mark">{% with days=repeat_days, full=true %}{% include "_repeat_mark.html" %}{% endwith %}</span>{% endif %}</p>
     {% if merged and mine['nudger'] %}<p class="nudge-line">{{ nudge_mark(mine['nudger']) }}</p>{% endif %}
     {% if merged %}{{ mine_redo(mine) }}{% endif %}
     {% if not mine %}<p class="task-meta">{{ t('tasks.detail.made_by', name=with_ga(task['creator_name'])) }}</p>{% endif %}
@@ -34,9 +34,11 @@
     {% if merged %}{{ mine_action(mine) }}{% endif %}
   {% endcall %}
   {% set approve_key = 'tasks.review.approve' %}
+  {% set defer_others = cards.mine %}
   {% include "tasks/_submission_cards.html" %}
   {% if no_other_members %}
   <p class="notice">{{ t('tasks.review.invite') }} <a href="/subjects/{{ subject['id'] }}/manage">{{ t('tasks.review.invite_link') }}</a></p>
   {% endif %}
   {% include "tasks/_comments.html" %}
+  {% if defer_others %}{% set only_others = true %}{% include "tasks/_submission_cards.html" %}{% endif %}
 {% endblock %}

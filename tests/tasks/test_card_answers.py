@@ -151,3 +151,16 @@ def test_card_homework_ignores_link(world, db, fixed_clock):
     r = learner.post(f"/subjects/{sid}/tasks/{tid}/submit", data=data, follow_redirects=False)
     assert r.status_code == 303
     assert db.execute("SELECT link FROM task_submissions").rows[0]["link"] == ""
+
+
+def test_card_homework_shows_others_fold_after_comments_with_creator(
+    world, db, fixed_clock, login_as
+):
+    tid = make(db, fixed_clock, world, "meaning")
+    _, learner, sid, _ = world
+    login_as("다온")
+    members.add_member(db, fixed_clock, sid, uid(db, "다온"), "learner")
+    html = learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "다른 사람 0 / 1" in html or "다른 사람 0 / 2" in html
+    assert "가온이 만듦" in html
+    assert html.index('id="comments"') < html.index("다른 사람 0 /")
