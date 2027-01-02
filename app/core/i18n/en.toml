@@ -727,3 +727,8 @@ submit = "Submit"
 [tasks.card_homework.title]
 sentence = "Write sentences with {count} cards"
 meaning = "Write the meaning of {count} cards"
+
+[peek]
+missed = "{count} missed"
+expand = "Show {count} more"
+collapse = "Collapse"

@@ -727,3 +727,8 @@ submit = "제출"
 [tasks.card_homework.title]
 sentence = "카드 {count}장으로 문장 쓰기"
 meaning = "카드 {count}장 뜻 적기"
+
+[peek]
+missed = "놓친 것 {count}개"
+expand = "{count}개 더 보기"
+collapse = "접기"

@@ -211,4 +211,24 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", openComments);
   else openComments();
+
+  // 많을 때 접는 묶음은 펼친 상태를 이 탭에서만 기억해, 할 일을 열었다 돌아와도 이어진다.
+  function keepPeeks() {
+    var list = document.querySelectorAll ? document.querySelectorAll("details.peek-more") : [];
+    list.forEach(function (d, i) {
+      var k = "peek:" + location.pathname + ":" + i;
+      try {
+        if (sessionStorage.getItem(k) === "1") d.setAttribute("open", "");
+      } catch (e) {}
+      d.addEventListener("toggle", function () {
+        try {
+          if (d.open) sessionStorage.setItem(k, "1");
+          else sessionStorage.removeItem(k);
+        } catch (e) {}
+      });
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", keepPeeks);
+  else keepPeeks();
 })();

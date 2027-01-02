@@ -106,3 +106,51 @@ def test_more_label_in_three_languages():
     for lang, word in (("ko", "더보기"), ("zh", "更多"), ("en", "More")):
         path = ROOT / f"app/core/i18n/{lang}.toml"
         assert tomllib.loads(path.read_text())["nav"]["more"] == word
+
+
+def _peek(app, n, missed=0):
+    src = (
+        '{% from "_cards.html" import peek with context %}'
+        '{% call(i) peek(items, missed) %}<a class="row">줄{{ i }}</a>{% endcall %}'
+    )
+    return app.state.templates.env.from_string(src).render(
+        t=lambda key, **kw: key + str(kw.get("count", "")),
+        items=list(range(1, n + 1)),
+        missed=missed,
+    )
+
+
+def test_peek_shows_everything_up_to_five_rows(app):
+    for n in (4, 5):
+        html = _peek(app, n)
+        assert "<details" not in html
+        assert html.count('class="row"') == n
+
+
+def test_peek_folds_from_six_rows_and_reads_fifth_once(app):
+    html = _peek(app, 6)
+    assert "<details" in html
+    assert html.count('aria-hidden="true"') == 1
+    hidden = html.split('aria-hidden="true"')[1].split("</div>")[0]
+    assert "줄5" in hidden
+    assert html.count("줄5") == 2
+    assert html.split("</summary>")[1].count("줄5") == 1
+    assert html.split("<details")[0].count("줄") == 4
+
+
+def test_peek_labels_count_and_missed(app):
+    html = _peek(app, 8, missed=2)
+    assert 'aria-label="peek.expand4"' in html
+    assert 'aria-label="peek.collapse"' in html
+    assert "peek.missed2" in html
+    assert "peek.missed" not in _peek(app, 8)
+    assert "더 보기" not in html
+
+
+def test_peek_collapsed_is_a_fold_line(app):
+    src = (
+        '{% from "_cards.html" import peek with context %}'
+        '{% call(i) peek([1, 2], collapsed="나중에 2") %}<a class="row">{{ i }}</a>{% endcall %}'
+    )
+    html = app.state.templates.env.from_string(src).render(t=lambda k, **kw: k)
+    assert "fold-line" in html and "나중에 2" in html
