@@ -101,6 +101,28 @@
 </details>
 {% endmacro %}
 
+{# ⋯ menu at the top right; items: (href, label) or (href, label, 'danger'); nothing is drawn without items #}
+{% macro more_menu(items) %}
+{%- if items %}
+<details class="more">
+  <summary aria-label="{{ t('nav.more') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary>
+  <div class="menu">
+    {%- for item in items %}
+    <a href="{{ item[0] }}"{% if item[2] == 'danger' %} class="danger"{% endif %}>{{ item[1] }}</a>
+    {%- endfor %}
+  </div>
+</details>
+{%- endif %}
+{% endmacro %}
+
+{# a line under the cards without a card background; opens into a card in place #}
+{% macro fold_line(title, open=false, id=none) %}
+<details class="fold-line"{% if id %} id="{{ id }}"{% endif %}{% if open %} open{% endif %}>
+  <summary><span>{{ title }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <div class="card">{{ caller() }}</div>
+</details>
+{% endmacro %}
+
 {% macro top_row(back_url, back_label, manage_url=none, manage_label=none) %}
 <div class="top-row">
   {% with back_url=back_url, back_label=back_label %}{% include "_back.html" %}{% endwith %}

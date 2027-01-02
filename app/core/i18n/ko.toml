@@ -43,6 +43,7 @@ me = "나"
 subjects = "과목"
 back = "{name}(으)로 돌아가기"
 send_failed = "전송하지 못했어요. 연결을 확인하고 다시 눌러 주세요."
+more = "더보기"
 
 [home]
 greeting = "{name}님, 안녕하세요"

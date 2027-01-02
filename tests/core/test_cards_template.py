@@ -1,4 +1,8 @@
+from pathlib import Path
+
 from app.tasks.tags import Tag
+
+ROOT = Path(__file__).resolve().parents[2]
 
 SOURCE = """
 {% from "_cards.html" import group, row, top_row, fold, add_button, fab with context %}
@@ -61,3 +65,44 @@ def test_base_has_body_class_block(app):
     assert '<body class="card-page"' in out
     plain = env.get_template("base.html").render(t=lambda k, **kw: k, lang="ko", nav="me")
     assert "has-nav" in plain and "card-page" not in plain
+
+
+def _render(app, source):
+    env = app.state.templates.env
+    labels = {"nav.more": "더보기"}
+    return env.from_string(source).render(t=lambda key, **kw: labels.get(key, key))
+
+
+def test_more_menu_is_empty_without_items(app):
+    src = '{% from "_cards.html" import more_menu with context %}{{ more_menu([]) }}'
+    assert _render(app, src).strip() == ""
+
+
+def test_more_menu_is_details_with_label_and_danger_item(app):
+    src = (
+        '{% from "_cards.html" import more_menu with context %}'
+        '{{ more_menu([("/a", "고치기"), ("/b", "멈추기", "danger")]) }}'
+    )
+    html = _render(app, src)
+    assert '<details class="more">' in html
+    assert 'aria-label="더보기"' in html
+    assert '<a href="/a">고치기</a>' in html
+    assert '<a href="/b" class="danger">멈추기</a>' in html
+
+
+def test_fold_line_open_attribute(app):
+    head = '{% from "_cards.html" import fold_line with context %}'
+    closed = _render(app, head + '{% call fold_line("댓글") %}속{% endcall %}')
+    opened = _render(
+        app, head + '{% call fold_line("댓글", open=true, id="comments") %}속{% endcall %}'
+    )
+    assert '<details class="fold-line">' in closed
+    assert '<details class="fold-line" id="comments" open>' in opened
+
+
+def test_more_label_in_three_languages():
+    import tomllib
+
+    for lang, word in (("ko", "더보기"), ("zh", "更多"), ("en", "More")):
+        path = ROOT / f"app/core/i18n/{lang}.toml"
+        assert tomllib.loads(path.read_text())["nav"]["more"] == word
