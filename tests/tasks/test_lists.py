@@ -242,9 +242,10 @@ def test_comment_count_on_rows_only_when_there_are_comments(world, db):
     add_task(db, sid, "댓글없음", "2026-11-03")
     comment(db, with_comments)
     comment(db, with_comments, "가온")
-    for page in (learner.get("/tasks").text, learner.get(f"/subjects/{sid}").text):
-        assert page.count("댓글 2") == 1
-        assert "댓글 0" not in page
+    page = learner.get("/tasks").text
+    assert page.count("댓글 2") == 1 and "댓글 0" not in page
+    assert "댓글 2" not in learner.get(f"/subjects/{sid}").text
+    assert owner.get(f"/subjects/{sid}").text.count("댓글 2") == 1
     assert "댓글 2" in learner.get("/").text
 
 

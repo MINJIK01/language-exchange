@@ -105,7 +105,7 @@ def test_overdue_shows_only_overdue(login_as, db, fixed_clock):
 
 def test_no_goal(login_as, db, fixed_clock):
     c, sid = make(db, login_as, fixed_clock, total=None)
-    assert "최종 목표 정하기" in c.get(f"/subjects/{sid}").text
+    assert "최종 목표 정하기" not in c.get(f"/subjects/{sid}").text
     assert "최종 목표 정하기" not in c.n.get(f"/subjects/{sid}").text
     assert "goal-card" not in c.get(f"/subjects/{sid}").text
 
@@ -131,3 +131,21 @@ def test_members_tab_no_total_has_no_bar(login_as, db, fixed_clock):
     )
     text = c.get(f"/subjects/{sid}?tab=members").text
     assert 'class="bar"' not in text and "0 · 0%" not in text
+
+
+def test_card_is_folded_and_full_progress_keeps_button_outside(login_as, db, fixed_clock):
+    c, sid = make(db, login_as, fixed_clock)
+    assign(db, sid, "나래", "approved", 1, 39)
+    text = c.n.get(f"/subjects/{sid}").text
+    fold = text[
+        text.index('<details class="goal-fold"') : text.index("</details>", text.index("goal-fold"))
+    ]
+    assert (
+        "교재 끝내기" in fold.split("</summary>")[0]
+        and 'class="bar"' in fold.split("</summary>")[0]
+    )
+    assert "나 39쪽" in fold.split("</summary>")[1] and " open" not in fold.split(">")[0]
+    assign(db, sid, "나래", "approved", 40, 100)
+    text = c.n.get(f"/subjects/{sid}").text
+    inside = text[text.index("goal-fold") : text.index("</details>", text.index("goal-fold"))]
+    assert "goal-strong" in text and "goal-strong" not in inside

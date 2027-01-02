@@ -42,11 +42,14 @@ def parse_page(raw: str) -> int:
 
 def _views(
     db: Database, access: SubjectAccess
-) -> tuple[list[TaskView], dict[int, str], dict[int, tuple[int, ...]], dict[int, int]]:
+) -> tuple[
+    list[TaskView], dict[int, str], dict[int, tuple[int, ...]], dict[int, int], dict[int, int]
+]:
     viewer = int(access.user["id"])  # type: ignore[arg-type]
     rows = db.execute(
         "SELECT t.id AS task_id, t.title AS title, t.due_date AS due_date, a.user_id AS user_id,"
         " a.status AS status, u.name AS name, rc.weekdays AS weekdays,"
+        " t.recurrence_id AS recurrence_id,"
         " (SELECT COUNT(*) FROM task_comments c WHERE c.task_id = t.id) AS comment_count,"
         " (SELECT MAX(r.created_at) FROM task_submissions s"
         "  JOIN task_reviews r ON r.submission_id = s.id"
@@ -67,6 +70,11 @@ def _views(
         if r["weekdays"]
     }
     counts = {int(r["task_id"]): int(r["comment_count"]) for r in rows}  # type: ignore[arg-type]
+    series = {
+        int(r["task_id"]): int(r["recurrence_id"])  # type: ignore[arg-type]
+        for r in rows
+        if r["recurrence_id"] is not None
+    }
     for r in rows:
         task = tasks.setdefault(
             int(r["task_id"]),  # type: ignore[arg-type]
@@ -92,7 +100,25 @@ def _views(
         )
         for task_id, t in tasks.items()
     ]
-    return views, titles, repeats, counts
+    return views, titles, repeats, counts, series
+
+
+def _keep_nearest_repeat(grouped: dict[str, list[RowInfo]], series: dict[int, int]) -> None:
+    """Of one repeat's tasks not yet due, keep only the nearest across this week and later.
+
+    Tasks in the other groups (now, to review, missed, waiting) all stay.
+    """
+    seen: set[int] = set()
+    for b in (buckets.THIS_WEEK, buckets.LATER):
+        kept = []
+        for info in grouped[b]:
+            rid = series.get(info.view.task_id)  # type: ignore[union-attr]
+            if rid is not None:
+                if rid in seen:
+                    continue
+                seen.add(rid)
+            kept.append(info)
+        grouped[b] = kept
 
 
 def build_board(
@@ -102,13 +128,14 @@ def build_board(
 
     `more` (or a page after the first) shows everything.
     """
-    views, titles, repeats, counts = _views(db, access)
+    views, titles, repeats, counts, series = _views(db, access)
     grouped = buckets.group_tasks(views, today)
     nudges = nudged_by(db, int(access.user["id"]), int(access.subject["id"]))  # type: ignore[arg-type]
     expanded = more or page > 1
     last = today + timedelta(days=AHEAD_DAYS)
     groups = []
     hidden = 0
+    _keep_nearest_repeat(grouped, series)
     open_count = sum(len(grouped[b]) for b in buckets.BUCKETS if b != buckets.DONE)
     for b in buckets.BUCKETS:
         if b == buckets.DONE:
