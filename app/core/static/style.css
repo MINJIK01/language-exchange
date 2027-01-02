@@ -891,6 +891,24 @@ details.line + .row,
   margin: 0;
 }
 
+.goal-fold > summary {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+}
+
+.goal-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.goal-fold[open] > summary {
+  margin-bottom: 8px;
+}
+
+.goal-card > .actions {
+  margin-top: 12px;
+}
+
 .goal-text {
   flex: 1 1 0;
   min-width: 0;
@@ -904,44 +922,6 @@ details.line + .row,
   color: var(--green);
   font-size: 15px;
   font-weight: 700;
-}
-
-.goal-set {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.goal-set-card:has(> .goal-set) {
-  padding-top: 3px;
-  padding-bottom: 3px;
-}
-
-.goal-set-text {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.goal-flag,
-.goal-set .chevron {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.goal-flag {
-  stroke: var(--green);
-}
-
-.goal-set .chevron {
-  stroke: var(--soft);
 }
 
 .goal-note,

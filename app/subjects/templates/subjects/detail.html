@@ -3,7 +3,8 @@
 {% block title %}{{ subject['name'] }} - {{ t('app.name') }}{% endblock %}
 {% block body_class %}card-page{% if tab == 'tasks' and board.groups and not access.is_archived %} has-fab{% elif tab == 'cards' and card_total and not access.is_archived %} has-fab{% endif %}{% endblock %}
 {% macro sub_line(info) -%}
-  {%- if info.waiting_names -%}
+  {%- if access.member['role'] != 'helper' -%}
+  {%- elif info.waiting_names -%}
     {%- set names = info.waiting_names | join(', ') -%}
     {{- t('subjects.board.and_more', names=names, count=info.waiting_more) if info.waiting_more else names -}}
   {%- else -%}
@@ -11,7 +12,7 @@
   {%- endif -%}
 {%- endmacro %}
 {% macro task_row(info, striped=false) -%}
-  {{ row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ info.view.task_id, board.titles[info.view.task_id], sub_line(info), row_tag(info), stripe=(stripe_of(row_tag(info)) | trim or none) if striped else none, repeat=board.repeats.get(info.view.task_id), comments=board.comments.get(info.view.task_id, 0), nudger=board.nudges.get(info.view.task_id, '')) }}
+  {{ row('/subjects/' ~ subject['id'] ~ '/tasks/' ~ info.view.task_id, board.titles[info.view.task_id], sub_line(info), row_tag(info), stripe=(stripe_of(row_tag(info)) | trim or none) if striped else none, repeat=board.repeats.get(info.view.task_id), comments=board.comments.get(info.view.task_id, 0) if access.member['role'] == 'helper' else 0, nudger=board.nudges.get(info.view.task_id, '')) }}
 {%- endmacro %}
 {% block content %}
   <header class="subject-head">
@@ -57,8 +58,7 @@
     'later': t('subjects.bucket.later'), 'waiting': t('subjects.bucket.waiting'),
   } %}
   {% set new_href = '/subjects/' ~ subject['id'] ~ '/tasks/new' %}
-  {% if goal_card %}{% include "goals/_card.html" %}
-  {% elif access.is_creator and not access.is_archived %}{% include "goals/_set_link.html" %}{% endif %}
+  {% if goal_card %}{% include "goals/_card.html" %}{% endif %}
   {% if board.groups and not access.is_archived %}{{ fab(new_href, t('tasks.new.title')) }}{% endif %}
   {% for name, rows in board.groups %}
   {% call group(bucket_titles[name], rows | length) %}

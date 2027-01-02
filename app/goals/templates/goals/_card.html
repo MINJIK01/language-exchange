@@ -1,31 +1,41 @@
-{# goal_card: app.goals.card.GoalCard; included on the tasks tab #}
+{# goal_card: app.goals.card.GoalCard; included on the tasks tab. Closed: title, D-day and bar; the rest opens in place. #}
 {% set c = goal_card %}
 {% set base = '/subjects/' ~ subject['id'] %}
+{% set achieve_url = base ~ '/goals/' ~ c.goal['id'] ~ '/achievement' %}
+{# with 100% done the achievement button is the thing to do, so it stays outside the fold #}
+{% set ready = c.can_achieve and c.mine and c.mine.percent >= 100 %}
 <section class="card goal-card">
-  <div class="goal-head">
-    <span class="goal-text">{{ c.goal['text'] }}</span>
-    {%- if c.days_left is not none and not c.overdue %}<span class="goal-dday">{{ t('goals.card.dday', days=c.days_left) }}</span>{% endif %}
-  </div>
-  {%- if c.overdue %}<p class="goal-note">{{ t('goals.card.overdue') }}</p>{% endif %}
-  {%- if c.mine %}
-  {% with p=c.mine, unit=c.unit %}{% include "goals/_bar.html" %}{% endwith %}
-  <div class="goal-line">
-    <span class="goal-mine">{{ t('goals.card.mine', text=t('goals.bar.text' if c.unit else 'goals.bar.text_plain', done=c.mine.done, unit=c.unit, percent=c.mine.percent)) }}</span>
-    {%- if c.per_day and not c.overdue %}<span class="goal-note">{{ t('goals.card.per_day' if c.unit else 'goals.card.per_day_plain', amount=c.per_day, unit=c.unit) }}</span>{% endif %}
-  </div>
-  {%- elif c.others %}
-  <p class="goal-others">
-    {%- for name, percent in c.others %}{{ t('goals.card.other', name=name, percent=percent) }}{% if not loop.last or c.others_more %} · {% endif %}{% endfor -%}
-    {%- if c.others_more %}{{ t('goals.card.more', count=c.others_more) }}{% endif -%}
-  </p>
-  {%- endif %}
-  {%- if c.learner_total %}
-  <div class="goal-line">
-    <span class="goal-note">{{ t('goals.achievement.summary', achieved=c.achieved, total=c.learner_total) }}</span>
-    {%- if c.my_status == 'approved' %}<span class="tag tag-green">{{ t('goals.achievement.done') }}</span>
-    {%- elif c.can_achieve %}
-    <span class="actions"><a class="btn {% if c.mine and c.mine.percent >= 100 %}goal-strong{% else %}btn-secondary{% endif %}" href="{{ base }}/goals/{{ c.goal['id'] }}/achievement">{{ t('goals.achievement.button') }}</a></span>
+  <details class="goal-fold">
+    <summary>
+      <span class="goal-head">
+        <span class="goal-text">{{ c.goal['text'] }}</span>
+        {%- if c.days_left is not none and not c.overdue %}<span class="goal-dday">{{ t('goals.card.dday', days=c.days_left) }}</span>{% endif %}
+      </span>
+      {%- if c.mine %}{% with p=c.mine, unit=c.unit %}{% include "goals/_bar.html" %}{% endwith %}{% endif %}
+    </summary>
+    {%- if c.overdue %}<p class="goal-note">{{ t('goals.card.overdue') }}</p>{% endif %}
+    {%- if c.mine %}
+    <div class="goal-line">
+      <span class="goal-mine">{{ t('goals.card.mine', text=t('goals.bar.text' if c.unit else 'goals.bar.text_plain', done=c.mine.done, unit=c.unit, percent=c.mine.percent)) }}</span>
+      {%- if c.per_day and not c.overdue %}<span class="goal-note">{{ t('goals.card.per_day' if c.unit else 'goals.card.per_day_plain', amount=c.per_day, unit=c.unit) }}</span>{% endif %}
+    </div>
+    {%- elif c.others %}
+    <p class="goal-others">
+      {%- for name, percent in c.others %}{{ t('goals.card.other', name=name, percent=percent) }}{% if not loop.last or c.others_more %} · {% endif %}{% endfor -%}
+      {%- if c.others_more %}{{ t('goals.card.more', count=c.others_more) }}{% endif -%}
+    </p>
     {%- endif %}
-  </div>
+    {%- if c.learner_total %}
+    <div class="goal-line">
+      <span class="goal-note">{{ t('goals.achievement.summary', achieved=c.achieved, total=c.learner_total) }}</span>
+      {%- if c.my_status == 'approved' %}<span class="tag tag-green">{{ t('goals.achievement.done') }}</span>
+      {%- elif c.can_achieve and not ready %}
+      <span class="actions"><a class="btn btn-secondary" href="{{ achieve_url }}">{{ t('goals.achievement.button') }}</a></span>
+      {%- endif %}
+    </div>
+    {%- endif %}
+  </details>
+  {%- if ready %}
+  <div class="actions"><a class="btn goal-strong" href="{{ achieve_url }}">{{ t('goals.achievement.button') }}</a></div>
   {%- endif %}
 </section>
