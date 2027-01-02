@@ -115,3 +115,32 @@ def test_achievement_screen_uses_same_cards(login_as, db, fixed_clock):
     r = a.post(f"{base}/{sub}/redo", data={"comment": " ", "body": ""})
     assert r.status_code == 400 and 'role="alert"' in r.text
     assert b.get(path).status_code == 200
+
+
+def test_first_card_drops_creator_and_joins_range_in_one_small_line(login_as, db, fixed_clock):
+    teacher = login_as("가온")
+    login_as("나래")
+    sid = service.create_subject(db, fixed_clock, uid(db, "가온"), "책", "learn", "helper")["id"]
+    members.add_member(db, fixed_clock, sid, uid(db, "나래"), "learner")
+    goals.replace_goal(
+        db, fixed_clock, uid(db, "가온"), sid, goals.validate_goal("책 끝내기", "", "300", "쪽")
+    )
+    task = create_task(
+        db, fixed_clock, uid(db, "가온"), sid, "읽기", "공책에 쓰세요", date(2026, 12, 28), 99, 124
+    )
+    aid = db.execute(
+        "SELECT id FROM task_assignments WHERE task_id = ? AND user_id = ?",
+        (task["id"], uid(db, "나래")),
+    ).rows[0]["id"]
+    submit(db, aid)
+    page = teacher.get(f"/subjects/{sid}/tasks/{task['id']}").text
+    assert "12월 28일(월)까지</span> · 99~124쪽 · 공책에 쓰세요</p>" in page
+    assert page.count("가온이 만듦") == 1
+    assert page.index("가온이 만듦") > page.index("나래")
+
+
+def test_creator_sits_at_bottom_of_people_card_without_reviews(world):
+    _, reviewer, _, sid, tid, _ = world
+    page = reviewer.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert page.count("가온이 만듦") == 1
+    assert page.index('class="made-by"') > page.index("나래")
