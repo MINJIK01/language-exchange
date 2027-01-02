@@ -67,7 +67,7 @@
   {% elif waiting %}
   <form method="post" action="{{ m['action'] }}">
     <details class="fold field"{% if m['open'] or error %} open{% endif %}>
-      <summary><span>{{ t('tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <summary><span>{{ t('tasks.submit.edit_note' if m['edit_note'] else 'tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <p class="field">
         <label>{{ t('tasks.submit.note') }}
           <textarea class="input" name="body" rows="5">{{ m['body'] }}</textarea>
@@ -82,7 +82,7 @@
     <div class="actions"><button class="btn btn-block btn-done" type="submit">{{ check_icon() }}<span>{{ again or t('tasks.submit.done') }}</span></button></div>
   </form>
   <details class="fold field"{% if m['open'] or error %} open{% endif %}>
-    <summary><span>{{ t('tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <summary><span>{{ t('tasks.submit.edit_note' if m['edit_note'] else 'tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
     <p class="field">
       <label>{{ t('tasks.submit.note') }}
         <textarea class="input" name="body" rows="5" form="submit-form">{{ m['body'] }}</textarea>
@@ -184,7 +184,7 @@
 {# the others under the task card of someone who does it: a line "Others 1 / 3", the creator at the bottom #}
 {% macro others_fold() %}
 {% if others_total %}
-{% call fold_line(t('tasks.detail.others', submitted=others_submitted, total=others_total)) %}
+{% call fold_line(t('tasks.detail.others', submitted=others_submitted, total=others_total), rest_open) %}
   {{ rest_lines(cards.rest) }}
   <p class="made-by">{{ t('tasks.detail.made_by', name=with_ga(task['creator_name'])) }}</p>
 {% endcall %}
@@ -194,7 +194,7 @@
 {% macro rest_card() %}
 {% if cards.rest and cards.waiting %}
 {% set undone = cards.rest | rejectattr('status', 'in', ['submitted', 'approved']) | list %}
-{% call fold_line(t('tasks.review.undone', count=undone | length) if undone else t('tasks.review.done', count=cards.rest | length)) %}
+{% call fold_line(t('tasks.review.undone', count=undone | length) if undone else t('tasks.review.done', count=cards.rest | length), rest_open) %}
   {{ rest_lines(cards.rest) }}
   {% if task is defined and not cards.mine %}<p class="made-by">{{ t('tasks.detail.made_by', name=with_ga(task['creator_name'])) }}</p>{% endif %}
 {% endcall %}
