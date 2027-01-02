@@ -1,18 +1,19 @@
 {% extends "base.html" %}
-{% from "_cards.html" import group, card, row, task_row, week_row, card_row with context %}
+{% from "_cards.html" import group, card, peek, row, task_row, week_row, card_row with context %}
 {% block body_class %}card-page{% endblock %}
 {% block content %}
   <h1>{{ t('home.greeting', name=user['name']) }}</h1>
   {% for key, rows in (('subjects.bucket.now', to_do), ('subjects.bucket.to_review', to_review)) %}
   {% if rows %}
   {% call group(t(key), rows | length) %}
-  {% call card() %}{% for r in rows %}{{ task_row(r, true, key == 'subjects.bucket.to_review', true) }}{% endfor %}{% endcall %}
+  {% set missed = rows[4:] | selectattr('tag.css_class', 'equalto', 'tag-red') | list | length %}
+  {% call card() %}{% call(r) peek(rows, missed) %}{{ task_row(r, true, key == 'subjects.bucket.to_review', true) }}{% endcall %}{% endcall %}
   {% endcall %}
   {% endif %}
   {% endfor %}
   {% if to_explain %}
   {% call group(t('cards.group.to_explain'), to_explain_total) %}
-  {% call card() %}{% for c in to_explain %}{{ card_row(c, '/subjects/' ~ c['subject_id'] ~ '/cards/' ~ c['id'], c['asker'] ~ ' · ' ~ c['subject_name'], c['card_reading']) }}{% endfor %}{% endcall %}
+  {% call card() %}{% call(c) peek(to_explain) %}{{ card_row(c, '/subjects/' ~ c['subject_id'] ~ '/cards/' ~ c['id'], c['asker'] ~ ' · ' ~ c['subject_name'], c['card_reading']) }}{% endcall %}{% endcall %}
   {% endcall %}
   {% endif %}
   {% if not to_do and not to_review and not to_explain %}

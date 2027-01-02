@@ -139,8 +139,8 @@
 {% endmacro %}
 
 {# rows folded when there are many: items are passed to caller(item), which draws one row; missed: how many of the folded rows are missed (red count); #}
-{# fewer than 6 rows are all shown; collapsed: a title makes everything a fold line (count included by the caller) instead #}
-{% macro peek(items, missed=0, collapsed=none) %}
+{# fewer than 6 rows are all shown; collapsed: open: start unfolded; a title makes everything a fold line (count included by the caller) instead #}
+{% macro peek(items, missed=0, collapsed=none, open=false) %}
 {%- set shown = 4 -%}
 {%- if collapsed %}
 <details class="fold-line">
@@ -153,7 +153,7 @@
 {%- set hidden = items | length - shown -%}
 <div class="peek">
   {%- for item in items[:shown] %}{{ caller(item) }}{% endfor %}
-  <details class="peek-more">
+  <details class="peek-more"{% if open %} open{% endif %}>
     <summary>
       <span class="peek-row" aria-hidden="true" inert>{{ caller(items[shown]) }}</span>
       <span class="peek-veil">

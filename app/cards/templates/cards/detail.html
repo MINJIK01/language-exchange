@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_cards.html" import card, group, top_row with context %}
+{% from "_cards.html" import peek, card, group, top_row with context %}
 {% block title %}{{ item['front'] }} - {{ t('app.name') }}{% endblock %}
 {% block body_class %}card-page{% endblock %}
 {% block back %}{{ top_row('/subjects/' ~ subject['id'] ~ '?tab=cards', subject['name'], '/subjects/' ~ subject['id'] ~ '/cards/' ~ item['id'] ~ '/edit' if can_edit else none, t('cards.edit.link')) }}{% endblock %}
@@ -61,15 +61,14 @@
   {% if sentences %}
   {% call group(t('cards.sentences.title'), sentence_total) %}
   {% call card('sentence-list') %}
-    {% for s in sentences %}
+    {% call(s) peek(sentences, open=open_sentences) %}
     <div class="sentence">
       {%- set sl = text_lang(s.body) -%}
       <p class="sentence-text"{% if sl %} lang="{{ sl }}"{% endif %}>{{ s.body }}</p>
       <p class="sentence-by">{{ s.name }} · {{ month_day(s.day) }}</p>
     </div>
-    {% endfor %}
+    {% endcall %}
   {% endcall %}
   {% endcall %}
-  {% if sentence_total > sentences | length %}<div class="actions"><a class="btn btn-secondary" href="/subjects/{{ subject['id'] }}/cards/{{ item['id'] }}?sentences=all">{{ t('subjects.board.more') }}</a></div>{% endif %}
   {% endif %}
 {% endblock %}

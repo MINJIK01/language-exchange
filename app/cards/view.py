@@ -59,11 +59,8 @@ def tab_context(db: Database, access: SubjectAccess, page: int) -> dict[str, obj
     }
 
 
-SENTENCES_SHOWN = 3
-
-
 def sentences(
-    db: Database, subject_id: int, card_id: int, tz: str, show_all: bool
+    db: Database, subject_id: int, card_id: int, tz: str
 ) -> tuple[list[dict[str, object]], int]:
     """Confirmed sentences written with a card, newest first, and how many there are."""
     rows = db.execute(
@@ -87,4 +84,4 @@ def sentences(
         }
         for r in rows
     ]
-    return (items if show_all else items[:SENTENCES_SHOWN]), len(items)
+    return items, len(items)
