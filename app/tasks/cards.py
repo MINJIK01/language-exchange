@@ -31,6 +31,7 @@ class Waiting:
     approve_url: str
     redo_url: str
     comment: str = ""
+    late_days: int = 0
 
 
 @dataclass
@@ -92,6 +93,7 @@ def build(
                 urls(sid, "approve"),
                 urls(sid, "redo"),
                 comment if comment_for == sid else "",
+                by_user[user_id].late_days,
             )
         )
     rest = [p for p in people if p.user_id != viewer_id and p.user_id not in waiting_ids]
