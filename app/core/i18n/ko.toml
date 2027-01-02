@@ -645,6 +645,9 @@ asked_by = "{name}님이 설명을 부탁했어요"
 
 homework_link = "숙제로 내기"
 
+[cards.sentences]
+title = "이 카드로 쓴 문장"
+
 [cards.group]
 to_explain = "설명해 줄 것"
 waiting = "설명 기다리는 것"

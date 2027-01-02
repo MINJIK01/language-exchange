@@ -645,6 +645,9 @@ asked_by = "{name} asked for an explanation"
 
 homework_link = "Assign as homework"
 
+[cards.sentences]
+title = "Sentences written with this card"
+
 [cards.group]
 to_explain = "To explain"
 waiting = "Waiting for an explanation"

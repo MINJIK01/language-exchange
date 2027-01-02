@@ -162,6 +162,7 @@ def _card_page(
     values: dict[str, str] | None = None,
     taken: bool = False,
     status: int = 200,
+    all_sentences: bool = False,
 ) -> HTMLResponse:
     tz = str(access.user["timezone"])
     ids = {int(card["created_by"])}  # type: ignore[arg-type]
@@ -172,10 +173,13 @@ def _card_page(
         card,
         int(access.subject["created_by"]),  # type: ignore[arg-type]
     )
+    shown, sentence_total = view.sentences(db, _sid(access), int(card["id"]), tz, all_sentences)  # type: ignore[arg-type]
     context = {
         "nav": "subjects",
         "subject": access.subject,
         "item": card,
+        "sentences": shown,
+        "sentence_total": sentence_total,
         "names": view.user_names(db, ids),
         "created_day": local_date(str(card["created_at"]), tz),
         "filled_day": local_date(str(card["filled_at"]), tz) if card["filled_at"] else "",
@@ -193,9 +197,15 @@ def _card_page(
 
 @router.get("/subjects/{subject_id}/cards/{card_id}")
 def detail(
-    request: Request, card_id: str, access: Readable, db: Db, saved: str | None = None
+    request: Request,
+    card_id: str,
+    access: Readable,
+    db: Db,
+    saved: str | None = None,
+    sentences: str = "",
 ) -> HTMLResponse:
-    return _card_page(request, access, db, _find(db, access, card_id), saved)
+    card = _find(db, access, card_id)
+    return _card_page(request, access, db, card, saved, all_sentences=sentences == "all")
 
 
 @router.post("/subjects/{subject_id}/cards/{card_id}/fill")

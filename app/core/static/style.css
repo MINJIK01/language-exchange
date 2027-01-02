@@ -2013,3 +2013,24 @@ form[data-card-homework] .kind-hint {
 .card-write-input[aria-invalid="true"] {
   border-color: var(--tag-red-fg);
 }
+
+.sentence-list .sentence {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.sentence-list .sentence:first-child {
+  border-top: 0;
+}
+
+.sentence-text {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.sentence-by {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+}
