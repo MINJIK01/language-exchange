@@ -771,7 +771,7 @@ body.card-page h1 {
   font-size: 23px;
 }
 
-.card:has(> .row, > details.fold:not(.field), > form > .row-button):not(:has(> .comment, > .card-title:first-child, > .field)) {
+.card:has(> .row, > .peek, > details.fold:not(.field), > details.fold-line, > form > .row-button):not(:has(> .comment, > .card-title:first-child, > .field)) {
   padding-top: 3px;
   padding-bottom: 3px;
 }
@@ -2165,4 +2165,98 @@ details.quiet > summary::-webkit-details-marker {
   margin: 8px 0 0;
   font-size: 13px;
   color: var(--soft);
+}
+
+.peek {
+  display: flex;
+  flex-direction: column;
+}
+
+.peek-more {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.peek-more > .row {
+  border-top: 1px solid var(--line);
+}
+
+.peek-more > summary {
+  order: 99;
+  list-style: none;
+  cursor: pointer;
+}
+
+.peek-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.peek-row {
+  display: block;
+  height: 44px;
+  clip-path: inset(0 0 0 -14px);
+  border-top: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.peek-veil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 46px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: 5px;
+  background: linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.97) 72%);
+}
+
+.peek-row > .row-stripe.row-stripe::before {
+  top: -1px;
+  bottom: -3px;
+  border-radius: 0 0 0 14px;
+}
+
+.peek-more[open] > .row-stripe.row-stripe:last-child::before {
+  bottom: 0;
+  border-radius: 0;
+}
+
+.peek-veil svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke: var(--soft);
+  stroke-width: 2.2;
+  fill: none;
+}
+
+.peek-missed {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--tag-red-fg);
+}
+
+.peek-up,
+.peek-more[open] .peek-down,
+.peek-more[open] .peek-row,
+.peek-more[open] .peek-missed {
+  display: none;
+}
+
+.peek-more[open] .peek-up {
+  display: block;
+}
+
+.peek-more[open] .peek-veil {
+  position: static;
+  height: 40px;
+  min-height: 44px;
+  align-items: center;
+  padding-bottom: 0;
+  background: none;
 }

@@ -727,3 +727,8 @@ submit = "提交"
 [tasks.card_homework.title]
 sentence = "用{count}张卡片造句"
 meaning = "写出{count}张卡片的意思"
+
+[peek]
+missed = "错过 {count} 个"
+expand = "再显示 {count} 个"
+collapse = "收起"

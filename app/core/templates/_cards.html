@@ -131,3 +131,33 @@
   {% if menu %}{{ more_menu(menu) }}{% endif %}
 </div>
 {% endmacro %}
+
+{# rows folded when there are many: items are passed to caller(item), which draws one row; missed: how many of the folded rows are missed (red count); #}
+{# fewer than 6 rows are all shown; collapsed: a title makes everything a fold line (count included by the caller) instead #}
+{% macro peek(items, missed=0, collapsed=none) %}
+{%- set shown = 4 -%}
+{%- if collapsed %}
+<details class="fold-line">
+  <summary><span>{{ collapsed }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <div class="card">{% for item in items %}{{ caller(item) }}{% endfor %}</div>
+</details>
+{%- elif items | length <= shown + 1 %}
+{% for item in items %}{{ caller(item) }}{% endfor %}
+{%- else %}
+{%- set hidden = items | length - shown -%}
+<div class="peek">
+  {%- for item in items[:shown] %}{{ caller(item) }}{% endfor %}
+  <details class="peek-more">
+    <summary>
+      <span class="peek-row" aria-hidden="true" inert>{{ caller(items[shown]) }}</span>
+      <span class="peek-veil">
+        {%- if missed %}<span class="peek-missed">{{ t('peek.missed', count=missed) }}</span>{% endif %}
+        <svg class="peek-down" viewBox="0 0 24 24" role="img" aria-label="{{ t('peek.expand', count=hidden) }}"><path d="M6 9l6 6 6-6"/></svg>
+        <svg class="peek-up" viewBox="0 0 24 24" role="img" aria-label="{{ t('peek.collapse') }}"><path d="M6 15l6-6 6 6"/></svg>
+      </span>
+    </summary>
+    {%- for item in items[shown:] %}{{ caller(item) }}{% endfor %}
+  </details>
+</div>
+{%- endif %}
+{% endmacro %}
