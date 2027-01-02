@@ -433,6 +433,15 @@ def _detail_page(
             int(a["task_card_id"]): str(a["body"])  # type: ignore[arg-type]
             for a in (history[-1]["answers"] if kind and history else [])  # type: ignore[attr-defined]
         }
+        sent = history[-1] if history else None
+        earlier_note = (
+            sent is not None
+            and own["status"] == "submitted"
+            and not kind
+            and not task["question"]
+            and bool(sent["body"] or sent["link"])
+        )
+        edit = earlier_note and form == ("", "")
         mine = {
             "history": history,
             "card_kind": kind,
@@ -441,8 +450,9 @@ def _detail_page(
             "card_blank": blank,
             "can_submit": own["status"] in submissions.SUBMITTABLE and not access.is_archived,
             "action": f"{_task_path(access, task_id)}/submit",
-            "body": form[0],
-            "link": form[1],
+            "body": str(sent["body"] or "") if edit else form[0],  # type: ignore[index]
+            "link": str(sent["link"] or "") if edit else form[1],  # type: ignore[index]
+            "edit_note": earlier_note,
             "body_key": "tasks.submit.body",
             "button_key": "tasks.submit.button",
             "done": False,

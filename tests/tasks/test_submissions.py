@@ -225,3 +225,19 @@ def test_waiting_with_question_folds_resubmit(world, db):
     _submit(learner, sid, tid, "답")
     page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
     assert '<details class="quiet">' in page and "답 고쳐서 다시 제출하기" in page
+
+
+def test_submitted_note_and_link_are_filled_for_editing(world, db):
+    _, learner, sid, tid = world
+    _submit(learner, sid, tid, "낸 글", "https://example.com/a")
+    page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "고쳐서 다시 제출하기" in page and "글이나 링크도 남기기" not in page
+    assert ">낸 글</textarea>" in page and 'value="https://example.com/a"' in page
+
+
+def test_done_without_note_keeps_add_note_and_empty_fields(world, db):
+    _, learner, sid, tid = world
+    _submit(learner, sid, tid, "", "")
+    page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "글이나 링크도 남기기" in page and "고쳐서 다시 제출하기" not in page
+    assert "></textarea>" in page

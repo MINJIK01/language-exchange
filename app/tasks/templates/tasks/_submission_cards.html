@@ -67,7 +67,7 @@
   {% elif waiting %}
   <form method="post" action="{{ m['action'] }}">
     <details class="fold field"{% if m['open'] or error %} open{% endif %}>
-      <summary><span>{{ t('tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <summary><span>{{ t('tasks.submit.edit_note' if m['edit_note'] else 'tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <p class="field">
         <label>{{ t('tasks.submit.note') }}
           <textarea class="input" name="body" rows="5">{{ m['body'] }}</textarea>
@@ -82,7 +82,7 @@
     <div class="actions"><button class="btn btn-block btn-done" type="submit">{{ check_icon() }}<span>{{ again or t('tasks.submit.done') }}</span></button></div>
   </form>
   <details class="fold field"{% if m['open'] or error %} open{% endif %}>
-    <summary><span>{{ t('tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <summary><span>{{ t('tasks.submit.edit_note' if m['edit_note'] else 'tasks.submit.add_note') }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
     <p class="field">
       <label>{{ t('tasks.submit.note') }}
         <textarea class="input" name="body" rows="5" form="submit-form">{{ m['body'] }}</textarea>
