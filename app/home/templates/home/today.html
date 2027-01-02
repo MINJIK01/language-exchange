@@ -6,7 +6,7 @@
   {% for key, rows in (('subjects.bucket.now', to_do), ('subjects.bucket.to_review', to_review)) %}
   {% if rows %}
   {% call group(t(key), rows | length) %}
-  {% call card() %}{% for r in rows %}{{ task_row(r, true, key == 'subjects.bucket.to_review') }}{% endfor %}{% endcall %}
+  {% call card() %}{% for r in rows %}{{ task_row(r, true, key == 'subjects.bucket.to_review', true) }}{% endfor %}{% endcall %}
   {% endcall %}
   {% endif %}
   {% endfor %}
@@ -32,7 +32,7 @@
   {% if mine and week | length > 1 %}
   <details class="week-more">
     <summary>
-      <span class="group-title"><span>{{ t('home.week.title') }}</span><span class="group-link">{{ t('home.week.all') }}</span></span>
+      <h2 class="group-title"><span>{{ t('home.week.title') }}</span><span class="group-link">{{ t('home.week.all') }}</span></h2>
       {% call card() %}{{ week_row(mine[0]) }}{% endcall %}
     </summary>
     {% call card() %}{% for w in week if not w.is_me %}{{ week_row(w) }}{% endfor %}{% endcall %}

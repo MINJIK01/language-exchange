@@ -53,15 +53,18 @@
 
 {# r: a row of app.tasks.list_routes.to_row; the second line is the subject or 'names · subject'; striped: color band #}
 {# review: the tag is who is waiting ('name' or 'N people') and the second line is the subject only #}
-{% macro task_row(r, striped=false, review=false) %}
+{% macro task_row(r, striped=false, review=false, today=false) %}
 {%- set stripe = stripe_of(r['tag']) | trim if striped else '' -%}
+{%- set repeat = none if today else r['repeat'] -%}
+{%- set comments = 0 if today else r['comments'] -%}
+{%- set nudger = none if today and review else r['nudger'] -%}
 {%- if review and r['people'] -%}
-{{ row(r['href'], r['title'], r['subject'], r['first_name'] if r['people'] == 1 else t('home.people', count=r['people']), stripe=stripe or none, repeat=r['repeat'], comments=r['comments'], nudger=r['nudger']) }}
+{{ row(r['href'], r['title'], r['subject'], r['first_name'] if r['people'] == 1 else t('home.people', count=r['people']), stripe=stripe or none, repeat=repeat, comments=comments, nudger=nudger) }}
 {%- elif r['names'] -%}
 {%- set names = t('subjects.board.and_more', names=r['names'], count=r['more']) if r['more'] else r['names'] -%}
-{{ row(r['href'], r['title'], names ~ ' · ' ~ r['subject'], r['tag'], stripe=stripe or none, repeat=r['repeat'], comments=r['comments'], nudger=r['nudger']) }}
+{{ row(r['href'], r['title'], names ~ ' · ' ~ r['subject'], r['tag'], stripe=stripe or none, repeat=repeat, comments=comments, nudger=nudger) }}
 {%- else -%}
-{{ row(r['href'], r['title'], r['subject'], r['tag'], stripe=stripe or none, repeat=r['repeat'], comments=r['comments'], nudger=r['nudger']) }}
+{{ row(r['href'], r['title'], r['subject'], r['tag'], stripe=stripe or none, repeat=repeat, comments=comments, nudger=nudger) }}
 {%- endif -%}
 {% endmacro %}
 
