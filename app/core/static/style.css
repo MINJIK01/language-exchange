@@ -771,7 +771,7 @@ body.card-page h1 {
   font-size: 23px;
 }
 
-.card:has(> .row, > .peek, > details.fold:not(.field), > details.fold-line, > form > .row-button):not(:has(> .comment, > .card-title:first-child, > .field)) {
+.card:has(> .row, > .peek, > details.fold:not(.field), > details.fold-line, > form > .row-button):not(:has(> .comment, > .card-title:first-child, > .card-head:first-child, > .field)) {
   padding-top: 3px;
   padding-bottom: 3px;
 }
@@ -801,6 +801,7 @@ body.card-page h1 {
 
 .review.review-redo {
   margin-top: 8px;
+  margin-bottom: 8px;
   border-left: 0;
   border-radius: 10px;
   background: var(--tag-yellow-bg);

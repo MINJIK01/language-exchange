@@ -154,3 +154,21 @@ def test_peek_collapsed_is_a_fold_line(app):
     )
     html = app.state.templates.env.from_string(src).render(t=lambda k, **kw: k)
     assert "fold-line" in html and "나중에 2" in html
+
+
+def test_review_row_name_tag_is_blue(app):
+    env = app.state.templates.env
+    source = '{% from "_cards.html" import task_row with context %}{{ task_row(r, review=true) }}'
+    r = {
+        "href": "/t",
+        "title": "받아쓰기",
+        "subject": "일본어",
+        "people": 1,
+        "first_name": "가온",
+        "repeat": None,
+        "comments": 0,
+        "nudger": "",
+        "tag": None,
+    }
+    html = env.from_string(source).render(t=lambda key, **kw: key, r=r)
+    assert '<span class="tag tag-blue">가온</span>' in html

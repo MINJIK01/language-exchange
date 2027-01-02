@@ -232,3 +232,9 @@ def test_input_focus_ring_stays_clear_of_hint():
     for decl in ("field-sizing: content", "min-height: 66px", "max-height: 240px"):
         assert decl in desc
     assert "outline-offset: 0" in rule(".day input:focus-visible + span")
+
+
+def test_redo_card_keeps_full_top_padding_and_yellow_box_is_even():
+    assert "> .card-head:first-child" in CSS
+    body = rule(".review.review-redo")
+    assert "margin-top: 8px" in body and "margin-bottom: 8px" in body

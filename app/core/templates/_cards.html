@@ -20,7 +20,7 @@
 
 {# tag: app.tasks.tags.Tag (colored, with icon) or plain text (gray tag); chevron: row opens another screen; soft: quiet title; stripe: yellow, red, blue or gray color band at the card's left edge #}
 {# repeat: weekday numbers when the task comes from a repeat; comments: how many comments the task has (shown only when above 0) #}
-{% macro row(href, title, sub=none, tag=none, chevron=false, soft=false, stripe=none, repeat=none, comments=0, nudger='') %}
+{% macro row(href, title, sub=none, tag=none, chevron=false, soft=false, stripe=none, repeat=none, comments=0, nudger='', tag_class='tag-gray') %}
 <a class="row{% if stripe %} row-stripe stripe-{{ stripe }}{% endif %}" href="{{ href }}">
   <span class="row-main"><span class="row-title{% if soft %} row-soft{% endif %}">{{ title }}</span>{% if sub and not repeat and not comments and not nudger %}<span class="row-sub">{{ sub }}</span>{% elif repeat or comments or nudger %}<span class="row-sub">
     {%- if sub %}<span class="meta-part">{{ sub }}</span>{% endif %}
@@ -28,7 +28,7 @@
     {%- if comments %}{% if sub or repeat %} · {% endif %}<span class="meta-part">{{ t('tasks.comments.title_count', count=comments) }}</span>{% endif %}
     {%- if nudger %}{% if sub or repeat or comments %} · {% endif %}{{ nudge_mark(nudger) }}{% endif %}
   </span>{% endif %}</span>
-  {%- if tag is string %}<span class="tag tag-gray">{{ tag }}</span>
+  {%- if tag is string %}<span class="tag {{ tag_class }}">{{ tag }}</span>
   {%- elif tag %}{% with tag=tag %}{% include "tasks/_tag.html" %}{% endwith %}{% endif %}
   {%- if chevron %}<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>{% endif %}
 </a>
@@ -59,7 +59,7 @@
 {%- set comments = 0 if today else r['comments'] -%}
 {%- set nudger = none if today and review else r['nudger'] -%}
 {%- if review and r['people'] -%}
-{{ row(r['href'], r['title'], r['subject'], r['first_name'] if r['people'] == 1 else t('home.people', count=r['people']), stripe=stripe or none, repeat=repeat, comments=comments, nudger=nudger) }}
+{{ row(r['href'], r['title'], r['subject'], r['first_name'] if r['people'] == 1 else t('home.people', count=r['people']), stripe=stripe or none, repeat=repeat, comments=comments, nudger=nudger, tag_class='tag-blue') }}
 {%- elif r['names'] -%}
 {%- set names = t('subjects.board.and_more', names=r['names'], count=r['more']) if r['more'] else r['names'] -%}
 {{ row(r['href'], r['title'], names ~ ' · ' ~ r['subject'], r['tag'], stripe=stripe or none, repeat=repeat, comments=comments, nudger=nudger) }}
