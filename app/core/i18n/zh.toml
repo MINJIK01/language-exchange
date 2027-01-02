@@ -645,6 +645,9 @@ asked_by = "{name}请求了解释"
 
 homework_link = "布置为作业"
 
+[cards.sentences]
+title = "用这张卡写的句子"
+
 [cards.group]
 to_explain = "待解释"
 waiting = "等待解释"

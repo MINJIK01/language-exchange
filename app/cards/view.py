@@ -57,3 +57,34 @@ def tab_context(db: Database, access: SubjectAccess, page: int) -> dict[str, obj
         "total": service.card_count(db, subject_id),
         "filled_total": service.filled_count(db, subject_id),
     }
+
+
+SENTENCES_SHOWN = 3
+
+
+def sentences(
+    db: Database, subject_id: int, card_id: int, tz: str, show_all: bool
+) -> tuple[list[dict[str, object]], int]:
+    """Confirmed sentences written with a card, newest first, and how many there are."""
+    rows = db.execute(
+        "SELECT ans.body, u.name, s.created_at FROM task_cards tc"
+        " JOIN tasks t ON t.id = tc.task_id AND t.homework_kind = 'sentence'"
+        " JOIN task_card_answers ans ON ans.task_card_id = tc.id"
+        " JOIN task_submissions s ON s.id = ans.submission_id"
+        " JOIN task_assignments a ON a.id = s.assignment_id"
+        " JOIN users u ON u.id = a.user_id"
+        " WHERE tc.card_id = ? AND t.subject_id = ?"
+        " AND EXISTS (SELECT 1 FROM task_reviews r WHERE r.submission_id = s.id"
+        " AND r.result = 'approved')"
+        " ORDER BY s.created_at DESC, s.id DESC",
+        (card_id, subject_id),
+    ).rows
+    items = [
+        {
+            "body": str(r["body"]),
+            "name": str(r["name"]),
+            "day": local_date(str(r["created_at"]), tz),
+        }
+        for r in rows
+    ]
+    return (items if show_all else items[:SENTENCES_SHOWN]), len(items)
