@@ -23,15 +23,14 @@
       {% if my_tag and task['homework_kind'] and mine and mine['status'] != 'todo' %}{% with tag = my_tag, late_days = my_late_days %}{% include "tasks/_tag.html" %}{% endwith %}{% endif %}
     </div>
     {% if glance %}
-    <p class="task-meta task-glance"><span{% if due_class %} class="{{ due_class }}"{% endif %}>{{ t(due_key, **due_params) }}</span>{% if repeat_days %} · <span class="repeat-mark">{% with days=repeat_days, full=true %}{% include "_repeat_mark.html" %}{% endwith %}</span>{% endif %}{% if task['description'] %} · {{ task['description'] }}{% endif %}</p>
+    <p class="task-meta task-glance"><span{% if due_class %} class="{{ due_class }}"{% endif %}>{{ t(due_key, **due_params) }}</span>{% if repeat_days %} · <span class="repeat-mark">{% with days=repeat_days, full=true %}{% include "_repeat_mark.html" %}{% endwith %}</span>{% endif %}{% if task['range_start'] and task['range_end'] %} · {% filter trim %}{% include "tasks/_range.html" %}{% endfilter %}{% endif %}{% if task['description'] %} · {{ task['description'] }}{% endif %}</p>
     {% else %}
     <p class="task-meta"><span{% if due_class %} class="{{ due_class }}"{% endif %}>{{ t(due_key, **due_params) }}</span>{% if repeat_days %} · <span class="repeat-mark">{% with days=repeat_days, full=true %}{% include "_repeat_mark.html" %}{% endwith %}</span>{% endif %}</p>
     {% endif %}
     {% if merged and mine['nudger'] %}<p class="nudge-line">{{ nudge_mark(mine['nudger']) }}</p>{% endif %}
     {% if merged %}{{ mine_redo(mine) }}{% endif %}
-    {% if not mine %}<p class="task-meta">{{ t('tasks.detail.made_by', name=with_ga(task['creator_name'])) }}</p>{% endif %}
     <div class="task-body">
-    {% if task['range_start'] and task['range_end'] %}<p>{% include "tasks/_range.html" %}</p>{% endif %}
+    {% if task['range_start'] and task['range_end'] and not glance %}<p>{% include "tasks/_range.html" %}</p>{% endif %}
     {% if task['homework_kind'] %}<p class="card-homework-mark"><span>{{ t('tasks.card_homework.tag_sentence' if task['homework_kind'] == 'sentence' else 'tasks.card_homework.tag_meaning', count=card_count) }}</span></p>{% endif %}
     {% if task['question'] and not (merged and mine['can_submit']) %}<p class="question-text">{{ t('tasks.detail.question', question=task['question']) }}</p>{% endif %}
     {% if task['description'] and not glance %}<p class="pre-line">{{ task['description'] }}</p>{% endif %}
