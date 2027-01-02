@@ -513,6 +513,7 @@ def _detail_page(
         "others_total": len(others_people),
         "others_submitted": sum(p.status in ("submitted", "approved") for p in others_people),
         "comments_open": open_comments or bool(comment_error),
+        "rest_open": (saved or "").startswith("nudge"),
         "repeat_days": repeat_days,
         "repeat_edit": repeat_edit,
         "repeat_stop": repeat_stop,
