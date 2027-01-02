@@ -159,7 +159,7 @@ def test_bad_link_keeps_body_and_opens_fold(world, db):
     _, learner, sid, tid = world
     r = _submit(learner, sid, tid, "남길 글", "ftp://x")
     assert r.status_code == 400 and "남길 글" in r.text
-    assert '<details class="fold field" open>' in r.text
+    assert '<details class="quiet" open>' in r.text
     assert _rows(db) == []
 
 
@@ -224,4 +224,4 @@ def test_waiting_with_question_folds_resubmit(world, db):
     _ask(db, tid, "무엇을 했나요?")
     _submit(learner, sid, tid, "답")
     page = learner.get(f"/subjects/{sid}/tasks/{tid}").text
-    assert '<details class="fold field">' in page and "답 고쳐서 다시 제출하기" in page
+    assert '<details class="quiet">' in page and "답 고쳐서 다시 제출하기" in page

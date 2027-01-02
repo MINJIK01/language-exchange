@@ -1,40 +1,8 @@
 {# The cards for submitting and confirming, shared by the task screen and the achievement screen.
    cards: app.tasks.cards.Cards; next_url: optional hidden field of the review forms;
    approve_key: message key of the confirm button. #}
-{% from "_cards.html" import card, fold, nudge_mark with context %}
-
-{% macro entry(s, note=true, review=false) %}
-<article class="submission">
-  {% with s = s, review = review, hide_meaning = cards.hide_meaning %}{% include "tasks/_submission_text.html" %}{% endwith %}
-  <small class="submitted-on">{{ month_day(s['submitted_on']) }}</small>
-  {% if note %}{% with s = s %}{% include "tasks/_review_note.html" %}{% endwith %}{% endif %}
-</article>
-{% endmacro %}
-
-{% macro earlier(items) %}
-{% if items %}
-{% call fold(t('tasks.submit.earlier', count=items | length)) %}
-{% for s in items %}{{ entry(s) }}{% endfor %}
-{% endcall %}
-{% endif %}
-{% endmacro %}
-
-{% macro check_icon() %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>{% endmacro %}
-
-{% macro question_box(m) %}
-<div class="question-box">
-  <p class="question-label">{{ t('tasks.submit.question_of', name=m['asker']) }}</p>
-  <p class="question-body question-text">{{ m['question'] }}</p>
-</div>
-{% endmacro %}
-
-{% macro link_field(m, form_id=none) %}
-<p class="field">
-  <label>{{ t('tasks.submit.link') }}
-    <input class="input" type="url" name="link" value="{{ m['link'] }}" autocomplete="off"{% if form_id %} form="{{ form_id }}"{% endif %}>
-  </label>
-</p>
-{% endmacro %}
+{% from "_cards.html" import card, fold, fold_line, nudge_mark with context %}
+{% from "tasks/_submission_parts.html" import entry, earlier, check_icon, question_box, link_field with context %}
 
 {% macro card_fields(m) %}
 {% for line in m['card_lines'] %}
@@ -213,6 +181,16 @@
 {% endfor %}
 {% endmacro %}
 
+{# the others under the task card of someone who does it: a line "Others 1 / 3", the creator at the bottom #}
+{% macro others_fold() %}
+{% if others_total %}
+{% call fold_line(t('tasks.detail.others', submitted=others_submitted, total=others_total)) %}
+  {{ rest_lines(cards.rest) }}
+  <p class="made-by">{{ t('tasks.detail.made_by', name=with_ga(task['creator_name'])) }}</p>
+{% endcall %}
+{% endif %}
+{% endmacro %}
+
 {% macro rest_card() %}
 {% if cards.rest %}
 {% set title = t('tasks.list.count', total=cards.total, submitted=cards.submitted) %}
@@ -227,7 +205,7 @@
 {% endif %}
 {% endmacro %}
 
-{% if cards.mine_first and cards.mine %}{{ mine_card(cards.mine) }}{% endif %}
+{% if cards.mine_first and cards.mine and not merged %}{{ mine_card(cards.mine) }}{% endif %}
 {% for w in cards.waiting %}{{ review_card(w) }}{% endfor %}
-{% if not cards.mine_first and cards.mine %}{{ mine_card(cards.mine) }}{% endif %}
-{{ rest_card() }}
+{% if not cards.mine_first and cards.mine and not merged %}{{ mine_card(cards.mine) }}{% endif %}
+{% if merged %}{{ others_fold() }}{% else %}{{ rest_card() }}{% endif %}

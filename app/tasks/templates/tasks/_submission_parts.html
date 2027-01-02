@@ -1,0 +1,106 @@
+{# Pieces of the submitting card shared by the merged task card and the cards below it. #}
+{% from "_cards.html" import fold with context %}
+
+{% macro entry(s, note=true, review=false) %}
+<article class="submission">
+  {% with s = s, review = review, hide_meaning = cards.hide_meaning %}{% include "tasks/_submission_text.html" %}{% endwith %}
+  <small class="submitted-on">{{ month_day(s['submitted_on']) }}</small>
+  {% if note %}{% with s = s %}{% include "tasks/_review_note.html" %}{% endwith %}{% endif %}
+</article>
+{% endmacro %}
+
+{% macro earlier(items) %}
+{% if items %}
+{% call fold(t('tasks.submit.earlier', count=items | length)) %}
+{% for s in items %}{{ entry(s) }}{% endfor %}
+{% endcall %}
+{% endif %}
+{% endmacro %}
+
+{% macro check_icon() %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>{% endmacro %}
+
+{% macro question_box(m) %}
+<div class="question-box">
+  <p class="question-label">{{ t('tasks.submit.question_of', name=m['asker']) }}</p>
+  <p class="question-body question-text">{{ m['question'] }}</p>
+</div>
+{% endmacro %}
+
+{% macro link_field(m, form_id=none) %}
+<p class="field">
+  <label>{{ t('tasks.submit.link') }}
+    <input class="input" type="url" name="link" value="{{ m['link'] }}" autocomplete="off"{% if form_id %} form="{{ form_id }}"{% endif %}>
+  </label>
+</p>
+{% endmacro %}
+
+
+{# the teacher's words on a redo, in the yellow box under the title #}
+{% macro mine_redo(m) %}
+{% if m['status'] == 'redo' and m['history'] %}{% with s = m['history'][-1] %}{% include "tasks/_review_note.html" %}{% endwith %}{% endif %}
+{% endmacro %}
+
+{% macro quiet_open(label, open=false) %}
+<details class="quiet"{% if open %} open{% endif %}>
+  <summary>{{ label }}</summary>
+  {{ caller() }}
+</details>
+{% endmacro %}
+
+{# what comes after the description on the merged task card: the button, the writing and the way to change it #}
+{% macro mine_action(m) %}
+{% set waiting = m['status'] == 'submitted' %}
+{% set again = t('tasks.submit.resubmit') if m['history'] else none %}
+{% if m['status'] == 'redo' and m['history'] %}
+{{ earlier(m['history'] | reverse | list) }}
+{% elif m['history'] %}
+<div class="task-sent">
+  {% with tag = m['tag'], late_days = my_late_days %}{% include "tasks/_tag.html" %}{% endwith %}
+  {{ entry(m['history'][-1]) }}
+</div>
+{{ earlier(m['history'][:-1] | reverse | list) }}
+{% endif %}
+{% if m['can_submit'] and m['question'] %}
+{{ question_box(m) }}
+{% if waiting %}
+<form method="post" action="{{ m['action'] }}">
+  {% call quiet_open(t('tasks.submit.change_answer'), m['open'] or error) %}
+  <p class="field"><label>{{ t('tasks.submit.answer') }}
+    <textarea class="input" name="body" rows="6" required>{{ m['body'] }}</textarea>
+  </label></p>
+  {{ link_field(m) }}
+  <div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') }}</button></div>
+  {% endcall %}
+</form>
+{% else %}
+<form method="post" action="{{ m['action'] }}">
+  <p class="field"><label>{{ t('tasks.submit.answer') }}
+    <textarea class="input" name="body" rows="6" required>{{ m['body'] }}</textarea>
+  </label></p>
+  {{ link_field(m) }}
+  <div class="actions"><button class="btn btn-block" type="submit">{{ again or t('tasks.submit.button') }}</button></div>
+</form>
+{% endif %}
+{% elif m['can_submit'] and waiting %}
+<form method="post" action="{{ m['action'] }}">
+  {% call quiet_open(t('tasks.submit.add_note'), m['open'] or error) %}
+  <p class="field"><label>{{ t('tasks.submit.note') }}
+    <textarea class="input" name="body" rows="5">{{ m['body'] }}</textarea>
+  </label></p>
+  {{ link_field(m) }}
+  <div class="actions"><button class="btn btn-block" type="submit">{{ t('tasks.submit.resubmit') }}</button></div>
+  {% endcall %}
+</form>
+{% elif m['can_submit'] %}
+<form id="submit-form" class="task-action" method="post" action="{{ m['action'] }}">
+  <div class="actions"><button class="btn btn-block btn-done" type="submit">{{ check_icon() }}<span>{{ again or t('tasks.submit.done') }}</span></button></div>
+</form>
+{% call quiet_open(t('tasks.submit.add_note'), m['open'] or error) %}
+<p class="field"><label>{{ t('tasks.submit.note') }}
+  <textarea class="input" name="body" rows="5" form="submit-form">{{ m['body'] }}</textarea>
+</label></p>
+{{ link_field(m, 'submit-form') }}
+<div class="actions"><button class="btn btn-secondary btn-block" type="submit" form="submit-form">{{ t('tasks.submit.button') }}</button></div>
+{% endcall %}
+{% endif %}
+{% endmacro %}

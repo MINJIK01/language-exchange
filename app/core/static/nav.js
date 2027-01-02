@@ -187,16 +187,19 @@
   }
 
   // ⋯ 메뉴는 바깥을 누르거나 Esc를 누르면 닫힌다.
-  function closeMenus(except) {
+  function closeMenus(except, refocus) {
     if (!document.querySelectorAll) return;
     document.querySelectorAll("details.more[open]").forEach(function (d) {
-      if (!except || !d.contains(except)) d.removeAttribute("open");
+      if (except && d.contains(except)) return;
+      d.removeAttribute("open");
+      var summary = refocus && d.querySelector("summary");
+      if (summary && summary.focus) summary.focus();
     });
   }
 
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
-    closeMenus(null);
+    closeMenus(null, true);
   });
 
   // 예전 알림의 #comments만 있는 주소는 댓글 접는 줄을 펼친다.

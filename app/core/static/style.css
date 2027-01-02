@@ -2072,6 +2072,7 @@ form[data-card-homework] .kind-hint {
   right: 0;
   top: 46px;
   z-index: 10;
+  width: max-content;
   min-width: 168px;
   max-width: calc(100vw - 24px);
   padding: 6px 0;
@@ -2129,4 +2130,59 @@ details.fold-line[open] > summary svg {
 
 details.fold-line + details.fold-line {
   border-top: 1px solid var(--line);
+}
+
+/* 할 일 화면: 합친 카드 */
+.task-meta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.task-meta .due-today {
+  font-weight: 700;
+  color: var(--tag-yellow-fg);
+}
+
+.task-meta .due-missed {
+  font-weight: 700;
+  color: var(--tag-red-fg);
+}
+
+.task-body {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+.task-body > p {
+  margin: 0 0 8px;
+}
+
+.task-action {
+  margin-top: 20px;
+}
+
+.task-sent {
+  margin-top: 14px;
+}
+
+details.quiet > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 14px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--soft);
+}
+
+details.quiet > summary::-webkit-details-marker {
+  display: none;
+}
+
+.made-by {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--soft);
 }

@@ -351,7 +351,9 @@ nudge_done = "Already submitted."
 
 [tasks.detail]
 question = "Question: {question}"
-meta = "Due {date} · created by {name}"
+made_by = "Created by {name}"
+edit_one = "Edit only this one task"
+others = "Others {submitted} / {total}"
 range = "Range"
 due = "Due date"
 created_by = "Created by"
