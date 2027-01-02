@@ -238,3 +238,14 @@ def test_redo_card_keeps_full_top_padding_and_yellow_box_is_even():
     assert "> .card-head:first-child" in CSS
     body = rule(".review.review-redo")
     assert "margin-top: 8px" in body and "margin-bottom: 8px" in body
+
+
+def test_redo_box_gaps_and_inner_paragraph_margin_are_even():
+    box = rule(".review.review-redo")
+    top = int(re.search(r"margin-top: (\d+)px", box).group(1))
+    bottom = int(re.search(r"margin-bottom: (\d+)px", box).group(1))
+    after = int(
+        re.search(r"margin-top: (\d+)px", rule(".review.review-redo + .task-body")).group(1)
+    )
+    assert top == bottom == after == 8
+    assert "margin-bottom: 0" in rule(".review.review-redo > p:last-child")

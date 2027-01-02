@@ -808,6 +808,14 @@ body.card-page h1 {
   color: var(--tag-yellow-fg);
 }
 
+.review.review-redo > p:last-child {
+  margin-bottom: 0;
+}
+
+.review.review-redo + .task-body {
+  margin-top: 8px;
+}
+
 details.line > summary {
   list-style: none;
   cursor: pointer;
