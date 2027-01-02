@@ -106,7 +106,10 @@
     if (form.hasAttribute("data-nav-skip") || form.querySelector("input[type=password]")) return;
     if ((form.method || "").toLowerCase() !== "post" || form.target) return;
     if (form.enctype === "multipart/form-data" || !window.URLSearchParams || !window.FormData) return;
-    var action = abs(form.getAttribute("action") || location.href);
+    var by = e.submitter;
+    // 누른 버튼을 알 수 없는데 formaction 버튼이 있으면 주소를 알 수 없으니 브라우저가 보내게 둔다.
+    if (!by && form.querySelector("[formaction]")) return;
+    var action = abs((by && by.getAttribute("formaction")) || form.getAttribute("action") || location.href);
     if (!action || action.origin !== location.origin) return;
     if (form.dataset.navBusy) {
       e.preventDefault();
