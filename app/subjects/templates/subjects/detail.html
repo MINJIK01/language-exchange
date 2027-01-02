@@ -62,7 +62,7 @@
   {% if board.groups and not access.is_archived %}{{ fab(new_href, t('tasks.new.title')) }}{% endif %}
   {% for name, rows in board.groups %}
   {% if name == 'later' %}
-  {% call card() %}{% call(info) peek(rows, collapsed=bucket_titles[name] ~ ' ' ~ rows | length) %}{{ task_row(info, true) }}{% endcall %}{% endcall %}
+  {% call(info) peek(rows, collapsed=bucket_titles[name] ~ ' ' ~ rows | length) %}{{ task_row(info, true) }}{% endcall %}
   {% else %}
   {% set ns = namespace(missed=0) %}
   {% for info in rows[4:] if rows | length > 5 and stripe_of(row_tag(info)) | trim == 'red' %}{% set ns.missed = ns.missed + 1 %}{% endfor %}

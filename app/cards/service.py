@@ -325,9 +325,6 @@ def list_cards(db: Database, subject_id: int, user_id: int, page: int = 1) -> Ca
     return CardLists(to_explain, waiting, filled[:PAGE_SIZE], len(filled) > PAGE_SIZE)
 
 
-TODAY_SHOWN = 50
-
-
 @dataclass(frozen=True)
 class TodayCards:
     shown: list[Card]
@@ -338,7 +335,7 @@ def cards_to_explain_today(db: Database, user_id: int) -> TodayCards:
     """Empty backs others asked for in the user's active card subjects, oldest first, one query.
 
     A teacher or supervisor sees them; so does everyone else when the subject is 'together'
-    or has no teacher or supervisor. Reads up to TODAY_SHOWN cards plus the total.
+    or has no teacher or supervisor. Reads all of them in one query.
     """
     rows = db.execute(
         "SELECT c.id, c.subject_id, c.front, c.reading, s.card_reading, s.name AS subject_name,"
@@ -352,8 +349,8 @@ def cards_to_explain_today(db: Database, user_id: int) -> TodayCards:
         " AND (s.kind = 'together' OR m.role = 'helper'"
         " OR NOT EXISTS (SELECT 1 FROM subject_members h WHERE h.subject_id = s.id"
         " AND h.role = 'helper' AND h.left_at IS NULL))"
-        " ORDER BY c.id LIMIT ?",
-        (user_id, user_id, TODAY_SHOWN),
+        " ORDER BY c.id",
+        (user_id, user_id),
     ).rows
     if not rows:
         return TodayCards([], 0)
