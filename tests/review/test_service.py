@@ -53,7 +53,7 @@ def test_ten_new_cards_across_subjects(db, fixed_clock, world):
     assert [c["id"] for c in queue[:8]] == first
     counts = review.today_counts(db, fixed_clock, a)
     assert counts.total == 10 and counts.by_subject == {sid: 8, s2: 2}
-    assert len(review.today_queue(db, fixed_clock, a, s2)) == 7
+    assert len(review.today_queue(db, fixed_clock, a, s2)) == counts.by_subject[s2] == 2
 
 
 def test_seen_new_cards_reduce_then_reset_next_day(db, fixed_clock, world):
@@ -183,3 +183,12 @@ def test_count_queries_do_not_grow(db, fixed_clock, world):
     calls.clear()
     review.today_counts(Spy(), fixed_clock, a)
     assert len(calls) == base
+
+
+def test_not_yet_due_card_is_not_advanced(db, fixed_clock, world):
+    sid, a, _ = world
+    (cid,) = add(db, fixed_clock, sid, a, 1)
+    assert review.save_answer(db, fixed_clock, a, cid, True, None, None)
+    row = progress(db, a, cid)
+    assert not review.save_answer(db, fixed_clock, a, cid, True, row["stage"], row["due_date"])
+    assert progress(db, a, cid)["stage"] == row["stage"]

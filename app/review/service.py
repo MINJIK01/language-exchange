@@ -34,7 +34,7 @@ WITH eligible AS (
     JOIN subject_members m ON m.subject_id = s.id AND m.user_id = ?1
         AND m.role = 'learner' AND m.left_at IS NULL
     LEFT JOIN card_progress p ON p.card_id = c.id AND p.user_id = ?1
-    WHERE c.back <> '' AND (?3 IS NULL OR c.subject_id = ?3)
+    WHERE c.back <> ''
         AND (p.id IS NULL OR p.due_date <= ?2)
 ), ranked AS (
     SELECT *, ROW_NUMBER() OVER (
@@ -43,9 +43,9 @@ WITH eligible AS (
     FROM eligible
 )
 SELECT * FROM ranked
-WHERE stage IS NOT NULL
-    OR rn <= MAX(0, ?4 - COALESCE(
-        (SELECT SUM(new_count) FROM review_days WHERE user_id = ?1 AND review_date = ?2), 0))
+WHERE (?3 IS NULL OR subject_id = ?3)
+    AND (stage IS NOT NULL OR rn <= MAX(0, ?4 - COALESCE(
+        (SELECT SUM(new_count) FROM review_days WHERE user_id = ?1 AND review_date = ?2), 0)))
 """
 
 
@@ -125,13 +125,13 @@ def save_answer(
     else:
         unchanged = (
             "EXISTS (SELECT 1 FROM card_progress WHERE user_id = ? AND card_id = ?"
-            " AND stage = ? AND due_date = ?)"
+            " AND stage = ? AND due_date = ? AND due_date <= ?)"
         )
-        unchanged_params = (user_id, card_id, stage, due_date)
+        unchanged_params = (user_id, card_id, stage, due_date, today_s)
         write = (
             "UPDATE card_progress SET stage = ?, due_date = ?, last_reviewed_on = ?"
-            " WHERE user_id = ? AND card_id = ? AND stage = ? AND due_date = ?",
-            (new_stage, due_s, today_s, user_id, card_id, stage, due_date),
+            " WHERE user_id = ? AND card_id = ? AND stage = ? AND due_date = ? AND due_date <= ?",
+            (new_stage, due_s, today_s, user_id, card_id, stage, due_date, today_s),
         )
     # The day's counts go first so they see the progress as the form saw it.
     count = (
