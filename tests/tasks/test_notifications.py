@@ -144,7 +144,9 @@ def test_comment_notifies_with_anchor(world, sender, db, fixed_clock):
         f"/subjects/{sid}/tasks/{tid}/comments", data={"body": "질문"}, follow_redirects=False
     )
     assert r.status_code == 303
-    assert [p["url"] for p in sender.to("가온")] == [f"/subjects/{sid}/tasks/{tid}#comments"]
+    assert [p["url"] for p in sender.to("가온")] == [
+        f"/subjects/{sid}/tasks/{tid}?open=comments#comments"
+    ]
     assert sender.to("나래") == []
 
 

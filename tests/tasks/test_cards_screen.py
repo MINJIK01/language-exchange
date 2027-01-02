@@ -26,9 +26,9 @@ def world(login_as, db, fixed_clock):
 def test_first_card_has_tag_meta_and_edit_link_for_creator(world):
     writer, reviewer, _, sid, tid, _ = world
     page = reviewer.get(f"/subjects/{sid}/tasks/{tid}").text
-    assert "12월 29일(화)까지 · 가온이 만듦" in page
-    assert f'class="manage-link" href="/subjects/{sid}/tasks/{tid}/edit"' in page
-    assert "manage-link" not in writer.get(f"/subjects/{sid}/tasks/{tid}").text
+    assert "12월 29일(화)까지" in page and "가온이 만듦" in page
+    assert f'<a href="/subjects/{sid}/tasks/{tid}/edit">고치기</a>' in page
+    assert 'aria-label="더보기"' not in writer.get(f"/subjects/{sid}/tasks/{tid}").text
     assert "/delete" not in page
 
 
@@ -78,14 +78,14 @@ def test_card_order_follows_whether_my_card_needs_me(login_as, db, fixed_clock, 
     ).rows[0]["id"]
     submit(db, other_aid, "마루의 글")
     page = other.get(f"/subjects/{sid}/tasks/{tid}").text
-    assert page.index("formaction") < page.index("내가 제출한 글")
+    assert page.index("확인 기다림") < page.index("formaction")
 
 
 def test_submitter_sees_others_folded_with_count(world, db):
     writer, _, _, sid, tid, aid = world
     submit(db, aid)
     page = writer.get(f"/subjects/{sid}/tasks/{tid}").text
-    assert "내가 제출한 글" in page and "formaction" not in page
+    assert "확인 기다림" in page and "formaction" not in page
 
 
 def test_outsider_and_foreign_submission_are_404(world, db):

@@ -1,5 +1,5 @@
 {# The comments at the bottom of the task screen. #}
-{% from "_cards.html" import group, card, fold with context %}
+{% from "_cards.html" import fold, fold_line with context %}
 {% macro comment(c) %}
 <article class="comment">
   <div class="comment-head">
@@ -18,9 +18,7 @@
   <p class="comment-body">{{ c['body'] }}</p>
 </article>
 {% endmacro %}
-<div id="comments">
-{% call group(t('tasks.comments.title_count', count=comments_total) if comments_total else t('tasks.comments.title'), none) %}
-{% call card() %}
+{% call fold_line(t('tasks.comments.title_count', count=comments_total) if comments_total else t('tasks.comments.title'), comments_open, 'comments') %}
   {% if comments_folded %}
   {% call fold(t('tasks.comments.earlier', count=comments_folded | length)) %}
   {% for c in comments_folded %}{{ comment(c) }}{% endfor %}
@@ -37,5 +35,3 @@
   </form>
   {% endif %}
 {% endcall %}
-{% endcall %}
-</div>

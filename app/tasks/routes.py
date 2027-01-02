@@ -35,7 +35,7 @@ from app.tasks import (
 )
 from app.tasks.nudges import nudged_by
 from app.tasks.service import VISIBLE_ASSIGNMENT
-from app.tasks.tags import compute_tag, late_days
+from app.tasks.tags import compute_tag, due_phrase, late_days
 
 router = APIRouter()
 
@@ -341,6 +341,15 @@ def _saved_notice(
     return (key, {"name": person.name}) if person else (None, {})
 
 
+def _due_class(status: str | None, due: date, today: date) -> str:
+    """The class of the due text: yellow on the day, red once missed, and only while to do."""
+    if status != "todo":
+        return ""
+    if due < today:
+        return "due-missed"
+    return "due-today" if due == today else ""
+
+
 def _detail_page(
     request: Request,
     access: SubjectAccess,
@@ -355,6 +364,7 @@ def _detail_page(
     form: tuple[str, str] = ("", ""),
     new_comment: str = "",
     comment_error: str | None = None,
+    open_comments: bool = False,
     status: int = 200,
     card_form: dict[int, str] | None = None,
     blank: frozenset[int] = frozenset(),
@@ -438,6 +448,7 @@ def _detail_page(
             "done": False,
             "simple": True,
             "status": own["status"],
+            "tag": me.tag,
             "question": task["question"],
             "asker": task["asker_name"] or task["creator_name"],
             "open": bool(form[0] or form[1]),
@@ -483,7 +494,15 @@ def _detail_page(
                     pass
     all_comments = comments.list_comments(db, task_id, str(access.user["timezone"]))
     shown_comments = all_comments[-comments.SHOWN :]
+    due_key, due_params = due_phrase(due, today)
+    others_people = [p for p in people if p.user_id != viewer_id]
     context = {
+        "due_key": due_key,
+        "due_params": due_params,
+        "due_class": _due_class(me.status if me else None, due, today),
+        "others_total": len(others_people),
+        "others_submitted": sum(p.status in ("submitted", "approved") for p in others_people),
+        "comments_open": open_comments or bool(comment_error),
         "repeat_days": repeat_days,
         "repeat_edit": repeat_edit,
         "repeat_stop": repeat_stop,
@@ -539,11 +558,14 @@ def detail(
     clock: Clk,
     saved: str | None = None,
     next: str | None = None,
+    open: str | None = None,
 ) -> HTMLResponse:
     parsed = parse_subject_id(task_id)
     if parsed is None:
         raise HTTPException(404)
-    return _detail_page(request, access, db, clock, parsed, saved, next_url=next)
+    return _detail_page(
+        request, access, db, clock, parsed, saved, next_url=next, open_comments=open == "comments"
+    )
 
 
 def _review(
@@ -740,7 +762,7 @@ def nudge(
 
 
 def _comments_url(access: SubjectAccess, task_id: int) -> str:
-    return f"{_task_path(access, task_id)}#comments"
+    return f"{_task_path(access, task_id)}?open=comments#comments"
 
 
 @router.post("/subjects/{subject_id}/tasks/{task_id}/comments")

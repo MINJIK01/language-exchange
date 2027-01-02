@@ -351,7 +351,9 @@ nudge_done = "이미 제출했어요."
 
 [tasks.detail]
 question = "질문: {question}"
-meta = "{date}까지 · {name} 만듦"
+made_by = "{name} 만듦"
+edit_one = "이 할 일만 고치기"
+others = "다른 사람 {submitted} / {total}"
 range = "범위"
 due = "마감일"
 created_by = "만든 사람"

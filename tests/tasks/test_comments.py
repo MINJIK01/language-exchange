@@ -42,7 +42,7 @@ def test_comments_listed_oldest_first_with_count(world):
     assert "댓글 0" not in _page(owner, sid, tid).text
     r = _post(owner, sid, tid, "첫 글")
     assert r.status_code == 303
-    assert r.headers["location"] == f"/subjects/{sid}/tasks/{tid}#comments"
+    assert r.headers["location"] == f"/subjects/{sid}/tasks/{tid}?open=comments#comments"
     _post(learner, sid, tid, "둘째 글")
     html = _page(owner, sid, tid).text
     assert "댓글 2" in html
@@ -87,7 +87,7 @@ def test_delete_own_twice_and_others_404(world, db):
     assert learner.post(url % mine).status_code == 404
     first = learner.post(url % theirs, follow_redirects=False)
     assert first.status_code == 303
-    assert first.headers["location"].endswith(f"/tasks/{tid}#comments")
+    assert first.headers["location"].endswith(f"/tasks/{tid}?open=comments#comments")
     again = learner.post(url % theirs, follow_redirects=False)
     assert again.status_code == 303
     assert _count(db) == 1

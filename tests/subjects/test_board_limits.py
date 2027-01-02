@@ -132,6 +132,5 @@ def test_question_and_repeat_links_share_footer(login_as, db, fixed_clock):
     html = c.get(f"/subjects/{sid}/tasks/{rep}").text
     assert f"/tasks/{rep}/question" in html
     assert "card-links" not in html
-    assert html.index(f"/tasks/{rep}/question") < html.index(f"/repeats/{rid}/edit")
-    assert 'class="card-foot card-foot-links card-foot-next"' in html
-    assert 'class="link-danger"' in html
+    assert html.index(f"/repeats/{rid}/edit") < html.index(f"/tasks/{rep}/question")
+    assert 'class="danger"' in html

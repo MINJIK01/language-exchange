@@ -351,7 +351,9 @@ nudge_done = "已经提交了。"
 
 [tasks.detail]
 question = "问题：{question}"
-meta = "{date}截止 · {name}创建"
+made_by = "{name}创建"
+edit_one = "只修改这个任务"
+others = "其他人 {submitted} / {total}"
 range = "范围"
 due = "截止日期"
 created_by = "创建者"

@@ -123,9 +123,11 @@
 </details>
 {% endmacro %}
 
-{% macro top_row(back_url, back_label, manage_url=none, manage_label=none) %}
+{# menu: items of more_menu, shown as the ⋯ at the right end instead of the text link #}
+{% macro top_row(back_url, back_label, manage_url=none, manage_label=none, menu=none) %}
 <div class="top-row">
   {% with back_url=back_url, back_label=back_label %}{% include "_back.html" %}{% endwith %}
   {% if manage_url %}<a class="manage-link" href="{{ manage_url }}">{{ manage_label }}</a>{% endif %}
+  {% if menu %}{{ more_menu(menu) }}{% endif %}
 </div>
 {% endmacro %}

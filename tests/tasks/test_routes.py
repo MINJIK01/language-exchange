@@ -37,7 +37,7 @@ def test_any_member_creates_and_sees_task(world, db):
         assert r.status_code == 303
         page = client.get(r.headers["location"])
         assert page.status_code == 200
-        assert "숙제" in page.text and "나래" in page.text
+        assert "숙제" in page.text
     assert db.execute("SELECT COUNT(*) AS n FROM tasks").rows[0]["n"] == 2
 
 

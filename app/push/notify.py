@@ -218,7 +218,7 @@ def payload_for(
     else:
         url = f"/subjects/{task['subject_id']}/tasks/{task['id']}"
         if kind == "comment":
-            url += "#comments"
+            url += "?open=comments#comments"
     return json.dumps({"kind": kind, "title": title, "body": body, "url": url}, ensure_ascii=False)
 
 
