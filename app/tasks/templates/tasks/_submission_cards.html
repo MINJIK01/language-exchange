@@ -115,14 +115,14 @@
 {% call card() %}
   <div class="card-head">
     <h2 class="card-title">{{ w.name }}</h2>
-    {% with tag = w.tag %}{% include "tasks/_tag.html" %}{% endwith %}
+    {% if w.late_days > 0 %}<small class="late-note">{{ t('tasks.review.late', days=w.late_days) }}</small>{% endif %}
   </div>
-  {{ entry(w.s, false, true) }}
+  {{ entry(w.s, false, true, false) }}
   <form method="post" action="{{ w.approve_url }}">
     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
     <p class="field">
-      <label>{{ t('tasks.review.note' if cards.can_redo else 'tasks.review.note_optional') }}
-        <textarea class="input" name="comment" maxlength="500" rows="2">{{ w.comment }}</textarea>
+      <label>
+        <textarea class="input comment-line" name="comment" maxlength="500" rows="1" placeholder="{{ t('tasks.review.note' if cards.can_redo else 'tasks.review.note_optional') }}" aria-label="{{ t('tasks.review.note' if cards.can_redo else 'tasks.review.note_optional') }}">{{ w.comment }}</textarea>
       </label>
     </p>
     <div class="actions review-actions">
@@ -192,10 +192,15 @@
 {% endmacro %}
 
 {% macro rest_card() %}
-{% if cards.rest %}
+{% if cards.rest and cards.waiting %}
+{% set undone = cards.rest | rejectattr('status', 'in', ['submitted', 'approved']) | list %}
+{% call fold_line(t('tasks.review.undone', count=undone | length) if undone else t('tasks.review.done', count=cards.rest | length)) %}
+  {{ rest_lines(cards.rest) }}
+{% endcall %}
+{% elif cards.rest %}
 {% set title = t('tasks.list.count', total=cards.total, submitted=cards.submitted) %}
 {% call card() %}
-  {% if cards.waiting or cards.rest | selectattr('nudgeable') | list %}
+  {% if cards.rest | selectattr('nudgeable') | list %}
   <h2 class="card-title">{{ title }}</h2>
   {{ rest_lines(cards.rest) }}
   {% else %}

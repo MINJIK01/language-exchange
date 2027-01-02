@@ -424,6 +424,9 @@ earlier = "更早的留言 {count}条"
 error = "留言请写 1 到 500 个字。可能含有不能使用的字符。"
 
 [tasks.review]
+late = "晚了{days}天"
+undone = "还没做的人 {count}位"
+done = "已确认的人 {count}位"
 note = "留言（要求重做时必须填写）"
 note_optional = "留言（选填）"
 invite = "还没有其他参与者可以确认。邀请一下吧。"

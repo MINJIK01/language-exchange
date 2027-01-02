@@ -424,6 +424,9 @@ earlier = "Earlier comments: {count}"
 error = "Write a comment of 1 to 500 characters. It may contain characters that are not allowed."
 
 [tasks.review]
+late = "{days} d late"
+undone = "Not done yet: {count}"
+done = "Confirmed: {count}"
 note = "A word (required when asking to redo)"
 note_optional = "A word (optional)"
 invite = "There is no one else to review yet. Try inviting someone."
