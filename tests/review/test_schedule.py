@@ -51,3 +51,7 @@ def test_after_days_off_counts_from_today():
     # due 2026-10-01 but reviewed on 2026-11-02: the schedule starts from today
     assert next_review(2, True, TODAY) == (3, date(2026, 11, 16))
     assert next_review(2, False, TODAY) == (0, date(2026, 11, 3))
+
+
+def test_negative_stage_is_clamped_to_first_stage():
+    assert next_stage(-3, True) == 0

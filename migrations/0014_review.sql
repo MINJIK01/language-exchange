@@ -18,5 +18,6 @@ CREATE TABLE review_days (
     review_date TEXT NOT NULL,
     seen_count INTEGER NOT NULL DEFAULT 0,
     known_count INTEGER NOT NULL DEFAULT 0,
+    new_count INTEGER NOT NULL DEFAULT 0,
     UNIQUE (user_id, subject_id, review_date)
 );

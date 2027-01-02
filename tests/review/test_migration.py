@@ -22,8 +22,9 @@ def add_progress(db, uid, cid):
 
 def add_day(db, uid, sid):
     db.execute(
-        "INSERT INTO review_days (user_id, subject_id, review_date, seen_count, known_count) "
-        "VALUES (?, ?, '2026-11-02', 3, 2)",
+        "INSERT INTO review_days "
+        "(user_id, subject_id, review_date, seen_count, known_count, new_count) "
+        "VALUES (?, ?, '2026-11-02', 3, 2, 1)",
         (uid, sid),
     )
 
@@ -51,3 +52,4 @@ def test_deleting_card_removes_progress_keeps_review_day(db):
     db.execute("DELETE FROM cards WHERE id = ?", (cid,))
     assert db.execute("SELECT id FROM card_progress").rows == []
     assert len(db.execute("SELECT id FROM review_days").rows) == 1
+    assert db.execute("SELECT new_count FROM review_days").rows[0]["new_count"] == 1

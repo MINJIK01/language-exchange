@@ -11,7 +11,7 @@ def next_stage(stage: int | None, known: bool) -> int:
         return FIRST_STAGE
     if stage is None:
         return FIRST_STAGE
-    return min(stage + 1, LAST_STAGE)
+    return min(max(stage + 1, FIRST_STAGE), LAST_STAGE)
 
 
 def interval_days(stage: int) -> int:
