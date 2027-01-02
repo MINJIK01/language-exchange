@@ -3,9 +3,9 @@
    approve_key: message key of the confirm button. #}
 {% from "_cards.html" import card, fold, nudge_mark with context %}
 
-{% macro entry(s, note=true) %}
+{% macro entry(s, note=true, review=false) %}
 <article class="submission">
-  {% with s = s %}{% include "tasks/_submission_text.html" %}{% endwith %}
+  {% with s = s, review = review, hide_meaning = cards.hide_meaning %}{% include "tasks/_submission_text.html" %}{% endwith %}
   <small class="submitted-on">{{ month_day(s['submitted_on']) }}</small>
   {% if note %}{% with s = s %}{% include "tasks/_review_note.html" %}{% endwith %}{% endif %}
 </article>
@@ -43,8 +43,9 @@
 <div class="card-write">
   <p class="card-write-head"><strong class="card-write-front"{% if fl %} lang="{{ fl }}"{% endif %}>{{ line['front'] }}</strong>{% if line['reading'] %} <span class="card-write-reading"{% if rl %} lang="{{ rl }}"{% endif %}>{{ line['reading'] }}</span>{% endif %}</p>
   {% if m['card_kind'] == 'sentence' and line['back'] %}{% set bl = text_lang(line['back']) %}<p class="card-write-meaning"{% if bl %} lang="{{ bl }}"{% endif %}>{{ line['back'] }}</p>{% endif %}
-  <label class="card-write-label">{{ t('tasks.card_homework.sentence' if m['card_kind'] == 'sentence' else 'tasks.card_homework.meaning') }}
-    <textarea class="input card-write-input" name="answer_{{ line['id'] }}" maxlength="{{ 1000 if m['card_kind'] == 'meaning' else 500 }}" rows="{{ 1 if m['card_kind'] == 'meaning' else 2 }}" required{% if line['id'] in m['card_blank'] %} aria-invalid="true"{% endif %}>{{ m['card_values'].get(line['id'], '') }}</textarea>
+  {% set hint = t('tasks.card_homework.sentence' if m['card_kind'] == 'sentence' else 'tasks.card_homework.meaning') %}
+  <label class="card-write-label">
+    <textarea class="input card-write-input{% if m['card_kind'] == 'sentence' %} card-write-sentence{% endif %}" placeholder="{{ hint }}" aria-label="{{ line['front'] }} {{ t('tasks.card_homework.label_sentence' if m['card_kind'] == 'sentence' else 'tasks.card_homework.label_meaning') }}" name="answer_{{ line['id'] }}" maxlength="{{ 1000 if m['card_kind'] == 'meaning' else 500 }}" rows="{{ 1 if m['card_kind'] == 'meaning' else 2 }}" required{% if line['id'] in m['card_blank'] %} aria-invalid="true"{% endif %}>{{ m['card_values'].get(line['id'], '') }}</textarea>
   </label>
 </div>
 {% endfor %}
@@ -148,7 +149,7 @@
     <h2 class="card-title">{{ w.name }}</h2>
     {% with tag = w.tag %}{% include "tasks/_tag.html" %}{% endwith %}
   </div>
-  {{ entry(w.s, false) }}
+  {{ entry(w.s, false, true) }}
   <form method="post" action="{{ w.approve_url }}">
     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
     <p class="field">

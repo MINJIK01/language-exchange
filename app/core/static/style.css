@@ -1932,8 +1932,8 @@ form[data-card-homework] .kind-hint {
   overflow-wrap: anywhere;
 }
 
-.card-write:last-of-type,
-.card-answer:last-child {
+.card-write:not(:has(~ .card-write)),
+.card-answer:not(:has(~ .card-answer)) {
   border-bottom: 0;
 }
 
@@ -1942,9 +1942,33 @@ form[data-card-homework] .kind-hint {
   margin: 0;
 }
 
-.card-write-front,
-.card-answer-front {
+.card-answer-head {
+  margin: 0;
+}
+
+.card-answer-reading {
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.card-answer .card-answer-body {
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.card-answer .card-answer-note {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.card-write-front {
   font-size: 20px;
+  font-weight: 700;
+}
+
+.card-answer-front {
+  font-size: 17px;
   font-weight: 700;
 }
 
@@ -1975,6 +1999,10 @@ form[data-card-homework] .kind-hint {
   display: block;
   margin-top: 8px;
   font-size: 14px;
+}
+
+.card-write-sentence {
+  min-height: 66px;
 }
 
 .card-write-input {

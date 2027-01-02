@@ -93,10 +93,48 @@ def review(
                 " AND reviewer_id = ? AND result = ?)",
                 (status, submission_id, submission_id, submission_id, reviewer_id, status),
             ),
+            *_fill_meanings(clock, reviewer_id, subject_id, task_id, submission_id, action),
         ]
     )
     if not results[0].rows:
         raise Stale(submission_id)
+
+
+def _fill_meanings(
+    clock: Clock, reviewer_id: int, subject_id: int, task_id: int, submission_id: int, action: str
+) -> list[tuple[str, tuple[Value, ...]]]:
+    """The statement that gives cards with no meaning the confirmed answer, by its writer.
+
+    Only a confirmed meaning task fills. A card that already has a meaning, or is deleted,
+    stays as it is, so the answer confirmed first wins.
+    """
+    if action != "approve":
+        return []
+    answer = (
+        "SELECT ans.body FROM task_card_answers ans JOIN task_cards tc ON tc.id = ans.task_card_id"
+        " WHERE ans.submission_id = ? AND tc.card_id = cards.id"
+    )
+    return [
+        (
+            "UPDATE cards SET back = (" + answer + "), filled_by = (SELECT a.user_id"
+            " FROM task_submissions s JOIN task_assignments a ON a.id = s.assignment_id"
+            " WHERE s.id = ?), filled_at = ?"
+            " WHERE subject_id = ? AND back = '' AND EXISTS (" + answer + ")"
+            " AND EXISTS (SELECT 1 FROM tasks WHERE id = ? AND homework_kind = 'meaning')"
+            " AND EXISTS (SELECT 1 FROM task_reviews WHERE submission_id = ?"
+            " AND reviewer_id = ? AND result = 'approved')",
+            (
+                submission_id,
+                submission_id,
+                clock.now().isoformat(),
+                subject_id,
+                submission_id,
+                task_id,
+                submission_id,
+                reviewer_id,
+            ),
+        )
+    ]
 
 
 def others_submissions(

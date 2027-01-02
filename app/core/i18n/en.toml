@@ -713,6 +713,10 @@ tag_sentence = "{count} cards · Write sentences"
 tag_meaning = "{count} cards · Write meanings"
 meaning = "Meaning"
 sentence = "Write a sentence using this word"
+current_meaning = "Card meaning: {meaning}"
+fills_card = "This card has no meaning yet. Confirming makes this answer its meaning."
+label_sentence = "sentence"
+label_meaning = "meaning"
 submit = "Submit"
 
 [tasks.card_homework.title]
