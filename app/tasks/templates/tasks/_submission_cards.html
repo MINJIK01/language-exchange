@@ -196,6 +196,7 @@
 {% set undone = cards.rest | rejectattr('status', 'in', ['submitted', 'approved']) | list %}
 {% call fold_line(t('tasks.review.undone', count=undone | length) if undone else t('tasks.review.done', count=cards.rest | length), rest_open) %}
   {{ rest_lines(cards.rest) }}
+  {% if task is defined and not cards.mine %}<p class="made-by">{{ t('tasks.detail.made_by', name=with_ga(task['creator_name'])) }}</p>{% endif %}
 {% endcall %}
 {% elif cards.rest %}
 {% set title = t('tasks.list.count', total=cards.total, submitted=cards.submitted) %}
@@ -206,7 +207,10 @@
   {% else %}
   {% call fold(title) %}{{ rest_lines(cards.rest) }}{% endcall %}
   {% endif %}
+  {% if task is defined and not cards.mine %}<p class="made-by">{{ t('tasks.detail.made_by', name=with_ga(task['creator_name'])) }}</p>{% endif %}
 {% endcall %}
+{% elif task is defined and not cards.mine %}
+<p class="made-by">{{ t('tasks.detail.made_by', name=with_ga(task['creator_name'])) }}</p>
 {% endif %}
 {% endmacro %}
 
