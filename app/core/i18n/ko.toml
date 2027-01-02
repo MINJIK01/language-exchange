@@ -540,7 +540,6 @@ other = "{name} {percent}%"
 more = "외 {count}명"
 per_day = "하루 {amount}{unit}씩 하면 끝나요"
 per_day_plain = "하루 {amount}씩 하면 끝나요"
-set = "최종 목표 정하기"
 
 [goals.bar]
 text = "{done}{unit} · {percent}%"
