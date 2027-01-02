@@ -70,14 +70,18 @@ if (cfg.click) {
 }
 if (cfg.pageshow) handlers.pageshow({ persisted: !!cfg.persisted });
 if (cfg.submit) {
-  global.fetch = () => Promise.resolve({ redirected: true, url: cfg.submit.resUrl });
+  global.fetch = (u) => { log.push(["fetch", u]); return Promise.resolve({ redirected: true, url: cfg.submit.resUrl }); };
   const form = {
     method: "post", target: "", enctype: "application/x-www-form-urlencoded", dataset: {},
-    matches: () => true, hasAttribute: () => false, querySelector: () => null,
+    matches: () => true, hasAttribute: () => false,
+    querySelector: (s) => (s === "[formaction]" && cfg.submit.hasFormaction ? {} : null),
     querySelectorAll: () => ({ forEach() {} }),
     getAttribute: (n) => (n === "action" ? cfg.submit.action : n === "data-nav-hash" ? cfg.submit.hash || null : null),
   };
-  handlers.dsubmit({ target: form, defaultPrevented: false, preventDefault() {} });
+  const submitter = cfg.submit.submitter
+    ? { name: "", value: "", getAttribute: (n) => (n === "formaction" ? cfg.submit.submitter.formaction || null : null) }
+    : undefined;
+  handlers.dsubmit({ target: form, submitter, defaultPrevented: false, preventDefault() { log.push(["prevent"]); } });
 }
 setTimeout(() => console.log(JSON.stringify({ log, store })), 20);
 """
@@ -177,7 +181,12 @@ def test_form_hash_is_restored_and_hash_only_change_reloads():
         here=here,
         submit={"action": here + "/comments", "resUrl": here, "hash": "comments"},
     )
-    assert r["log"] == [["replace", here + "#comments"], ["reload"]]
+    assert r["log"] == [
+        ["prevent"],
+        ["fetch", here + "/comments"],
+        ["replace", here + "#comments"],
+        ["reload"],
+    ]
 
 
 def test_form_without_hash_goes_to_response_url():
@@ -185,4 +194,56 @@ def test_form_without_hash_goes_to_response_url():
         here="http://t/subjects/1/tasks/2",
         submit={"action": "http://t/x", "resUrl": "http://t/subjects/1?saved=1"},
     )
-    assert r["log"] == [["replace", "http://t/subjects/1?saved=1"]]
+    assert r["log"] == [
+        ["prevent"],
+        ["fetch", "http://t/x"],
+        ["replace", "http://t/subjects/1?saved=1"],
+    ]
+
+
+def _fetched(**submit):
+    r = run_nav(submit={"resUrl": "http://t/done", **submit})
+    return [x[1] for x in r["log"] if x[0] == "fetch"], ["prevent"] in r["log"]
+
+
+def test_submit_uses_formaction_of_pressed_button():
+    fetched, _ = _fetched(
+        action="http://t/approve", hasFormaction=True, submitter={"formaction": "/redo"}
+    )
+    assert fetched == ["http://t/redo"]
+
+
+def test_submit_uses_form_action_without_formaction_or_button():
+    fetched, _ = _fetched(action="http://t/approve", hasFormaction=True, submitter={})
+    assert fetched == ["http://t/approve"]
+    fetched, _ = _fetched(action="http://t/approve")
+    assert fetched == ["http://t/approve"]
+
+
+def test_submit_without_submitter_leaves_formaction_form_to_browser():
+    fetched, prevented = _fetched(action="http://t/approve", hasFormaction=True)
+    assert fetched == [] and not prevented
+
+
+def test_submit_with_other_origin_formaction_is_not_intercepted():
+    fetched, prevented = _fetched(
+        action="http://t/approve",
+        hasFormaction=True,
+        submitter={"formaction": "http://evil/redo"},
+    )
+    assert fetched == [] and not prevented
+
+
+def test_formaction_is_only_used_in_submission_cards():
+    users = {
+        p.relative_to(ROOT).as_posix()
+        for p in (ROOT / "app").rglob("*.html")
+        if "formaction" in p.read_text()
+    }
+    assert users == {"app/tasks/templates/tasks/_submission_cards.html"}
+    html = (ROOT / "app/tasks/templates/tasks/_submission_cards.html").read_text()
+    assert html.count("formaction=") == 2
+    assert all(
+        b.split(">")[0].count('type="submit"')
+        for b in re.findall(r"<button[^>]*formaction=[^>]*>", html)
+    )
