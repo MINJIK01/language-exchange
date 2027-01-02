@@ -325,21 +325,20 @@ def list_cards(db: Database, subject_id: int, user_id: int, page: int = 1) -> Ca
     return CardLists(to_explain, waiting, filled[:PAGE_SIZE], len(filled) > PAGE_SIZE)
 
 
-TODAY_SHOWN = 5
+TODAY_SHOWN = 50
 
 
 @dataclass(frozen=True)
 class TodayCards:
     shown: list[Card]
     total: int
-    next_subject_id: int | None  # the subject of the first card not shown
 
 
 def cards_to_explain_today(db: Database, user_id: int) -> TodayCards:
     """Empty backs others asked for in the user's active card subjects, oldest first, one query.
 
     A teacher or supervisor sees them; so does everyone else when the subject is 'together'
-    or has no teacher or supervisor. Only the first few cards and the total are read.
+    or has no teacher or supervisor. Reads up to TODAY_SHOWN cards plus the total.
     """
     rows = db.execute(
         "SELECT c.id, c.subject_id, c.front, c.reading, s.card_reading, s.name AS subject_name,"
@@ -354,16 +353,11 @@ def cards_to_explain_today(db: Database, user_id: int) -> TodayCards:
         " OR NOT EXISTS (SELECT 1 FROM subject_members h WHERE h.subject_id = s.id"
         " AND h.role = 'helper' AND h.left_at IS NULL))"
         " ORDER BY c.id LIMIT ?",
-        (user_id, user_id, TODAY_SHOWN + 1),
+        (user_id, user_id, TODAY_SHOWN),
     ).rows
     if not rows:
-        return TodayCards([], 0, None)
-    hidden = rows[TODAY_SHOWN:]
-    return TodayCards(
-        rows[:TODAY_SHOWN],
-        int(rows[0]["total"]),  # type: ignore[arg-type]
-        int(hidden[0]["subject_id"]) if hidden else None,  # type: ignore[arg-type]
-    )
+        return TodayCards([], 0)
+    return TodayCards(rows, int(rows[0]["total"]))  # type: ignore[arg-type]
 
 
 def uses_cards(db: Database, user_id: int) -> bool:

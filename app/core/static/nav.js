@@ -216,7 +216,7 @@
   function keepPeeks() {
     var list = document.querySelectorAll ? document.querySelectorAll("details.peek-more") : [];
     list.forEach(function (d, i) {
-      var k = "peek:" + location.pathname + ":" + i;
+      var k = "peek:" + location.pathname + location.search + ":" + i;
       try {
         if (sessionStorage.getItem(k) === "1") d.setAttribute("open", "");
       } catch (e) {}

@@ -51,3 +51,25 @@ def test_peek_renders_in_three_languages(login_as, db, fixed_clock):
         html = c.get("/").text
         assert 'class="peek-more"' in html
         assert "peek." not in html
+
+
+def test_card_list_and_participants_have_no_peek(login_as, db, fixed_clock):
+    from app.cards import service as cards
+
+    c, sid, me = setup(login_as, db, fixed_clock)
+    service.set_cards(db, sid, True, None)
+    for i in range(8):
+        cards.add_card(db, fixed_clock, sid, me, f"단어{i}", back=f"뜻{i}")
+    for url in (f"/subjects/{sid}?tab=cards", f"/subjects/{sid}/manage"):
+        html = c.get(url).text
+        assert "peek-more" not in html, url
+
+
+def test_more_menu_is_capped_to_the_screen_and_peek_key_has_tab():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "app/core/static"
+    css = (root / "style.css").read_text()
+    menu = css.split(".menu {")[1].split("}")[0]
+    assert "max-width: calc(100vw - 24px)" in menu and "right: 0" in menu
+    assert "location.pathname + location.search" in (root / "nav.js").read_text()
