@@ -83,7 +83,7 @@
 {% endif %}
 {% elif m['can_submit'] and waiting %}
 <form method="post" action="{{ m['action'] }}">
-  {% call quiet_open(t('tasks.submit.add_note'), m['open'] or error) %}
+  {% call quiet_open(t('tasks.submit.edit_note' if m['edit_note'] else 'tasks.submit.add_note'), m['open'] or error) %}
   <p class="field"><label>{{ t('tasks.submit.note') }}
     <textarea class="input" name="body" rows="5">{{ m['body'] }}</textarea>
   </label></p>
@@ -95,7 +95,7 @@
 <form id="submit-form" class="task-action" method="post" action="{{ m['action'] }}">
   <div class="actions"><button class="btn btn-block btn-done" type="submit">{{ check_icon() }}<span>{{ again or t('tasks.submit.done') }}</span></button></div>
 </form>
-{% call quiet_open(t('tasks.submit.add_note'), m['open'] or error) %}
+{% call quiet_open(t('tasks.submit.edit_note' if m['edit_note'] else 'tasks.submit.add_note'), m['open'] or error) %}
 <p class="field"><label>{{ t('tasks.submit.note') }}
   <textarea class="input" name="body" rows="5" form="submit-form">{{ m['body'] }}</textarea>
 </label></p>
